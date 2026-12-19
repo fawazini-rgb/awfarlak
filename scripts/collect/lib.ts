@@ -109,7 +109,7 @@ const PIECES = /(\d+)\s*(حبة|حبه|حبات|قطعة|قطعه|قطع|pcs|pc|
 const DEVICE = /هاتف|جوال|ايفون|آيفون|iphone|galaxy|جالكسي|لابتوب|laptop|تابلت|tablet|ايباد|ipad|تلفزيون|شاشة|سماعة|ساعة ذكية|\b\d+\s*(gb|tb|mah|w|hz)\b|جيجا|واط|بوصة|ميجا|5g|4g/i;
 
 export function parseSize(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
-  const n = westernDigits(name).replace(/,/g, '.');
+  const n = westernDigits(name).replace(/(\d)\s*[،,]\s*(\d)/g, '$1.$2').replace(/,/g, '.');
   // Devices: "5G", "256GB", "100W" are specs, not weights. Each one is a piece.
   if (DEVICE.test(n)) return { qty: 1, pack: 1, unit: 'pc' };
   const num = '(\\d+(?:\\.\\d+)?)';

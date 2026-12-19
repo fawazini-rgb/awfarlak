@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install the Claude SDK only
+        run: mkdir -p /tmp/sdk && npm install --prefix /tmp/sdk --ignore-scripts @anthropic-ai/sdk@^1.23.0 && ln -s /tmp/sdk/node_modules node_modules
       - name: Collect and send
         env:
           SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
@@ -27,6 +29,9 @@ jobs:
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
           MAX_PAGES: '10'
           MAX_PRODUCTS: '600'
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+          AI_MAX: ${{ vars.AI_MAX || '300' }}
         run: node --experimental-strip-types --no-warnings scripts/collect/run.ts ${{ github.event.inputs.store || 'all' }}
       - name: Join the same product across stores
         if: always()

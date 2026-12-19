@@ -1,6 +1,7 @@
 // D4D Online (d4donline.com): a public flyer site whose robots.txt allows everything.
 // Each flyer page lists its products; each product page carries schema.org JSON-LD with
 // the store, price (KWD) and the date the offer ends.
+import { aiEnabled } from './ai.ts';
 import { decodeEntities, makeItem, mapCategory, politeGet, type Item } from './lib.ts';
 
 /** D4D company slug → our store id, Arabic name, kind. */
@@ -26,7 +27,7 @@ const BASE = 'https://d4donline.com/en/kuwait';
 // Jahra first (the default area), then the rest of Kuwait.
 export const D4D_AREAS = (process.env.D4D_AREAS ?? 'jahra,kuwait-city,ahmadi').split(',');
 
-export type D4DItem = Item & { store_slug: string; valid_until?: string | null };
+export type D4DItem = Item & { store_slug: string; valid_until?: string | null; raw_text: string };
 
 /** Flyer text is OCR'd: keep the product words, drop "save 24 %", prices and store names. */
 export function cleanName(raw: string, storeEn: string): { name: string; prices: number[] } {
@@ -79,7 +80,8 @@ export function parseProduct(html: string, url: string, slug: string): D4DItem |
   if (!p || !(price > 0)) return null;
   const store = D4D_STORES[slug];
   const { name, prices } = cleanName(String(p.name ?? ''), store?.nameEn ?? '');
-  if (!name) return null; // could not read a product name from the flyer text
+  // No readable name: Claude may still read it from the raw text (see ai.ts).
+  if (!name && !aiEnabled()) return null;
   const old = prices.filter((x) => x > price).sort((a, b) => b - a)[0];
   const crumb = html.match(/"position":1,"name":"([^"]+)"/)?.[1] ?? '';
   const item = makeItem({
@@ -92,7 +94,7 @@ export function parseProduct(html: string, url: string, slug: string): D4DItem |
     external_id: url.match(/\/(\d+)\/[^/]*$/)?.[1] ?? null,
     category: mapCategory(crumb + ' ' + name),
   });
-  return { ...item, store_slug: slug, valid_until: p.offers?.priceValidUntil ?? null };
+  return { ...item, store_slug: slug, valid_until: p.offers?.priceValidUntil ?? null, raw_text: String(p.name ?? '') };
 }
 
 /** All current flyers for the areas, grouped by our store id. Skips product ids in `seen`. */

@@ -45,3 +45,8 @@ test('device specs are not weights', () => {
   assert.deepEqual(parseSize('هاتف iPhone 17 بذاكرة 256 جيجابايت'), { qty: 1, pack: 1, unit: 'pc' });
   assert.equal(parseSize('بولند سكر أبيض - 100 × 5 جم').unit, 'kg');
 });
+
+test('Arabic decimal comma in sizes', () => {
+  assert.deepEqual(parseSize('أريال مسحوق الغسيل ٢،٢٥ كيلو'), { qty: 2.25, pack: 1, unit: 'kg' });
+  assert.deepEqual(parseSize('بيبسي ٢،٢٥ لتر'), { qty: 2.25, pack: 1, unit: 'L' });
+});
