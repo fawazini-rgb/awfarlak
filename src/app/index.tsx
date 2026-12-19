@@ -4,12 +4,10 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, Vi
 
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { getOffers, searchProducts, usingSampleData } from '@/lib/data';
+import { getCategories, getOffers, searchProducts, usingSampleData, type SearchRow } from '@/lib/data';
 import { compare, isLive, kwd, UNIT_AR } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
-import type { Product } from '@/lib/types';
 
-type Row = Product & { best?: number };
 
 export default function SearchScreen() {
   const c = usePalette();
@@ -17,12 +15,12 @@ export default function SearchScreen() {
   const { prefs } = usePrefs();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | undefined>();
-  const [all, setAll] = useState<Product[]>([]);
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [cats, setCats] = useState<string[]>([]);
+  const [rows, setRows] = useState<SearchRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    searchProducts('').then(setAll).catch(() => {});
+    getCategories().then(setCats).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -31,12 +29,12 @@ export default function SearchScreen() {
     const t = setTimeout(async () => {
       try {
         const found = await searchProducts(q, cat);
-        const withBest = await Promise.all(
-          found.map(async (p) => {
-            const best = compare(await getOffers(p.id), p.freshnessClass, prefs).find(isLive);
-            return { ...p, best: best?.unitPrice };
-          }),
-        );
+        // Sample data: work out the best price here. Live data: the database already did.
+        const withBest = usingSampleData
+          ? await Promise.all(
+              found.map(async (p) => ({ ...p, bestUnitPrice: compare(await getOffers(p.id), p.freshnessClass, prefs).find(isLive)?.unitPrice })),
+            )
+          : found;
         if (alive) setRows(withBest);
       } catch {
         if (alive) setError('ما قدرنا نجيب النتائج. تأكد من الإنترنت وحاول مرة ثانية.');
@@ -48,7 +46,6 @@ export default function SearchScreen() {
     };
   }, [q, cat, prefs]);
 
-  const cats = useMemo(() => [...new Set(all.map((p) => p.category))], [all]);
 
   return (
     <View style={st.screen}>
@@ -97,21 +94,22 @@ export default function SearchScreen() {
           <FlatList
             data={rows}
             keyExtractor={(p) => String(p.id)}
-            ListEmptyComponent={<Text style={[st.hint, st.center]}>{all.length ? 'ما لقينا شي. جرّب اسم ثاني أو باركود.' : 'ما فيه منتجات للحين. أول ما تنضاف الأسعار بتطلع هني.'}</Text>}
+            ListEmptyComponent={<Text style={[st.hint, st.center]}>{cats.length ? 'ما لقينا شي. جرّب اسم ثاني أو باركود.' : 'ما فيه منتجات للحين. أول ما تنضاف الأسعار بتطلع هني.'}</Text>}
             ListFooterComponent={usingSampleData ? <Text style={st.hint}>الأسعار والمنتجات هنا أمثلة تجريبية، مو أسعار حقيقية.</Text> : undefined}
             renderItem={({ item }) => (
               <Link href={{ pathname: '/product/[id]', params: { id: String(item.id) } }} asChild>
                 <Pressable style={st.row}>
                   <View style={{ flex: 1 }}>
                     <Text style={st.name}>{item.nameAr}</Text>
-                    <Text style={st.sub}>
-                      {item.nameEn} · {item.gtin ?? item.modelNo}
-                    </Text>
+                    <Text style={st.sub}>{[item.nameEn, item.gtin ?? item.modelNo, item.category].filter(Boolean).join(' · ')}</Text>
                   </View>
-                  {item.best != null && (
-                    <Text style={st.price}>
-                      {kwd(item.best)} / {UNIT_AR[item.unit]}
-                    </Text>
+                  {item.bestUnitPrice != null && (
+                    <View style={{ alignItems: 'flex-start' }}>
+                      <Text style={st.price}>
+                        {kwd(item.bestUnitPrice)} / {UNIT_AR[item.unit]}
+                      </Text>
+                      {!!item.storeCount && <Text style={st.sub}>{item.storeCount === 1 ? 'متجر واحد' : `${item.storeCount} متاجر`}</Text>}
+                    </View>
                   )}
                 </Pressable>
               </Link>

@@ -2,7 +2,6 @@
 insert into public.stores (id, name_ar, name_en, kind, area, website, is_coop) values
   ('sultan',     'مركز سلطان',   'The Sultan Center', 'supermarket', 'الكويت كلها', null, false),
   ('lulu',       'لولو',         'Lulu Hypermarket',  'hyper',       'الكويت كلها', 'https://gcc.luluhypermarket.com/en-kw', false),
-  ('carrefour',  'كارفور',       'Carrefour',         'hyper',       'الكويت كلها', 'https://www.carrefourkuwait.com', false),
   ('citycentre', 'سيتي سنتر',    'City Centre',       'hyper',       'الكويت كلها', null, false),
   ('talabat',    'طلبات مارت',   'talabat mart',      'delivery',    'الكويت كلها', 'https://www.talabat.com/kuwait', false),
   ('truevalue',  'ترو فاليو',    'True Value',        'home',        'الكويت كلها', null, false),

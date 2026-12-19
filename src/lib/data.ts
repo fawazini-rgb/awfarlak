@@ -1,5 +1,5 @@
 import { OFFERS, PRODUCTS } from './sample-data';
-import { DIALECT, matches } from './search';
+import { DIALECT, expandQuery, matches } from './search';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -24,16 +24,47 @@ async function loadDialect() {
   return dialect;
 }
 
-export async function searchProducts(q: string, category?: string): Promise<Product[]> {
+export type SearchRow = Product & { bestUnitPrice?: number | null; storeCount?: number };
+
+const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class';
+
+export async function searchProducts(q: string, category?: string): Promise<SearchRow[]> {
   if (!supabase) {
     return PRODUCTS.filter((p) => (!category || p.category === category) && matches(p, q));
   }
-  let query = supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class').limit(50);
-  if (category) query = query.eq('category', category);
-  const [{ data, error }, dict] = await Promise.all([query, loadDialect()]);
+  const dict = await loadDialect();
+  const words = expandQuery(q, dict);
+  const run = async (col: 'search_norm' | 'search_text') => {
+    let query = supabase!.from('products').select(PRODUCT_COLS).limit(40);
+    if (category) query = query.eq('category', category);
+    for (const w of words) query = query.ilike(col, `%${w}%`);
+    return query;
+  };
+  let { data, error } = await run('search_norm');
+  if (error) ({ data, error } = await run('search_text')); // before 0005_search.sql is applied
   if (error) throw error;
-  // Dialect + typo matching runs on the client for now; move to a search function when the catalog grows.
-  return (data as DbProduct[]).map(toProduct).filter((p) => matches(p, q, dict));
+  let rows = (data as DbProduct[]).map(toProduct);
+  // Nothing found: allow one typo by searching the first letters, then filter on the client.
+  if (!rows.length && words.some((w) => w.length > 3)) {
+    let query = supabase.from('products').select(PRODUCT_COLS).limit(200);
+    for (const w of words) query = query.ilike('search_text', `%${w.slice(0, 3)}%`);
+    const res = await query;
+    rows = ((res.data ?? []) as DbProduct[]).map(toProduct).filter((p) => matches(p, q, dict));
+  }
+  if (!rows.length) return [];
+  const { data: best } = await supabase.from('product_best').select('*').in('product_id', rows.map((r) => r.id));
+  return rows.map((r) => {
+    const b = best?.find((x) => x.product_id === r.id);
+    return { ...r, bestUnitPrice: b ? Number(b.best_unit_price) : undefined, storeCount: b?.store_count };
+  });
+}
+
+export async function getCategories(): Promise<string[]> {
+  if (!supabase) return [...new Set(PRODUCTS.map((p) => p.category))];
+  const { data } = await supabase.from('products').select('category').limit(1000);
+  const counts = new Map<string, number>();
+  for (const r of data ?? []) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 
 export async function getProduct(id: number): Promise<Product | null> {
