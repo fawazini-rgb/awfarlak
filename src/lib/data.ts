@@ -1,5 +1,5 @@
 import { OFFERS, PRODUCTS } from './sample-data';
-import { matches } from './search';
+import { DIALECT, matches } from './search';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -11,16 +11,29 @@ const toProduct = (r: DbProduct): Product => ({
   category: r.category, unit: r.unit, freshnessClass: r.freshness_class,
 });
 
+let dialect: Record<string, string> = DIALECT;
+let dialectLoaded = false;
+/** Approved dialect words from the database, on top of the built-in starter list. */
+async function loadDialect() {
+  if (!supabase || dialectLoaded) return dialect;
+  const { data } = await supabase.from('dialect_terms').select('term,canonical');
+  if (data) {
+    dialect = { ...DIALECT, ...Object.fromEntries(data.map((d) => [d.term, d.canonical])) };
+    dialectLoaded = true;
+  }
+  return dialect;
+}
+
 export async function searchProducts(q: string, category?: string): Promise<Product[]> {
   if (!supabase) {
     return PRODUCTS.filter((p) => (!category || p.category === category) && matches(p, q));
   }
   let query = supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class').limit(50);
   if (category) query = query.eq('category', category);
-  const { data, error } = await query;
+  const [{ data, error }, dict] = await Promise.all([query, loadDialect()]);
   if (error) throw error;
   // Dialect + typo matching runs on the client for now; move to a search function when the catalog grows.
-  return (data as DbProduct[]).map(toProduct).filter((p) => matches(p, q));
+  return (data as DbProduct[]).map(toProduct).filter((p) => matches(p, q, dict));
 }
 
 export async function getProduct(id: number): Promise<Product | null> {

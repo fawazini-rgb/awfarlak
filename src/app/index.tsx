@@ -92,7 +92,7 @@ export default function SearchScreen() {
           <FlatList
             data={rows}
             keyExtractor={(p) => String(p.id)}
-            ListEmptyComponent={<Text style={[st.hint, st.center]}>ما لقينا شي. جرّب اسم ثاني أو باركود.</Text>}
+            ListEmptyComponent={<Text style={[st.hint, st.center]}>{all.length ? 'ما لقينا شي. جرّب اسم ثاني أو باركود.' : 'ما فيه منتجات للحين. أول ما تنضاف الأسعار بتطلع هني.'}</Text>}
             ListFooterComponent={usingSampleData ? <Text style={st.hint}>الأسعار والمنتجات هنا أمثلة تجريبية، مو أسعار حقيقية.</Text> : undefined}
             renderItem={({ item }) => (
               <Link href={{ pathname: '/product/[id]', params: { id: String(item.id) } }} asChild>
