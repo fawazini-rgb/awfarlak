@@ -59,7 +59,7 @@ export const DEPARTMENTS: Department[] = [
   {
     id: 'drinks', name: 'مشروبات', icon: '🥤',
     groups: [
-      { id: 'water', name: 'مياه', words: ['مياه', 'ماء=', 'water='], not: ['ماء ورد', 'مزيل عرق', 'micellar'] },
+      { id: 'water', name: 'مياه', words: ['مياه', 'ماء=', 'water='], not: ['ماء ورد', 'مزيل عرق', 'micellar', 'تواليت', 'عطر', 'edt'] },
       { id: 'juice', name: 'عصائر', words: ['عصير', 'نكتار', 'juice', 'nectar', 'شراب'] },
       { id: 'soda', name: 'مشروبات غازية', words: ['بيبسي', 'كولا', 'سفن اب', 'ميرندا', 'سبرايت', 'فانتا', 'ماونتن', 'غازي', 'pepsi', 'cola', '7up', 'sprite', 'fanta'] },
       { id: 'hot', name: 'شاي وقهوة', words: ['شاي', 'قهوه', 'نسكافيه', 'كابتشينو', 'هيل=', 'tea=', 'coffee', 'nescafe'], not: ['ملعقه شاي', 'كوب='] },
