@@ -161,6 +161,8 @@ const CATEGORY_RULES: [RegExp, string][] = [
 export const mapCategory = (hint: string) => CATEGORY_RULES.find(([re]) => re.test(hint))?.[1] ?? 'أخرى';
 
 export function makeItem(raw: Omit<Item, 'qty' | 'pack_count' | 'unit' | 'match_key'>): Item {
-  const s = parseSize(raw.name);
+  const parsed = parseSize(raw.name);
+  // A size of 0 (e.g. "0 g" typos in flyers) breaks the qty > 0 rule; count it as one piece.
+  const s = parsed.qty && parsed.qty > 0 ? parsed : { ...parsed, qty: 1, unit: 'pc' as const };
   return { ...raw, qty: s.qty, pack_count: s.pack, unit: s.unit, match_key: matchKey(raw.name, s) };
 }
