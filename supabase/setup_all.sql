@@ -1,4 +1,4 @@
--- One-paste setup: 0001_init.sql + seed.sql (run once in Supabase SQL Editor)
+-- One-paste setup: 0001_init.sql + 0002_grants.sql + seed.sql (run once in Supabase SQL Editor)
 -- Awfarlak (أوفر لك): initial schema
 -- Prices are in KWD with 3 decimals. Unit price is computed in the app from
 -- price, qty, pack_count, deal and the user's delivery preference.
@@ -237,6 +237,23 @@ insert into storage.buckets (id, name, public) values ('price-photos', 'price-ph
   on conflict (id) do nothing;
 create policy "upload own photo" on storage.objects for insert to authenticated
   with check (bucket_id = 'price-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- New Supabase projects don't grant table access to the API roles by default.
+-- RLS policies in 0001 still decide which rows each role can see or change.
+grant usage on schema public to anon, authenticated;
+
+grant select on public.stores, public.products, public.listings, public.price_observations,
+  public.product_ratings, public.store_ratings, public.dialect_terms,
+  public.latest_prices, public.listing_avg30, public.product_rating_summary, public.store_rating_summary
+  to anon, authenticated;
+
+grant insert on public.price_observations, public.dialect_terms to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.product_ratings, public.store_ratings, public.price_alerts to authenticated;
+grant insert on public.outbound_clicks to anon, authenticated;
+revoke update (points) on public.profiles from authenticated, anon;
+
+grant usage, select on all sequences in schema public to anon, authenticated;
 
 -- Stores Fawaz chose (no prices: real prices come from users, official feeds and allowed reads).
 insert into public.stores (id, name_ar, name_en, kind, area, website, is_coop) values
