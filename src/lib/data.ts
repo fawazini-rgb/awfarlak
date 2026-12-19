@@ -1,5 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
-import { DIALECT, expandQuery, matches } from './search';
+import { DIALECT, expandQuery, matches, normalize } from './search';
+import { groupsOr, inGroup, type Group } from './taxonomy';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -24,7 +25,7 @@ async function loadDialect() {
   return dialect;
 }
 
-export type SearchRow = Product & { bestUnitPrice?: number | null; storeCount?: number };
+export type SearchRow = Product & { bestUnitPrice?: number | null; storeCount?: number; imageUrl?: string | null };
 
 const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class';
 
@@ -35,7 +36,7 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
   const dict = await loadDialect();
   const words = expandQuery(q, dict);
   const run = async (col: 'search_norm' | 'search_text') => {
-    let query = supabase!.from('products').select(PRODUCT_COLS).limit(40);
+    let query = supabase!.from('products').select(`${PRODUCT_COLS},image_url`).limit(40);
     if (category) query = query.eq('category', category);
     for (const w of words) query = query.ilike(col, `%${w}%`);
     return query;
@@ -43,13 +44,13 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
   let { data, error } = await run('search_norm');
   if (error) ({ data, error } = await run('search_text')); // before 0005_search.sql is applied
   if (error) throw error;
-  let rows = (data as DbProduct[]).map(toProduct);
+  let rows: SearchRow[] = (data as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
   // Nothing found: allow one typo by searching the first letters, then filter on the client.
   if (!rows.length && words.some((w) => w.length > 3)) {
-    let query = supabase.from('products').select(PRODUCT_COLS).limit(200);
+    let query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).limit(200);
     for (const w of words) query = query.ilike('search_text', `%${w.slice(0, 3)}%`);
     const res = await query;
-    rows = ((res.data ?? []) as DbProduct[]).map(toProduct).filter((p) => matches(p, q, dict));
+    rows = ((res.data ?? []) as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url })).filter((p) => matches(p, q, dict));
   }
   if (!rows.length) return [];
   const { data: best } = await supabase.from('product_best').select('*').in('product_id', rows.map((r) => r.id));
@@ -151,4 +152,25 @@ export async function findByCode(code: string): Promise<Product | null> {
   const col = /^[0-9]{8,14}$/.test(c) ? 'gtin' : 'model_no';
   const { data } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class').eq(col, c).maybeSingle();
   return data ? toProduct(data as DbProduct) : null;
+}
+
+export type BrowseRow = SearchRow;
+
+/** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
+export async function browseProducts(groups: Group[], limit = 60): Promise<BrowseRow[]> {
+  if (!supabase) {
+    return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)));
+  }
+  const query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr(groups));
+  const { data, error } = await query.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
+  if (error) throw error;
+  const rows = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  if (!rows.length) return [];
+  const { data: best } = await supabase.from('product_best').select('*').in('product_id', rows.map((r) => r.id));
+  return rows
+    .map((r) => {
+      const b = best?.find((x) => x.product_id === r.id);
+      return { ...r, bestUnitPrice: b ? Number(b.best_unit_price) : undefined, storeCount: b?.store_count };
+    })
+    .sort((a, b) => (b.storeCount ?? 0) - (a.storeCount ?? 0) || Number(!!b.imageUrl) - Number(!!a.imageUrl));
 }
