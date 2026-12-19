@@ -1,0 +1,238 @@
+-- Awfarlak (أوفر لك): initial schema
+-- Prices are in KWD with 3 decimals. Unit price is computed in the app from
+-- price, qty, pack_count, deal and the user's delivery preference.
+
+create extension if not exists pg_trgm;
+
+-- ───────────── Catalog ─────────────
+create table public.stores (
+  id            text primary key,                 -- e.g. 'lulu', 'coop-jahra'
+  name_ar       text not null,
+  name_en       text,
+  kind          text not null check (kind in ('coop','supermarket','hyper','delivery','online','market','home','electronics','general')),
+  area          text not null default 'الكويت كلها',
+  delivery_fee  numeric(10,3) not null default 0,
+  min_order     numeric(10,3),
+  website       text,                             -- buy link base (shown only, never scraped unless allowed)
+  is_coop       boolean not null default false,
+  read_allowed  boolean not null default false,   -- automated reads allowed after terms review
+  partner       boolean not null default false,   -- store sends its own prices ("سعر رسمي من المتجر")
+  created_at    timestamptz not null default now()
+);
+
+create table public.products (
+  id               bigint generated always as identity primary key,
+  gtin             text unique,                   -- barcode
+  model_no         text,                          -- electronics / furniture
+  name_ar          text not null,
+  name_en          text,
+  brand            text,
+  category         text not null,
+  unit             text not null check (unit in ('kg','L','pc')),
+  freshness_class  text not null default 'grocery' check (freshness_class in ('grocery','durable')),
+  search_text      text generated always as (lower(coalesce(name_ar,'') || ' ' || coalesce(name_en,'') || ' ' || coalesce(brand,'') || ' ' || coalesce(gtin,'') || ' ' || coalesce(model_no,''))) stored,
+  created_at       timestamptz not null default now()
+);
+create index products_search_trgm on public.products using gin (search_text gin_trgm_ops);
+
+-- One store's way of selling a product (size + pack).
+create table public.listings (
+  id           bigint generated always as identity primary key,
+  store_id     text not null references public.stores(id) on delete cascade,
+  product_id   bigint not null references public.products(id) on delete cascade,
+  external_id  text,
+  url          text,
+  qty          numeric(10,3) not null check (qty > 0),   -- per item, in product.unit
+  pack_count   int not null default 1 check (pack_count > 0),
+  unique (store_id, product_id, qty, pack_count)
+);
+
+-- ───────────── Prices ─────────────
+create table public.price_observations (
+  id                bigint generated always as identity primary key,
+  listing_id        bigint not null references public.listings(id) on delete cascade,
+  price             numeric(10,3) not null check (price > 0),
+  was_price         numeric(10,3),
+  deal              text check (deal in ('b1g1')),
+  shareholder_only  boolean not null default false,
+  in_stock          boolean not null default true,
+  source            text not null check (source in ('user','web','api','store')),
+  user_id           uuid references auth.users(id) on delete set null,
+  photo_path        text,                          -- private bucket, review only
+  status            text not null default 'live' check (status in ('live','held','rejected')),
+  observed_at       timestamptz not null default now()
+);
+create index price_obs_listing_time on public.price_observations (listing_id, observed_at desc);
+create index price_obs_held on public.price_observations (listing_id) where status = 'held';
+
+-- Hold outliers until a second user confirms; award a point for live user prices.
+create or replace function public.price_observation_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  med numeric;
+  twin bigint;
+begin
+  if new.source <> 'user' then return new; end if;
+  new.user_id := auth.uid();
+  new.observed_at := now();
+  select percentile_cont(0.5) within group (order by price) into med
+    from price_observations
+   where listing_id = new.listing_id and status = 'live'
+     and observed_at > now() - interval '30 days';
+  if med is not null and (new.price < med * 0.5 or new.price > med * 2) then
+    -- confirmed by another user's similar held price in the last 3 days?
+    select id into twin from price_observations
+     where listing_id = new.listing_id and status = 'held'
+       and user_id is distinct from new.user_id
+       and abs(price - new.price) <= new.price * 0.05
+       and observed_at > now() - interval '3 days'
+     limit 1;
+    if twin is null then
+      new.status := 'held';
+    else
+      update price_observations set status = 'live' where id = twin;
+      new.status := 'live';
+    end if;
+  else
+    new.status := 'live';
+  end if;
+  if new.status = 'live' and new.user_id is not null then
+    update profiles set points = points + 1 where id = new.user_id;
+  end if;
+  return new;
+end $$;
+
+create trigger price_observation_guard before insert on public.price_observations
+  for each row execute function public.price_observation_guard();
+
+-- Latest live price per listing (regular and shareholder separately).
+create or replace view public.latest_prices with (security_invoker = true) as
+select distinct on (o.listing_id, o.shareholder_only)
+       o.*, (o.photo_path is not null) as verified
+  from public.price_observations o
+ where o.status = 'live'
+ order by o.listing_id, o.shareholder_only, o.observed_at desc;
+
+-- 30-day average price per listing, for the fake-deal flag.
+create or replace view public.listing_avg30 with (security_invoker = true) as
+select listing_id, avg(price)::numeric(10,3) as avg_price, count(*) as n
+  from public.price_observations
+ where status = 'live' and not shareholder_only and observed_at > now() - interval '30 days'
+ group by listing_id;
+
+-- ───────────── Users ─────────────
+create table public.profiles (
+  id                uuid primary key references auth.users(id) on delete cascade,
+  display_name      text,
+  area              text not null default 'الجهراء',
+  coop_ids          text[] not null default '{}',
+  include_delivery  boolean not null default true,
+  show_stale        boolean not null default false,
+  points            int not null default 0,
+  created_at        timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, display_name)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name'));
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Apple requires in-app account deletion. Prices stay, without the name (user_id → null).
+create or replace function public.delete_my_account() returns void
+language sql security definer set search_path = public, auth as $$
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+create table public.product_ratings (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  product_id  bigint not null references public.products(id) on delete cascade,
+  stars       int not null check (stars between 1 and 5),
+  created_at  timestamptz not null default now(),
+  primary key (user_id, product_id)
+);
+create table public.store_ratings (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  store_id    text not null references public.stores(id) on delete cascade,
+  stars       int not null check (stars between 1 and 5),   -- delivery, service, returns
+  created_at  timestamptz not null default now(),
+  primary key (user_id, store_id)
+);
+create or replace view public.product_rating_summary with (security_invoker = true) as
+select product_id, round(avg(stars)::numeric, 1) as avg_stars, count(*) as n
+  from public.product_ratings group by product_id;
+create or replace view public.store_rating_summary with (security_invoker = true) as
+select store_id, round(avg(stars)::numeric, 1) as avg_stars, count(*) as n
+  from public.store_ratings group by store_id;
+
+create table public.price_alerts (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  product_id  bigint not null references public.products(id) on delete cascade,
+  target      numeric(10,3) not null check (target > 0),
+  active      boolean not null default true,
+  unique (user_id, product_id)
+);
+
+-- Kuwaiti dialect → canonical word (كلينكس → مناديل). Users suggest, admin approves.
+create table public.dialect_terms (
+  term          text primary key,
+  canonical     text not null,
+  approved      boolean not null default false,
+  suggested_by  uuid references auth.users(id) on delete set null
+);
+
+-- Buy-link clicks go through the app (ready for affiliate tags later).
+create table public.outbound_clicks (
+  id          bigint generated always as identity primary key,
+  listing_id  bigint references public.listings(id) on delete set null,
+  clicked_at  timestamptz not null default now()
+);
+
+-- ───────────── Row level security ─────────────
+alter table public.stores              enable row level security;
+alter table public.products            enable row level security;
+alter table public.listings            enable row level security;
+alter table public.price_observations  enable row level security;
+alter table public.profiles            enable row level security;
+alter table public.product_ratings     enable row level security;
+alter table public.store_ratings       enable row level security;
+alter table public.price_alerts        enable row level security;
+alter table public.dialect_terms       enable row level security;
+alter table public.outbound_clicks     enable row level security;
+
+-- Browsing needs no login.
+create policy "read stores"   on public.stores   for select using (true);
+create policy "read products" on public.products for select using (true);
+create policy "read listings" on public.listings for select using (true);
+create policy "read live prices" on public.price_observations for select
+  using (status = 'live' or user_id = auth.uid());
+create policy "read ratings"  on public.product_ratings for select using (true);
+create policy "read store ratings" on public.store_ratings for select using (true);
+create policy "read approved dialect" on public.dialect_terms for select using (approved);
+
+-- Signed-in users (Apple / Google) add prices, ratings, alerts.
+create policy "add user price" on public.price_observations for insert to authenticated
+  with check (source = 'user');
+create policy "own profile read"   on public.profiles for select using (id = auth.uid());
+create policy "own profile update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+create policy "own rating write"   on public.product_ratings for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own store rating"   on public.store_ratings  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own alerts"         on public.price_alerts   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "suggest dialect"    on public.dialect_terms  for insert to authenticated with check (approved = false and suggested_by = auth.uid());
+create policy "log click"          on public.outbound_clicks for insert with check (true);
+
+-- Points can only change through the trigger.
+revoke update (points) on public.profiles from authenticated, anon;
+
+-- ───────────── Storage: receipt / shelf photos (private) ─────────────
+insert into storage.buckets (id, name, public) values ('price-photos', 'price-photos', false)
+  on conflict (id) do nothing;
+create policy "upload own photo" on storage.objects for insert to authenticated
+  with check (bucket_id = 'price-photos' and (storage.foldername(name))[1] = auth.uid()::text);

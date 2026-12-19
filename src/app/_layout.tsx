@@ -1,0 +1,29 @@
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { I18nManager, Platform, useColorScheme } from 'react-native';
+
+import { PrefsProvider } from '@/lib/prefs';
+
+// Arabic first: right-to-left everywhere. On iOS/Android this takes effect after the first reload.
+if (Platform.OS !== 'web' && !I18nManager.isRTL) {
+  I18nManager.allowRTL(true);
+  I18nManager.forceRTL(true);
+}
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.documentElement.dir = 'rtl';
+  document.documentElement.lang = 'ar';
+}
+
+export default function RootLayout() {
+  const scheme = useColorScheme();
+  return (
+    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <PrefsProvider>
+        <Stack screenOptions={{ headerTitleAlign: 'center' }}>
+          <Stack.Screen name="index" options={{ title: 'أوفر لك' }} />
+          <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />
+          <Stack.Screen name="settings" options={{ title: 'الإعدادات' }} />
+        </Stack>
+      </PrefsProvider>
+    </ThemeProvider>
+  );
+}
