@@ -248,10 +248,11 @@ grant select on public.stores, public.products, public.listings, public.price_ob
   to anon, authenticated;
 
 grant insert on public.price_observations, public.dialect_terms to authenticated;
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
+-- Column-level: users can edit their settings, never their points.
+grant update (display_name, area, coop_ids, include_delivery, show_stale) on public.profiles to authenticated;
 grant select, insert, update, delete on public.product_ratings, public.store_ratings, public.price_alerts to authenticated;
 grant insert on public.outbound_clicks to anon, authenticated;
-revoke update (points) on public.profiles from authenticated, anon;
 
 grant usage, select on all sequences in schema public to anon, authenticated;
 
