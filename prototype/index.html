@@ -3,34 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مقارنة أسعار الكويت</title>
-<meta name="claude:search" content="نموذج أولي لتطبيق مقارنة أسعار بالعربي: ابحث عن منتج بالاسم أو الباركود وشوف سعره في عدة متاجر مرتبة حسب السعر النهائي مع التوصيل، مع رسم بياني لتاريخ السعر وإضافة سعر من المستخدم وتنبيه انخفاض السعر. Price comparison prototype, like a price tracker or shopping comparison app, with an MVP build plan.">
+<title>Awfarlak · أوفر لك</title>
+<meta name="claude:search" content="نموذج أولي لتطبيق أوفر لك لمقارنة الأسعار بالدينار الكويتي: ابحث بالعربي أو الإنجليزي أو اللهجة أو الباركود، وشوف جدول المتاجر بالسعر والحجم وسعر الوحدة والجودة ورابط الشراء، مع كشف العروض الوهمية وصلاحية الأسعار وإعدادات المنطقة والجمعيات. Price comparison app prototype, like a price tracker, with the product decisions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d0c);--ink:light-dark(#0b0d0c,#f2f4f3);--mute:light-dark(#5b625f,#a3aba7);--line:light-dark(#e3e6e4,#262a28);--mint:#b8f5d0;--mintink:light-dark(#0b0d0c,#b8f5d0);--card:light-dark(#f6f7f6,#141716)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d0c);--ink:light-dark(#0b0d0c,#f2f4f3);--mute:light-dark(#5b625f,#a3aba7);--line:light-dark(#e3e6e4,#262a28);--mint:#b8f5d0;--card:light-dark(#f6f7f6,#141716);--warn:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.15;margin:0}
 h1{font-size:clamp(28px,4.5vw,44px)}
-h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:12px}
+a{color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-header{background:var(--ink);color:var(--bg);padding:18px 0}
+header{background:var(--ink);color:var(--bg);padding:16px 0}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 header p{margin:0;opacity:.75;font-size:14px}
-nav{display:flex;gap:6px}
-nav a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:999px;border:1px solid currentColor;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid currentColor;font-size:14px;min-height:44px;display:inline-flex;align-items:center}
 nav a.on{background:var(--mint);color:#0b0d0c;border-color:var(--mint)}
-.app{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:0;min-height:70vh}
-@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}}
-aside{border-inline-start:0;border-inline-end:1px solid var(--line);padding:16px}
-@media(max-width:820px){aside{border:0;border-bottom:1px solid var(--line)}}
+.app{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);min-height:70vh}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+aside{border-inline-end:1px solid var(--line);padding:16px}
+@media(max-width:860px){aside{border:0;border-bottom:1px solid var(--line)}}
 input,select,button{font:inherit;font-size:16px}
-input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input[type=search],input[type=number],input[type=text],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 :focus-visible{outline:3px solid #2bb673;outline-offset:2px}
 button{min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;font-weight:600}
-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.small{min-height:36px;padding:4px 10px;font-size:13px;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .cats button{min-height:36px;padding:6px 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400}
 .cats button.on{background:var(--mint);color:#0b0d0c;border-color:var(--mint)}
@@ -38,31 +39,31 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 .plist button{width:100%;text-align:start;background:transparent;color:var(--ink);border-radius:10px;padding:10px;display:flex;justify-content:space-between;gap:8px;font-weight:400}
 .plist button.on{background:var(--card);outline:2px solid var(--mint)}
 .plist small{color:var(--mute);display:block;font-size:13px}
-.plist b{white-space:nowrap}
+.plist b{white-space:nowrap;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0}
 main{padding:16px 16px 32px}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;border-radius:16px;overflow:hidden;margin-bottom:20px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:16px;overflow:hidden;margin-bottom:20px}
 @media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}}
 .best{background:var(--mint);color:#0b0d0c;padding:20px}
-.best .num{font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1}
+.best .num{font-size:clamp(36px,6vw,56px);font-weight:700;line-height:1}
 .best p{margin:6px 0 0}
 .meta{background:var(--card);padding:20px}
 .meta p{margin:0 0 6px;color:var(--mute);font-size:14px}
 .meta strong{color:var(--ink)}
-.rows{display:grid;gap:8px;margin-bottom:24px}
-.row{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) auto;gap:10px;align-items:center}
-@media(max-width:520px){.row{grid-template-columns:minmax(0,90px) minmax(0,1fr) auto}}
-.bar{height:34px;background:var(--card);border-radius:8px;position:relative;overflow:hidden}
-.bar i{position:absolute;inset-block:0;inset-inline-start:0;background:light-dark(#d6dbd8,#2c322f);border-radius:8px}
-.bar i.min{background:var(--mint)}
-.bar span{position:relative;z-index:1;padding:0 10px;line-height:34px;font-size:13px;color:light-dark(#2a2f2c,#e7ece9);white-space:nowrap}
-.row .name{font-weight:600;font-size:15px}
-.row .name small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.row .p{font-weight:700;white-space:nowrap;text-align:end}
-.row .p small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.tag{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
-.out{opacity:.5}
-.chartbox{margin-bottom:24px}
-svg{width:100%;height:220px;display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.top td{background:color-mix(in srgb,var(--mint) 35%,transparent)}
+tr.stale td{opacity:.55}
+td b{white-space:nowrap}
+td small{display:block;color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin:2px 0;white-space:nowrap}
+.tag.fake{border-color:var(--warn);color:var(--warn);font-weight:600}
+.tag.ok{border-color:#2bb673;color:light-dark(#137a47,#7be3ad)}
+.stars{color:light-dark(#9a6b00,#ffd36b);white-space:nowrap}
+.btn-link{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.chartbox{margin:24px 0}
+svg{width:100%;height:200px;display:block;direction:ltr}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -70,64 +71,61 @@ svg{width:100%;height:220px;display:block}
 .panel h3{font-size:18px;margin-bottom:10px}
 .panel form{display:grid;gap:8px}
 .panel label{font-size:14px;color:var(--mute)}
-.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px;color:var(--ink)!important}
+.chk input{width:20px;height:20px}
 .alert{background:var(--mint);color:#0b0d0c;border-radius:10px;padding:10px;margin-top:8px;font-weight:600}
-.plan{padding:24px 0 48px}
-.plan section{margin-bottom:32px}
-.steps{display:grid;gap:10px;counter-reset:s}
-.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-radius:12px;padding:14px}
-.step::before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:50%;background:var(--mint);color:#0b0d0c;display:grid;place-items:center;font-weight:700}
-.step h3{font-size:17px;margin-bottom:4px}
-.step p{margin:0;color:var(--mute);font-size:15px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:14px;color:var(--mute);font-weight:600}
-pre{background:var(--card);padding:14px;border-radius:12px;font-size:13px;direction:ltr;text-align:left}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.doc{padding:24px 0 48px}
+.doc section{margin-bottom:32px}
+.doc p{max-width:75ch}
 .hide{display:none}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>وين أرخص؟</h1><p>نموذج أولي لمقارنة الأسعار في الكويت</p></div>
-  <nav><a href="#app" id="nav-app" class="on">التطبيق</a><a href="#plan" id="nav-plan">خطة البناء</a></nav>
+  <div><h1>أوفر لك</h1><p>Awfarlak · قارن الأسعار في الكويت بسعر الوحدة</p></div>
+  <nav><a href="#app" id="nav-app" class="on">التطبيق</a><a href="#settings" id="nav-settings">الإعدادات</a><a href="#plan" id="nav-plan">القرارات</a></nav>
 </div></header>
 
 <div id="view-app">
 <div class="wrap app">
   <aside>
     <label for="q" class="hide">بحث</label>
-    <input id="q" type="search" placeholder="ابحث بالاسم أو الباركود">
+    <input id="q" type="search" placeholder="ابحث بالعربي أو English أو الباركود">
+    <p class="hint">جرّب: دياي، كلينكس، pepsi، ارز، قهوه</p>
     <div class="cats" id="cats"></div>
     <ul class="plist" id="plist"></ul>
-    <p class="note">الأسعار والمنتجات هنا أمثلة تجريبية، مو أسعار حقيقية.</p>
+    <p class="hint">الأسعار والمنتجات هنا أمثلة تجريبية، مو أسعار حقيقية.</p>
   </aside>
   <main>
     <div class="hero" id="hero"></div>
-    <h2>المقارنة حسب السعر النهائي</h2>
-    <div class="rows" id="rows"></div>
+    <h2>المقارنة</h2>
+    <div class="scroll"><table class="stack" id="tbl">
+      <thead><tr><th>المتجر</th><th>السعر</th><th>الحجم / الكمية</th><th>سعر الوحدة</th><th>الجودة</th><th>الشراء</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
     <div class="chartbox">
-      <h2>سعره آخر ٣٠ يوم</h2>
-      <svg id="chart" role="img" aria-label="رسم بياني لتاريخ السعر"></svg>
+      <h2>سعر الوحدة آخر ٣٠ يوم</h2>
+      <svg id="chart" role="img" aria-label="رسم بياني لتاريخ سعر الوحدة"></svg>
       <div class="legend" id="legend"></div>
     </div>
     <div class="grid2">
       <div class="panel">
-        <h3>شفت سعر ثاني؟ أضفه</h3>
+        <h3>شفت سعر بالمحل؟ أضفه</h3>
         <form id="addf">
           <label for="a-store">المتجر</label><select id="a-store"></select>
-          <label for="a-branch">الفرع (اختياري)</label><input id="a-branch" placeholder="مثلاً: جمعية الروضة، الفرع الرئيسي">
           <label for="a-price">السعر (د.ك)</label><input id="a-price" type="number" step="0.005" min="0" inputmode="decimal" required>
+          <label class="chk"><input id="a-share" type="checkbox"> هذا سعر مساهمين</label>
+          <label class="chk"><input id="a-photo" type="checkbox"> عندي صورة للرف أو جزء السعر من الفاتورة</label>
           <button type="submit">أضف السعر</button>
         </form>
-        <p class="note" id="addmsg">الأسعار اللي تضيفها تنحفظ على جهازك بس في هالنموذج. في النسخة الحقيقية تروح لقاعدة البيانات وتنعرض للكل بعد التحقق.</p>
+        <p class="hint" id="addmsg">في التطبيق الحقيقي تحتاج تدخل بحساب Apple أو Google عشان تضيف. هنا ينحفظ على جهازك بس.</p>
       </div>
       <div class="panel">
         <h3>نبهني إذا نزل السعر</h3>
         <form id="alf">
-          <label for="al-price">لما يصير أقل من أو يساوي (د.ك)</label>
+          <label for="al-price">لما يصير السعر أقل من أو يساوي (د.ك)</label>
           <input id="al-price" type="number" step="0.005" min="0" inputmode="decimal" required>
           <button type="submit">فعّل التنبيه</button>
         </form>
@@ -138,168 +136,204 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 </div>
 </div>
 
-<div id="view-plan" class="hide"><div class="wrap plan">
-  <section>
-    <h2>الخلاصة</h2>
-    <p>نبدأ بتطبيق يعتمد على الأسعار اللي يضيفها المستخدمين للجمعيات، وعلى المصادر الرسمية والمسموحة للمتاجر الإلكترونية، ونحدّث كل كم ساعة بدل ما نضرب المتاجر مع كل ضغطة. المقارنة تكون على <strong>السعر النهائي</strong> (السعر + التوصيل)، ونحفظ كل سعر كلقطة عشان الرسم البياني والتنبيهات.</p>
+<div id="view-settings" class="hide"><div class="wrap doc">
+  <section class="panel" style="max-width:640px">
+    <h2>تفضيلاتي</h2>
+    <form id="setf" onsubmit="return false" style="display:grid;gap:10px">
+      <label for="s-area">منطقتي</label>
+      <select id="s-area"><option>الجهراء</option><option>المنطقة الرابعة</option><option>العاصمة</option><option>حولي</option><option>الفروانية</option><option>الأحمدي</option><option>مبارك الكبير</option><option>الكويت كلها</option></select>
+      <label class="chk"><input id="s-deliv" type="checkbox" checked> احسب التوصيل في السعر النهائي</label>
+      <label class="chk"><input id="s-stale" type="checkbox"> اعرض الأسعار القديمة بالمقارنة</label>
+      <p class="hint" style="margin-bottom:0">أنا مساهم في:</p>
+      <div id="s-coops"></div>
+    </form>
+    <p class="hint">الترتيب الافتراضي حسب سعر الوحدة. متاجر منطقتك تطلع أول عند تساوي السعر. الإعدادات تنحفظ على جهازك.</p>
   </section>
-  <section>
-    <h2>مراحل الـ MVP</h2>
-    <div class="steps">
-      <div class="step"><div><h3>الكتالوج والمطابقة</h3><p>جدول منتجات موحّد مفتاحه الباركود (GTIN)، والحجم والماركة. كل متجر له جدول ربط (رقم المنتج عنده ← منتجنا). المطابقة: الباركود أول، بعدين الماركة + الحجم + تشابه الاسم، والحالات المشكوك فيها تروح لمراجعة يدوية.</p></div></div>
-      <div class="step"><div><h3>جمع الأسعار</h3><p>ثلاث طرق: إضافة من المستخدمين (صورة الرف أو الفاتورة + الفرع)، وواجهات رسمية أو برامج عمولة إذا توفرت، وقراءة صفحات المنتجات المسموحة فقط بعد التأكد من robots.txt والشروط، بمعدل خفيف ومهام مجدولة كل ٤-٦ ساعات للمنتجات المتتبعة.</p></div></div>
-      <div class="step"><div><h3>API المقارنة</h3><p>بحث بالاسم والباركود، فلترة حسب التوفر والمتجر، وترتيب حسب السعر النهائي. كاش قصير للبحث المباشر.</p></div></div>
-      <div class="step"><div><h3>الواجهة والتنبيهات</h3><p>تطبيق جوال (Expo) وويب، جدول المقارنة، رسم تاريخ السعر، وإشعارات Push لما ينزل السعر تحت الحد اللي يحدده المستخدم.</p></div></div>
-    </div>
-  </section>
-  <section>
-    <h2>مصادر البيانات المقترحة</h2>
-    <table class="stack">
-      <thead><tr><th>المصدر</th><th>الطريقة</th><th>ملاحظة</th></tr></thead>
-      <tbody>
-        <tr><td>الجمعيات التعاونية</td><td>إضافة من المستخدمين</td><td>الأسعار تختلف حسب الفرع، فنحفظ الفرع مع كل سعر</td></tr>
-        <tr><td>لولو، كارفور، طلبات مارت</td><td>واجهة رسمية أو شراكة، وإلا صفحات الويب المسموحة</td><td>لازم نراجع الشروط قبل الإطلاق العام</td></tr>
-        <tr><td>إكسايت، بلينك (إلكترونيات)</td><td>برامج العمولة أو صفحات الويب المسموحة</td><td>المطابقة برقم الموديل</td></tr>
-        <tr><td>داخل تطبيقات الجوال الثانية</td><td>لا نسحب منها</td><td>بدون API أو شراكة ما يصير، والمستخدم يقدر يشارك رابط</td></tr>
-      </tbody>
-    </table>
-  </section>
-  <section>
-    <h2>التقنيات</h2>
-    <p>Expo (React Native) للجوال + Next.js للويب، وSupabase لقاعدة البيانات والدخول والتخزين، ومهام مجدولة عبر Supabase Edge Functions + pg_cron. واجهة عربية RTL من البداية.</p>
-    <h3 style="margin:12px 0 8px">قاعدة البيانات (مختصر)</h3>
-    <pre><code>products(id, gtin unique, name_ar, name_en, brand, size, unit, category)
-stores(id, name_ar, type, delivery_fee_kwd)
-branches(id, store_id, name, area)
-store_listings(id, store_id, product_id, external_id, url, model_no)
-price_observations(id, listing_id, branch_id, price_kwd numeric(10,3),
-  in_stock bool, source text check (source in ('user','api','web')),
-  user_id, photo_path, observed_at timestamptz default now())
-price_alerts(id, user_id, product_id, target_kwd, active bool)
--- index: price_observations(listing_id, observed_at desc)
--- view latest_prices: آخر سعر لكل listing/branch</code></pre>
-  </section>
-  <section>
-    <h2>التحديات وكيف نتعامل معها</h2>
-    <table class="stack">
-      <thead><tr><th>التحدي</th><th>الحل</th></tr></thead>
-      <tbody>
-        <tr><td>مطابقة المنتجات</td><td>الباركود أولاً، وقواعد للحجم والوحدة، ومراجعة يدوية للمشكوك فيه</td></tr>
-        <tr><td>حظر البوتات وتغيّر الصفحات</td><td>نعتمد على المستخدمين والمصادر الرسمية، ومعدل طلبات خفيف، وتنبيه لما يفشل القارئ</td></tr>
-        <tr><td>الأسعار الغلط من المستخدمين</td><td>صورة إثبات، وتصويت، ورفض أي سعر بعيد جداً عن المعدل</td></tr>
-        <tr><td>التوصيل والحد الأدنى للطلب</td><td>نحفظ رسوم التوصيل لكل متجر ونرتب على السعر النهائي</td></tr>
-      </tbody>
-    </table>
-  </section>
+</div></div>
+
+<div id="view-plan" class="hide"><div class="wrap doc">
+  <section><h2>قرارات المنتج</h2>
+  <p>تطبيق عام للكويت بالدينار الكويتي، يقارن ٣ متاجر على الأقل بجدول فيه المتجر والسعر والحجم وسعر الوحدة والجودة ورابط الشراء. القرارات كاملة في ملف docs/decisions.md بالمستودع.</p></section>
+  <section><table class="stack"><thead><tr><th>الموضوع</th><th>القرار</th></tr></thead><tbody id="dec"></tbody></table></section>
 </div></div>
 
 <script>
 {
 const STORES=[
- {id:'rawda',n:'جمعية الروضة',t:'جمعية',d:0},
- {id:'adailiya',n:'جمعية العديلية',t:'جمعية',d:0},
- {id:'lulu',n:'لولو',t:'هايبر',d:0.5},
- {id:'carrefour',n:'كارفور',t:'هايبر',d:0.75},
- {id:'talabat',n:'طلبات مارت',t:'توصيل',d:0.25},
- {id:'xcite',n:'إكسايت',t:'إلكترونيات',d:0},
- {id:'blink',n:'بلينك',t:'إلكترونيات',d:0}
+ {id:'jahra',n:'جمعية الجهراء',t:'جمعية',a:'الجهراء',d:0,coop:1},
+ {id:'oyoun',n:'جمعية العيون',t:'جمعية',a:'الجهراء',d:0,coop:1},
+ {id:'nader',n:'سوق النادر',t:'سوق',a:'الجهراء',d:0,u:'https://www.al-nader.com/ar/shop'},
+ {id:'sultan',n:'مركز سلطان',t:'سوبرماركت',a:'الكويت كلها',d:0},
+ {id:'lulu',n:'لولو',t:'هايبر',a:'الكويت كلها',d:0.5,u:'https://gcc.luluhypermarket.com/en-kw'},
+ {id:'carrefour',n:'كارفور',t:'هايبر',a:'الكويت كلها',d:0.75,u:'https://www.carrefourkuwait.com'},
+ {id:'talabat',n:'طلبات مارت',t:'توصيل',a:'الكويت كلها',d:0.25,u:'https://www.talabat.com/kuwait'},
+ {id:'ninja',n:'أنا نينجا',t:'توصيل',a:'الكويت كلها',d:0,u:'https://ananinja.com/kw'},
+ {id:'maqadhe',n:'مقاضي',t:'أونلاين',a:'الكويت كلها',d:0.5,u:'https://maqadhe.com'},
+ {id:'sheeel',n:'شيل',t:'عروض',a:'الكويت كلها',d:1,u:'https://www.sheeel.com'}
 ];
-const SRC={user:'من مستخدم',api:'واجهة رسمية',web:'من الموقع'};
+const SRC={user:'من مستخدم',web:'من الموقع',api:'رسمي'};
+/* offer: [price, qty per item, pack count, source, hoursAgo, rating, reviews, opts]
+   opts: fk=sample fake deal (history below today), o=out of stock, b1g1=buy 1 get 1, was=claimed old price, sh=shareholder price, v=verified photo, min=min order */
 const P=[
- {id:1,g:'6281007000013',n:'حليب كامل الدسم ٢ لتر',c:'ألبان',s:{rawda:[0.850,'user'],adailiya:[0.875,'user'],lulu:[0.890,'web'],carrefour:[0.900,'web'],talabat:[0.950,'api']}},
- {id:2,g:'6281100230011',n:'أرز بسمتي ١٠ كيلو',c:'مواد غذائية',s:{rawda:[6.250,'user'],adailiya:[6.100,'user'],lulu:[5.990,'web'],carrefour:[6.450,'web'],talabat:[6.750,'api',0]}},
- {id:3,g:'6291003045678',n:'ماء معدني ٢٤ × ٣٣٠ مل',c:'مشروبات',s:{rawda:[1.150,'user'],adailiya:[1.200,'user'],lulu:[1.250,'web'],carrefour:[1.100,'web'],talabat:[1.350,'api']}},
- {id:4,g:'6281031250040',n:'دجاج مجمد ١٠٠٠ غرام',c:'لحوم',s:{rawda:[1.450,'user'],adailiya:[1.400,'user'],lulu:[1.500,'web'],talabat:[1.650,'api']}},
- {id:5,g:'6297000111222',n:'زيت دوار الشمس ١.٥ لتر',c:'مواد غذائية',s:{rawda:[1.250,'user'],lulu:[1.190,'web'],carrefour:[1.290,'web'],talabat:[1.390,'api']}},
- {id:6,g:'MODEL-HP65',n:'سماعات لاسلكية بخاصية إلغاء الضوضاء',c:'إلكترونيات',s:{xcite:[64.900,'web'],blink:[62.500,'web'],lulu:[66.000,'web'],carrefour:[63.900,'web',0]}},
- {id:7,g:'MODEL-AF55',n:'قلاية هوائية ٥.٥ لتر',c:'إلكترونيات',s:{xcite:[29.900,'web'],blink:[27.900,'web'],lulu:[26.500,'web'],carrefour:[28.750,'web']}}
+ {id:1,g:'6281007000013',n:'حليب كامل الدسم',en:'Full cream milk',c:'ألبان',u:'L',k:'g',s:{
+   jahra:[0.850,2,1,'user',20,4.6,31,{sh:0.800,v:1}],oyoun:[0.875,2,1,'user',90,4.6,31,{}],nader:[0.825,2,1,'web',5,4.4,12,{}],
+   lulu:[2.450,2,3,'web',4,4.6,210,{was:2.950}],carrefour:[0.900,2,1,'web',3,4.5,180,{}],talabat:[0.950,2,1,'api',2,4.6,95,{min:3}]}},
+ {id:2,g:'6281100230011',n:'أرز بسمتي',en:'Basmati rice',c:'مواد غذائية',u:'kg',k:'g',s:{
+   jahra:[6.250,10,1,'user',30,4.3,18,{v:1}],nader:[5.950,10,1,'web',6,4.1,9,{}],sultan:[6.500,10,1,'user',50,4.5,22,{}],
+   lulu:[5.990,10,1,'web',4,4.4,320,{}],carrefour:[3.450,5,1,'web',3,4.2,150,{was:4.200,fk:1}],talabat:[6.750,10,1,'api',2,4.3,60,{o:1}]}},
+ {id:3,g:'6291003045678',n:'ماء معدني',en:'Mineral water',c:'مشروبات',u:'L',k:'g',s:{
+   jahra:[1.150,0.33,24,'user',10,4.2,40,{}],oyoun:[1.100,0.33,24,'user',400,4.2,40,{}],lulu:[1.250,0.33,24,'web',4,4.0,90,{}],
+   carrefour:[1.100,0.33,24,'web',3,4.1,70,{b1g1:1}],ninja:[1.300,0.33,24,'web',5,4.0,15,{}],maqadhe:[2.900,0.33,48,'web',8,3.9,7,{}]}},
+ {id:4,g:'6281031250040',n:'دجاج مجمد',en:'Frozen chicken',c:'لحوم',u:'kg',k:'g',s:{
+   jahra:[1.450,1,1,'user',15,4.4,25,{}],oyoun:[1.400,1,1,'user',30,4.4,25,{sh:1.350}],nader:[3.990,1,3,'web',6,4.3,14,{}],
+   lulu:[1.500,1,1,'web',4,4.2,200,{}],talabat:[1.650,1,1,'api',2,4.3,80,{}]}},
+ {id:5,g:'6281006112233',n:'مناديل وجه ٥ علب',en:'Facial tissues',c:'منظفات وعناية',u:'pc',k:'g',s:{
+   jahra:[1.250,1,5,'user',40,4.5,12,{}],lulu:[1.190,1,5,'web',4,4.4,88,{}],carrefour:[1.350,1,5,'web',3,4.3,60,{was:1.950,fk:1}],
+   sheeel:[3.900,1,20,'web',12,4.2,30,{min:5}],ninja:[1.290,1,5,'web',5,4.1,9,{}]}},
+ {id:6,g:'MODEL-HP65',n:'سماعات لاسلكية بإلغاء الضوضاء',en:'Noise cancelling headphones',c:'إلكترونيات',u:'pc',k:'o',s:{
+   lulu:[66.000,1,1,'web',6,4.4,140,{}],carrefour:[63.900,1,1,'web',5,4.5,98,{}],sheeel:[59.900,1,1,'web',20,4.0,22,{was:89.900,fk:1}],sultan:[68.500,1,1,'user',100,null,0,{}]}},
+ {id:7,g:'MODEL-AF55',n:'قلاية هوائية ٥.٥ لتر',en:'Air fryer',c:'منزل وأدوات',u:'pc',k:'o',s:{
+   lulu:[26.500,1,1,'web',6,4.6,310,{}],carrefour:[28.750,1,1,'web',5,4.5,240,{}],sheeel:[24.900,1,1,'web',30,null,0,{}],ninja:[27.500,1,1,'web',9,4.2,18,{}]}}
+];
+const DIALECT={'دياي':'دجاج','دجاجه':'دجاج','كلينكس':'مناديل','جاي':'شاي','عيش':'أرز','ماي':'ماء','مي':'ماء','حليب الماراعي':'حليب','سماعه':'سماعات','قلايه':'قلاية','pepsi':'بيبسي'};
+const UNIT={L:'لتر',kg:'كيلو',pc:'حبة'};
+const DEC=[
+ ['الجمهور','تطبيق عام، الكويت فقط، بالدينار الكويتي'],['الأقسام','كل الأقسام من البداية، المطابقة بالباركود أو رقم الموديل'],
+ ['المصادر','واجهات رسمية وعمولة + قراءة خفيفة للمواقع الثابتة بعد مراجعة الشروط + إضافة من المستخدمين'],
+ ['الجودة','نجوم من المستخدمين وعلامة ثقة المتجر، بدون تقييمات مخترعة'],['المنصة','Expo بكود واحد، الويب أولاً'],
+ ['المنطقة','الكويت كلها، والافتراضي الجهراء والمنطقة الرابعة، وكل مستخدم يحدد تفضيلاته'],
+ ['الربح','لا ربح أول ٦ شهور، والروابط تمر عبر التطبيق استعداداً للعمولة'],
+ ['الدخول','التصفح بدون تسجيل، والإضافة بحساب Apple أو Google، والجوال لاحقاً عبر واتساب'],
+ ['التحقق','صورة اختيارية = موثّق، تعليق الأسعار الشاذة، زر السعر تغيّر، نقاط ولوحة شرف'],
+ ['العروض','سعر الوحدة الفعلي للعبوات و١+١، وعلامة عرض وهمي إذا السعر أعلى من معدل ٣٠ يوم'],
+ ['الجمعيات','سعر الرف للكل، وسعر المساهم لمن يختار جمعيته بالإعدادات'],
+ ['الصلاحية','البقالة ٣ أيام ثم يحتاج تأكيد ثم تختفي بعد ١٤ يوم، والباقي ٧ ثم ٣٠ يوم'],
+ ['اعتراض متجر','نوقف القراءة الآلية فوراً ونعرض شراكة مجانية، بدون شعارات بدون إذن'],
+ ['الخصوصية','أقل بيانات، بدون موقع دقيق، صور خاصة، حذف الحساب من التطبيق'],
+ ['البحث','عربي وإنجليزي ولهجة، يتحمّل الأخطاء، وبالباركود'],['الاسم','Awfarlak (أوفر لك)']
 ];
 const $=i=>document.getElementById(i);
 const st=id=>STORES.find(s=>s.id===id);
 const kd=v=>v.toFixed(3)+' د.ك';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let added={},alerts={};
-try{added=JSON.parse(localStorage.getItem('wa-added')||'{}');alerts=JSON.parse(localStorage.getItem('wa-alerts')||'{}')}catch(e){}
-const save=()=>{try{localStorage.setItem('wa-added',JSON.stringify(added));localStorage.setItem('wa-alerts',JSON.stringify(alerts))}catch(e){}};
+const norm=s=>String(s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').trim();
+let added={},alerts={},pref={area:'الجهراء',deliv:true,stale:false,coops:[]};
+try{added=JSON.parse(localStorage.getItem('wa-added')||'{}');alerts=JSON.parse(localStorage.getItem('wa-alerts')||'{}');Object.assign(pref,JSON.parse(localStorage.getItem('wa-pref')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('wa-added',JSON.stringify(added));localStorage.setItem('wa-alerts',JSON.stringify(alerts));localStorage.setItem('wa-pref',JSON.stringify(pref))}catch(e){}};
 let cur=1,cat='الكل';
 
 function rnd(seed){let x=seed;return()=>{x=(x*9301+49297)%233280;return x/233280}}
-function history(p,sid){
-  const base=p.s[sid][0],r=rnd(p.id*97+sid.length*13+sid.charCodeAt(0));
-  const out=[];let v=base*(1.06+r()*0.05);
-  for(let d=29;d>=0;d--){if(r()<0.18)v=v*(0.96+r()*0.06);if(d===0)v=base;out.push(+v.toFixed(3))}
+function hist(p,sid,unitNow,low){
+  const r=rnd(p.id*97+sid.length*13+sid.charCodeAt(1));
+  const out=[];let v=unitNow*(low?0.92+r()*0.03:1.04+r()*0.08);
+  for(let d=29;d>=0;d--){if(r()<0.2)v=v*(0.97+r()*0.05);out.push(d===0?unitNow:v)}
   return out;
 }
+const ago=h=>h<1?'الحين':h<24?`قبل ${Math.round(h)} ساعة`:`قبل ${Math.round(h/24)} يوم`;
 function offers(p){
-  return Object.entries(p.s).map(([sid,[pr,src,stock]])=>{
-    const u=added[p.id+'|'+sid];
-    const price=u?u.price:pr;
-    const s=st(sid);
-    return {sid,s,price,src:u?'user':src,stock:stock!==0,branch:u?u.branch:'',when:u?u.when:null,fin:+(price+s.d).toFixed(3)};
-  }).sort((a,b)=>(b.stock-a.stock)||a.fin-b.fin);
+  const lim=p.k==='g'?[72,336]:[168,720];
+  return Object.entries(p.s).map(([sid,[pr,q,pk,src,h,rt,rv,o]])=>{
+    const s=st(sid),u=added[p.id+'|'+sid];
+    let price=pr,source=src,hrs=h,ver=!!o.v,sh=o.sh;
+    if(u){price=u.price;source='user';hrs=(Date.now()-u.when)/36e5;ver=u.v;if(u.sh){sh=u.price;price=pr}}
+    if(sh&&pref.coops.includes(sid)&&!(u&&!u.sh))price=sh;
+    const items=o.b1g1?pk*2:pk, total=q*items;
+    const deliv=pref.deliv?s.d:0;
+    const fin=price+deliv, unit=fin/total, unitNoDeal=o.b1g1?fin/(q*pk):null;
+    const h30=hist(p,sid,unit,o.fk),avg=h30.reduce((a,b)=>a+b,0)/30;
+    const fake=(o.was||o.b1g1)&&unit>=avg*0.995;
+    const age=hrs>lim[1]?'gone':hrs>lim[0]?'stale':'fresh';
+    return {sid,s,price,fin,deliv,q,pk,items,total,unit,unitNoDeal,src:source,hrs,age,rt,rv,ver,was:o.was,b1g1:o.b1g1,fake,out:!!o.o,min:o.min,shUsed:sh&&pref.coops.includes(sid),h30,mine:!!u};
+  }).filter(x=>x.age!=='gone'||pref.stale)
+   .sort((a,b)=>(a.out-b.out)||((a.age==='fresh'?0:1)-(b.age==='fresh'?0:1))||(a.unit-b.unit)||((b.s.a===pref.area)-(a.s.a===pref.area)));
 }
-function minPrice(p){return Math.min(...offers(p).filter(o=>o.stock).map(o=>o.fin))}
+const live=p=>offers(p).filter(o=>!o.out&&o.age==='fresh');
+const qtyTxt=(o,p)=>{const per=o.q<1?`${Math.round(o.q*1000)} مل`:`${+o.q.toFixed(2)} ${UNIT[p.u]}`;return p.u==='pc'&&o.q===1?(o.pk>1?`${o.pk} حبة`:'حبة وحدة'):(o.pk>1?`${o.pk} × ${per}`:per)+(o.b1g1?' (+ مثلها مجاناً)':'')};
+const stars=(r,n)=>r==null||n<5?'<small>ما فيه تقييم بعد</small>':`<span class="stars">★ ${r.toFixed(1)}</span><small>${n} تقييم</small>`;
 
 function renderCats(){
   const cs=['الكل',...new Set(P.map(p=>p.c))];
   $('cats').innerHTML=cs.map(c=>`<button type="button" data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
 }
+function match(p,q){
+  if(!q)return true;
+  let n=norm(q);for(const [k,v] of Object.entries(DIALECT))if(n.includes(norm(k)))n=n.replace(norm(k),norm(v));
+  const hay=norm(p.n+' '+p.en+' '+p.g+' '+p.c);
+  return n.split(/\s+/).every(w=>hay.includes(w)||hay.split(/\s+/).some(h=>h.length>3&&w.length>3&&lev(h,w)<=1));
+}
+function lev(a,b){const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]}
 function renderList(){
   const q=$('q').value.trim();
-  const list=P.filter(p=>(cat==='الكل'||p.c===cat)&&(!q||p.n.includes(q)||p.g.includes(q)));
-  $('plist').innerHTML=list.length?list.map(p=>`<li><button type="button" data-p="${p.id}" class="${p.id===cur?'on':''}"><span>${esc(p.n)}<small>${esc(p.g)}</small></span><b>${kd(minPrice(p))}</b></button></li>`).join(''):'<li class="note">ما لقينا شي. جرّب اسم ثاني أو باركود.</li>';
+  const list=P.filter(p=>(cat==='الكل'||p.c===cat)&&match(p,q));
+  $('plist').innerHTML=list.length?list.map(p=>{const b=live(p)[0];return `<li><button type="button" data-p="${p.id}" class="${p.id===cur?'on':''}"><span>${esc(p.n)}<small>${esc(p.en)} · ${esc(p.g)}</small></span><b>${b?kd(b.unit)+' / '+UNIT[p.u]:''}</b></button></li>`}).join(''):'<li class="hint">ما لقينا شي. جرّب اسم ثاني أو باركود.</li>';
 }
 function renderProduct(){
-  const p=P.find(x=>x.id===cur),o=offers(p),ok=o.filter(x=>x.stock),best=ok[0],worst=ok[ok.length-1];
-  const save=worst.fin-best.fin;
-  $('hero').innerHTML=`<div class="best"><p>${esc(p.n)}</p><div class="num">${kd(best.fin)}</div><p>أرخص سعر نهائي في <strong>${esc(best.s.n)}</strong></p></div>
-  <div class="meta"><p>توفر لين <strong>${kd(save)}</strong> مقارنة بأغلى متجر</p><p>متوفر في <strong>${ok.length}</strong> من ${o.length} متاجر</p><p>الباركود / الموديل: <strong>${esc(p.g)}</strong></p><p>آخر تحديث: <strong>قبل ساعتين</strong> (مثال)</p></div>`;
-  const max=Math.max(...o.map(x=>x.fin));
-  $('rows').innerHTML=o.map((x,i)=>`<div class="row ${x.stock?'':'out'}">
-    <div class="name">${esc(x.s.n)}<small>${esc(x.branch||x.s.t)}</small></div>
-    <div class="bar"><i class="${x.stock&&i===0?'min':''}" style="width:${(x.fin/max*100).toFixed(1)}%"></i><span>${x.stock?'':'غير متوفر · '}${SRC[x.src]}${x.when?' · أضفته أنت':''}</span></div>
-    <div class="p">${kd(x.fin)}<small>${x.s.d?'شامل توصيل '+x.s.d.toFixed(3):'بدون توصيل'}</small></div></div>`).join('');
-  $('a-store').innerHTML=o.map(x=>`<option value="${x.sid}">${esc(x.s.n)}</option>`).join('');
+  const p=P.find(x=>x.id===cur),o=offers(p),ok=o.filter(x=>!x.out&&x.age==='fresh'),best=ok[0],worst=ok[ok.length-1];
+  $('hero').innerHTML=best?`<div class="best"><p>${esc(p.n)} · أرخص سعر وحدة</p><div class="num">${kd(best.unit)}</div><p>لكل ${UNIT[p.u]} في <strong>${esc(best.s.n)}</strong>${best.deliv?' شامل التوصيل':''}</p></div>
+  <div class="meta"><p>الفرق بين أرخص وأغلى سعر وحدة: <strong>${Math.round((worst.unit/best.unit-1)*100)}٪</strong></p><p>متاجر بأسعار حديثة: <strong>${ok.length}</strong> من ${Object.keys(p.s).length}</p><p>الباركود / الموديل: <strong>${esc(p.g)}</strong></p>${ok.length<3?'<p><strong>أقل من ٣ متاجر بأسعار حديثة</strong>، ساعدنا بإضافة سعر</p>':''}</div>`:'<div class="best"><p>ما فيه أسعار حديثة لهالمنتج</p></div><div class="meta"></div>';
+  $('rows').innerHTML=o.map((x,i)=>{
+    const tags=[x.out?'<span class="tag">غير متوفر</span>':'',x.age==='stale'?'<span class="tag">يحتاج تأكيد</span>':'',x.age==='gone'?'<span class="tag">قديم</span>':'',
+      x.fake?'<span class="tag fake">عرض وهمي</span>':'',x.ver?'<span class="tag ok">موثّق</span>':'',x.shUsed?'<span class="tag">سعر مساهمين</span>':'',x.mine?'<span class="tag">أضفته أنت</span>':''].join(' ');
+    const buy=x.s.u?`<a class="btn-link" href="${esc(x.s.u)}" target="_blank" rel="noopener">اشترِ</a>`:'<small>بالمحل</small>';
+    return `<tr class="${!x.out&&x.age==='fresh'&&x===best?'top':''} ${x.age!=='fresh'||x.out?'stale':''}">
+    <td><b>${esc(x.s.n)}</b><small>${esc(x.s.t)} · ${SRC[x.src]} · ${ago(x.hrs)}</small>${tags}${x.age==='stale'?` <button type="button" class="small" data-confirm="${x.sid}">أكّد السعر</button>`:''}</td>
+    <td><b>${kd(x.price)}</b>${x.was?`<small><s>${kd(x.was)}</s></small>`:''}${x.deliv?`<small>+ توصيل ${x.deliv.toFixed(3)}</small>`:''}${x.min?`<small>حد أدنى ${x.min.toFixed(3)}</small>`:''}</td>
+    <td>${esc(qtyTxt(x,p))}</td>
+    <td><b>${kd(x.unit)}</b><small>لكل ${UNIT[p.u]}</small>${x.unitNoDeal?`<small>بدون العرض ${kd(x.unitNoDeal)}</small>`:''}</td>
+    <td>${stars(x.rt,x.rv)}</td>
+    <td>${buy}</td></tr>`}).join('');
+  $('a-store').innerHTML=Object.keys(p.s).map(sid=>`<option value="${sid}">${esc(st(sid).n)}</option>`).join('');
   $('al-price').value=alerts[p.id]??'';
-  checkAlert(p);
-  draw();
+  checkAlert(p);draw();
 }
 function checkAlert(p){
   const t=alerts[p.id];
   if(t==null){$('almsg').innerHTML='';return}
-  const m=minPrice(p);
-  $('almsg').innerHTML=m<=t?`<div class="alert">السعر نزل! أرخص سعر الحين ${kd(m)}</div>`:`<p class="note">التنبيه مفعّل على ${kd(+t)}. أرخص سعر الحين ${kd(m)}. في التطبيق الحقيقي يوصلك إشعار.</p>`;
+  const b=live(p)[0],m=b?b.fin:Infinity;
+  $('almsg').innerHTML=m<=t?`<div class="alert">السعر نزل! ${kd(m)} في ${esc(b.s.n)}</div>`:`<p class="hint">التنبيه مفعّل على ${kd(+t)}. أرخص سعر الحين ${b?kd(m):'غير متوفر'}. في التطبيق الحقيقي يوصلك إشعار.</p>`;
 }
-const COLORS=['#2bb673','#3b6fd8','#e0662b','#9b4fd1','#c23b6b','#1d9aa8','#8a6d1f'];
+const COLORS=['#2bb673','#3b6fd8','#e0662b','#9b4fd1','#c23b6b','#1d9aa8','#8a6d1f','#5b8c2a','#d94f4f','#4b5bd1'];
 function draw(){
-  const svg=$('chart'),p=P.find(x=>x.id===cur),W=svg.clientWidth||600,H=220,pad={l:12,r:56,t:12,b:24};
-  const ser=Object.keys(p.s).map((sid,i)=>({sid,c:COLORS[STORES.findIndex(s=>s.id===sid)%7],v:history(p,sid)}));
+  const svg=$('chart');if(!svg.clientWidth)return;
+  const p=P.find(x=>x.id===cur),W=svg.clientWidth,H=200,pad={l:12,r:64,t:12,b:24};
+  const ser=offers(p).filter(o=>!o.out).map(o=>({sid:o.sid,c:COLORS[STORES.findIndex(s=>s.id===o.sid)%10],v:o.h30}));
+  if(!ser.length){svg.innerHTML='';return}
   const all=ser.flatMap(s=>s.v),mn=Math.min(...all),mx=Math.max(...all),rg=(mx-mn)||1;
   const x=i=>pad.l+(W-pad.l-pad.r)*(i/29),y=v=>pad.t+(H-pad.t-pad.b)*(1-(v-mn)/rg);
   const ink=getComputedStyle(document.body).color;
   let g=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${H-pad.b}" y2="${H-pad.b}" stroke="${ink}" stroke-opacity=".2"/>`;
-  g+=`<text x="${W-pad.r+4}" y="${y(mx)+4}" font-size="12" fill="${ink}" fill-opacity=".6" direction="ltr">${mx.toFixed(3)}</text><text x="${W-pad.r+4}" y="${y(mn)+4}" font-size="12" fill="${ink}" fill-opacity=".6" direction="ltr">${mn.toFixed(3)}</text>`;
+  g+=`<text x="${W-pad.r+4}" y="${y(mx)+4}" font-size="12" fill="${ink}" fill-opacity=".6">${mx.toFixed(3)}</text><text x="${W-pad.r+4}" y="${y(mn)+4}" font-size="12" fill="${ink}" fill-opacity=".6">${mn.toFixed(3)}</text>`;
   g+=`<text x="${pad.l}" y="${H-6}" font-size="12" fill="${ink}" fill-opacity=".6">قبل ٣٠ يوم</text><text x="${W-pad.r}" y="${H-6}" font-size="12" fill="${ink}" fill-opacity=".6" text-anchor="end">اليوم</text>`;
   g+=ser.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.v.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`).join('');
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
   $('legend').innerHTML=ser.map(s=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.c};margin-inline-end:4px"></span>${esc(st(s.sid).n)}</span>`).join('');
+}
+function renderSettings(){
+  $('s-area').value=pref.area;$('s-deliv').checked=pref.deliv;$('s-stale').checked=pref.stale;
+  $('s-coops').innerHTML=STORES.filter(s=>s.coop).map(s=>`<label class="chk"><input type="checkbox" data-coop="${s.id}" ${pref.coops.includes(s.id)?'checked':''}> ${esc(s.n)}</label>`).join('');
 }
 function all(){renderCats();renderList();renderProduct()}
 
 $('q').addEventListener('input',renderList);
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;const f=P.filter(p=>cat==='الكل'||p.c===cat);if(!f.some(p=>p.id===cur))cur=f[0].id;all()});
 $('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.p;renderList();renderProduct()});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-confirm]');if(!b)return;const p=P.find(x=>x.id===cur),sid=b.dataset.confirm,o=offers(p).find(x=>x.sid===sid);
+  added[cur+'|'+sid]={price:o.price,when:Date.now(),v:o.ver};save();$('addmsg').textContent='شكراً! أكّدت سعر '+st(sid).n+' وكسبت نقطة.';all()});
 $('addf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('a-price').value);if(!(v>0))return;
   const sid=$('a-store').value,p=P.find(x=>x.id===cur),ref=p.s[sid][0];
-  if(v<ref*0.5||v>ref*2){$('addmsg').textContent='السعر بعيد جداً عن المعتاد، تأكد منه. (في التطبيق الحقيقي ينطلب صورة إثبات.)';return}
-  added[cur+'|'+sid]={price:v,branch:$('a-branch').value.trim(),when:Date.now()};save();
-  $('addmsg').textContent='تم! أضفنا سعرك لـ'+st(sid).n+'. ينحفظ على جهازك بس في هالنموذج.';
-  $('a-price').value='';$('a-branch').value='';renderList();renderProduct()});
+  if(v<ref*0.5||v>ref*2){$('addmsg').textContent='السعر بعيد كثير عن المعتاد، فبيتعلّق لين يأكده مستخدم ثاني.';return}
+  added[cur+'|'+sid]={price:v,when:Date.now(),sh:$('a-share').checked,v:$('a-photo').checked};save();
+  $('addmsg').textContent='تم! أضفنا سعرك لـ'+st(sid).n+($('a-photo').checked?' بعلامة موثّق':'')+'.';
+  $('addf').reset();all()});
 $('alf').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('al-price').value);if(!(v>0))return;alerts[cur]=v;save();checkAlert(P.find(x=>x.id===cur))});
-function route(){const plan=location.hash==='#plan';$('view-app').classList.toggle('hide',plan);$('view-plan').classList.toggle('hide',!plan);$('nav-app').classList.toggle('on',!plan);$('nav-plan').classList.toggle('on',plan);if(!plan)draw()}
+$('setf').addEventListener('change',e=>{pref.area=$('s-area').value;pref.deliv=$('s-deliv').checked;pref.stale=$('s-stale').checked;
+  pref.coops=[...document.querySelectorAll('[data-coop]:checked')].map(i=>i.dataset.coop);save();all()});
+$('dec').innerHTML=DEC.map(([a,b])=>`<tr><td><b>${esc(a)}</b></td><td>${esc(b)}</td></tr>`).join('');
+const VIEWS=['app','settings','plan'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'app';VIEWS.forEach(n=>{$('view-'+n).classList.toggle('hide',n!==v);$('nav-'+n).classList.toggle('on',n===v)});if(v==='app')draw()}
 addEventListener('hashchange',route);
 const ro=new ResizeObserver(draw);ro.observe($('chart'));
-all();route();
+renderSettings();all();route();
 }
 </script>
 </body>
