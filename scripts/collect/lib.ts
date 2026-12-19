@@ -1,0 +1,165 @@
+// Shared helpers for the price collector: polite fetching, robots.txt, size parsing.
+
+export const USER_AGENT = 'AwfarlakBot/0.1 (+https://github.com/fawazini-rgb/awfarlak; Kuwait price comparison)';
+const DELAY_MS = Number(process.env.COLLECT_DELAY_MS ?? 2000);
+
+export type Item = {
+  name: string;
+  url: string;
+  price: number;
+  old_price?: number | null;
+  qty: number;
+  pack_count: number;
+  unit: 'kg' | 'L' | 'pc';
+  category: string;
+  image?: string | null;
+  in_stock: boolean;
+  external_id?: string | null;
+  match_key: string;
+};
+
+// ───────────── robots.txt (the "*" group; longest match wins) ─────────────
+const robotsCache = new Map<string, { allow: string[]; disallow: string[] }>();
+
+export function parseRobots(txt: string): { allow: string[]; disallow: string[] } {
+  const allow: string[] = [];
+  const disallow: string[] = [];
+  let inStar = false;
+  let sawRule = false;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    const m = line.match(/^([A-Za-z-]+)\s*:\s*(.*)$/);
+    if (!m) continue;
+    const key = m[1].toLowerCase();
+    const val = m[2].trim();
+    if (key === 'user-agent') {
+      if (sawRule) inStar = false;
+      sawRule = false;
+      if (val === '*') inStar = true;
+    } else if (key === 'allow' || key === 'disallow') {
+      sawRule = true;
+      if (!inStar || !val) continue;
+      (key === 'allow' ? allow : disallow).push(val);
+    }
+  }
+  return { allow, disallow };
+}
+
+function ruleMatches(rule: string, path: string): boolean {
+  const re = new RegExp('^' + rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+  return re.test(path);
+}
+
+export function isAllowed(rules: { allow: string[]; disallow: string[] }, path: string): boolean {
+  const best = (list: string[]) => Math.max(-1, ...list.filter((r) => ruleMatches(r, path)).map((r) => r.length));
+  const a = best(rules.allow);
+  const d = best(rules.disallow);
+  return d < 0 || a >= d;
+}
+
+async function robotsFor(origin: string) {
+  if (!robotsCache.has(origin)) {
+    const res = await fetch(origin + '/robots.txt', { headers: { 'user-agent': USER_AGENT } });
+    // No robots.txt means everything is allowed; any other failure means stay out.
+    const rules = res.status === 404 ? { allow: [], disallow: [] } : res.ok ? parseRobots(await res.text()) : { allow: [], disallow: ['/'] };
+    robotsCache.set(origin, rules);
+  }
+  return robotsCache.get(origin)!;
+}
+
+let last = 0;
+/** Fetch a page only if robots.txt allows it, one request every DELAY_MS, no evasion. */
+export async function politeGet(url: string): Promise<string | null> {
+  const u = new URL(url);
+  const rules = await robotsFor(u.origin);
+  if (!isAllowed(rules, u.pathname + u.search)) {
+    console.log('robots.txt disallows', url);
+    return null;
+  }
+  const wait = last + DELAY_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  last = Date.now();
+  const res = await fetch(url, { headers: { 'user-agent': USER_AGENT, 'accept-language': 'ar' } });
+  if (res.status === 403 || res.status === 429) throw new Error(`blocked (${res.status}) at ${url}: stopping this store`);
+  if (!res.ok) return null;
+  return res.text();
+}
+
+// ───────────── Text helpers ─────────────
+export function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim();
+}
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+export const westernDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d))).replace(/٫/g, '.');
+
+const UNITS: [RegExp, 'kg' | 'L', number][] = [
+  [/^(مل|ملل|ملي|ml|mls)$/i, 'L', 0.001],
+  [/^(لتر|ل|لتر\.|l|ltr|liter|litre|lt)$/i, 'L', 1],
+  [/^(غ|غم|غرام|جم|جرام|g|gm|gr|grams?)$/i, 'kg', 0.001],
+  [/^(كغ|كجم|كيلو|كيلوغرام|kg|kgs|kilo)$/i, 'kg', 1],
+];
+const PIECES = /(\d+)\s*(حبة|حبه|حبات|قطعة|قطعه|قطع|pcs|pc|pieces?|رول|رولات|منديل|كيس|اكياس|أكياس)/i;
+
+/** Read size and pack from a product name: "مياه 12 × 330 مل", "Rice 5kg", "مناديل 5 حبات". */
+export function parseSize(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
+  const n = westernDigits(name).replace(/,/g, '.');
+  const num = '(\\d+(?:\\.\\d+)?)';
+  const unitWord = '([a-zA-Z\\u0600-\\u06FF.]+)';
+  const toUnit = (w: string) => UNITS.find(([re]) => re.test(w));
+
+  // 12 × 330 مل  |  330 مل × 12
+  let m = n.match(new RegExp(`(\\d+)\\s*[×xX*]\\s*${num}\\s*${unitWord}`));
+  if (m && toUnit(m[3])) {
+    const [, unit, f] = toUnit(m[3])!;
+    return { qty: +(Number(m[2]) * f).toFixed(4), pack: Number(m[1]), unit };
+  }
+  m = n.match(new RegExp(`${num}\\s*${unitWord}\\s*[×xX*]\\s*(\\d+)`));
+  if (m && toUnit(m[2])) {
+    const [, unit, f] = toUnit(m[2])!;
+    return { qty: +(Number(m[1]) * f).toFixed(4), pack: Number(m[3]), unit };
+  }
+  // single size
+  for (const mm of n.matchAll(new RegExp(`${num}\\s*${unitWord}`, 'g'))) {
+    const u = toUnit(mm[2]);
+    if (u) {
+      const pk = n.match(PIECES);
+      return { qty: +(Number(mm[1]) * u[2]).toFixed(4), pack: pk ? Number(pk[1]) : 1, unit: u[1] };
+    }
+  }
+  const pk = n.match(PIECES);
+  return { qty: 1, pack: pk ? Number(pk[1]) : 1, unit: 'pc' };
+}
+
+/** Same product across stores → same key: normalized words (sorted) + size. */
+export function matchKey(name: string, s: { qty: number; pack: number; unit: string }): string {
+  const words = westernDigits(name)
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 1 && !/^\d/.test(w) && !['من','مع','في','عدد','حبة','حبه','مل','لتر','غم','جم','كجم','كيلو','غرام','ml','kg','pcs','x'].includes(w));
+  return [...new Set(words)].sort().join(' ') + `|${s.qty}${s.unit}x${s.pack}`;
+}
+
+const CATEGORY_RULES: [RegExp, string][] = [
+  [/electronic|mobile|headphone|computer|tv|watch|appliance|charger|heater|fryer|إلكترون|جوال|سماع|شاحن|دفاية|واط|قلاية/i, 'إلكترونيات'],
+  [/home|kitchen|outdoor|furniture|table|chair|luggage|منزل|مطبخ|أثاث|طاولة|كرسي|حقيبة|منظم/i, 'منزل وأدوات'],
+  [/dairy|eggs|ألبان|حليب|لبن|جبن/i, 'ألبان'],
+  [/water|juice|soft-drink|beverage|coffee|tea|مشروب|عصير|ماء|مياه|قهوة|شاي/i, 'مشروبات'],
+  [/meat|chicken|لحم|دجاج/i, 'لحوم'],
+  [/vegetables|fruits|خضار|فواكه/i, 'خضار وفواكه'],
+  [/detergent|cleaning|laundry|paper|tissue|trash|personal-care|oral|bath|hair|skin|منظف|مناديل|صابون/i, 'منظفات وعناية'],
+  [/grocer|bakery|canned|cereal|pasta|rice|oil|sugar|spice|honey|snack|chocolate|biscuit|candy|chips|frozen|freezer|noodle|sauce|dates|nuts|baking/i, 'مواد غذائية'],
+];
+export const mapCategory = (hint: string) => CATEGORY_RULES.find(([re]) => re.test(hint))?.[1] ?? 'أخرى';
+
+export function makeItem(raw: Omit<Item, 'qty' | 'pack_count' | 'unit' | 'match_key'>): Item {
+  const s = parseSize(raw.name);
+  return { ...raw, qty: s.qty, pack_count: s.pack, unit: s.unit, match_key: matchKey(raw.name, s) };
+}

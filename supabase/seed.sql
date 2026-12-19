@@ -16,6 +16,7 @@ insert into public.stores (id, name_ar, name_en, kind, area, website, is_coop) v
   ('aish',       'سوق العايش',   'Souq Al-Aish',      'market',      'الكويت كلها', null, false),
   ('maqadhe',    'مقاضي',        'Maqadhe',           'online',      'الكويت كلها', 'https://maqadhe.com', false),
   ('sheeel',     'شيل',          'Sheeel',            'online',      'الكويت كلها', 'https://www.sheeel.com', false),
+  ('ramez',      'أسواق رامز',   'Ramez',             'hyper',       'الكويت كلها', 'https://ramezshopping.com', false),
   ('coop-jahra', 'جمعية الجهراء', 'Jahra Co-op',       'coop',        'الجهراء',      null, true),
   ('coop-oyoun', 'جمعية العيون',  'Al-Oyoun Co-op',    'coop',        'الجهراء',      null, true)
 on conflict (id) do nothing;
