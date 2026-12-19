@@ -80,3 +80,44 @@ export async function getOffers(productId: number): Promise<Offer[]> {
 export async function logOutbound(listingId: number) {
   await supabase?.from('outbound_clicks').insert({ listing_id: listingId });
 }
+
+export async function getStores(): Promise<Store[]> {
+  if (!supabase) return (await import('./sample-data')).STORES;
+  const { data, error } = await supabase.from('stores').select('id,name_ar,kind,area,delivery_fee,min_order,website,is_coop').order('name_ar');
+  if (error) throw error;
+  return (data ?? []).map((s) => ({ id: s.id, nameAr: s.name_ar, kind: s.kind, area: s.area, deliveryFee: Number(s.delivery_fee), minOrder: s.min_order, website: s.website, isCoop: s.is_coop }));
+}
+
+export type NewPrice = {
+  code: string; // barcode or model number
+  nameAr: string;
+  nameEn?: string;
+  category: string;
+  unit: Product['unit'];
+  storeId: string;
+  qty: number;
+  packCount: number;
+  price: number;
+  shareholder: boolean;
+};
+
+/** Returns 'live', or 'held' when the price is far from usual and waits for a second user. */
+export async function addUserPrice(p: NewPrice): Promise<'live' | 'held'> {
+  if (!supabase) throw new Error('not configured');
+  const { data, error } = await supabase.rpc('add_user_price', {
+    p_code: p.code.trim(), p_name_ar: p.nameAr, p_name_en: p.nameEn ?? '', p_category: p.category,
+    p_unit: p.unit, p_store_id: p.storeId, p_qty: p.qty, p_pack_count: p.packCount,
+    p_price: p.price, p_shareholder: p.shareholder,
+  });
+  if (error) throw error;
+  return (data?.[0]?.status ?? 'live') as 'live' | 'held';
+}
+
+export async function findByCode(code: string): Promise<Product | null> {
+  const c = code.trim();
+  if (!c) return null;
+  if (!supabase) return (await import('./sample-data')).PRODUCTS.find((p) => p.gtin === c || p.modelNo === c) ?? null;
+  const col = /^[0-9]{8,14}$/.test(c) ? 'gtin' : 'model_no';
+  const { data } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class').eq(col, c).maybeSingle();
+  return data ? toProduct(data as DbProduct) : null;
+}

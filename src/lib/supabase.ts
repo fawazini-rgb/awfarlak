@@ -14,6 +14,7 @@ export const supabase: SupabaseClient | null =
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: Platform.OS === 'web',
+          flowType: 'pkce',
         },
       })
     : null;

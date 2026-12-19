@@ -59,6 +59,11 @@ export default function SearchScreen() {
               الإعدادات
             </Link>
           ),
+          headerLeft: () => (
+            <Link href="/add" style={st.headerLink}>
+              + أضف سعر
+            </Link>
+          ),
         }}
       />
       <View style={st.inner}>

@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useAuth } from '@/lib/auth';
+import { usingSampleData } from '@/lib/data';
 import { usePrefs } from '@/lib/prefs';
 import { STORES } from '@/lib/sample-data';
 
@@ -13,6 +15,9 @@ export default function SettingsScreen() {
   const st = useMemo(() => styles(c), [c]);
   const { prefs, setPrefs } = usePrefs();
   const coops = STORES.filter((s) => s.isCoop);
+  const { session, signInWithGoogle, signOut, deleteAccount } = useAuth();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
 
   return (
     <ScrollView style={st.screen} contentContainerStyle={st.inner}>
@@ -40,6 +45,40 @@ export default function SettingsScreen() {
         />
       ))}
       <Text style={st.sub}>تشوف سعر المساهمين في جمعياتك، والترتيب يتغيّر لك أنت بس.</Text>
+
+      {!usingSampleData && (
+        <>
+          <Text style={st.h}>حسابي</Text>
+          {session ? (
+            <>
+              <Text style={st.sub}>{session.user.email}</Text>
+              <Pressable onPress={signOut} style={st.btnGhost}>
+                <Text style={st.chipText}>تسجيل الخروج</Text>
+              </Pressable>
+              {confirmDelete ? (
+                <View style={{ gap: Spacing.two }}>
+                  <Text style={st.sub}>متأكد؟ بننمسح حسابك وبياناتك، والأسعار اللي أضفتها تبقى بدون اسمك.</Text>
+                  <Pressable onPress={() => deleteAccount().catch(() => setMsg('ما قدرنا نحذف الحساب. حاول مرة ثانية.'))} style={st.btnDanger}>
+                    <Text style={st.btnText}>إيه، احذف حسابي</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setConfirmDelete(false)} style={st.btnGhost}>
+                    <Text style={st.chipText}>لا، رجوع</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable onPress={() => setConfirmDelete(true)} style={st.btnGhost}>
+                  <Text style={[st.chipText, { color: c.warn }]}>احذف حسابي</Text>
+                </Pressable>
+              )}
+            </>
+          ) : (
+            <Pressable onPress={() => signInWithGoogle().catch(() => setMsg('ما قدرنا نسجّل الدخول.'))} style={st.btn}>
+              <Text style={st.btnText}>الدخول بحساب Google</Text>
+            </Pressable>
+          )}
+          {msg && <Text style={st.sub}>{msg}</Text>}
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -65,4 +104,8 @@ const styles = (c: Palette) =>
     chipText: { color: c.text, fontSize: 14 },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.line },
     label: { color: c.text, fontSize: 16, flex: 1, textAlign: 'right' },
+    btn: { backgroundColor: c.text, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+    btnText: { color: c.background, fontWeight: '600', fontSize: 16 },
+    btnGhost: { borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+    btnDanger: { backgroundColor: c.warn, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   });

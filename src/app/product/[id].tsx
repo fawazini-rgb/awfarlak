@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -96,6 +96,9 @@ export default function ProductScreen() {
           </View>
         </View>
       ))}
+      <Link href={{ pathname: '/add', params: { code: product.gtin ?? product.modelNo ?? '' } }} style={st.addLink}>
+        شفت سعر ثاني؟ أضفه
+      </Link>
       {usingSampleData && <Text style={st.sub}>الأسعار هنا أمثلة تجريبية، مو أسعار حقيقية.</Text>}
     </ScrollView>
   );
@@ -145,4 +148,5 @@ const styles = (c: Palette) =>
     cellValue: { color: c.text, fontSize: 15, fontWeight: '700', textAlign: 'right' },
     buy: { backgroundColor: c.text, borderRadius: 8, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
     buyText: { color: c.background, fontWeight: '600' },
+    addLink: { color: c.text, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: Spacing.three, fontSize: 15 },
   });
