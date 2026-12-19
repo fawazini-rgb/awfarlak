@@ -10,7 +10,12 @@ const SOURCES: Record<string, () => Promise<Item[]>> = {
   sheeel: () => collectSheeel(),
 };
 
-async function send(store: string, items: Item[]) {
+import { inScope } from '../../src/lib/taxonomy.ts';
+
+async function send(store: string, all: Item[]) {
+  // Current phase: food, drinks, cleaning and personal care only.
+  const items = all.filter((i) => inScope(i.name));
+  if (items.length < all.length) console.log(`${store}: skipped ${all.length - items.length} out-of-scope items`);
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   const token = process.env.INGEST_TOKEN;

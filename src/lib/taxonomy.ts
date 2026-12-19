@@ -142,7 +142,11 @@ export const DEPARTMENTS: Department[] = [
   },
 ];
 
-export const findDepartment = (id: string) => DEPARTMENTS.find((d) => d.id === id);
+/** Shown now: food, drinks, cleaning and personal care. The rest come in later phases. */
+const LATER = new Set(['electronics', 'home', 'pets']);
+export const ACTIVE_DEPARTMENTS = DEPARTMENTS.filter((d) => !LATER.has(d.id));
+
+export const findDepartment = (id: string) => ACTIVE_DEPARTMENTS.find((d) => d.id === id);
 
 const PREFIX = '(ال|وال|بال|لل|و|ب)?';
 const esc = (w: string) => w.trim().replace(/[.*+?^${}()|[\]\\"]/g, '');
@@ -172,4 +176,15 @@ export function groupsOr(groups: Group[]): string {
 export function inGroup(normName: string, g: Group): boolean {
   const s = normName.toLowerCase();
   return new RegExp(wordsRegex(g.words)).test(s) && !(g.not?.length && new RegExp(notRegex(g.not)).test(s));
+}
+
+const norm = (s: string) =>
+  s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim();
+
+/** False for products of the later phases (electronics, home, pets) that fit no current department. */
+export function inScope(name: string): boolean {
+  const n = norm(name);
+  const later = DEPARTMENTS.filter((d) => LATER.has(d.id)).some((d) => d.groups.some((g) => inGroup(n, g)));
+  if (!later) return true;
+  return ACTIVE_DEPARTMENTS.some((d) => d.groups.some((g) => inGroup(n, g)));
 }

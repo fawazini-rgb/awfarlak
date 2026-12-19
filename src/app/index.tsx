@@ -6,7 +6,7 @@ import { ProductGrid, ProductShelf } from '@/components/product-grid';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { biggestSavings, browseProducts, searchProducts, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
-import { DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
+import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
 const WIDE = 760; // from here the side menu shows names and groups; below it is an icon rail

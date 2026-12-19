@@ -12,14 +12,19 @@ export const D4D_STORES: Record<string, { id: string; nameAr: string; nameEn: st
   'hypermax-149': { id: 'hypermax', nameAr: 'هايبر ماكس', nameEn: 'Hypermax', kind: 'hyper' },
   'oncost-167': { id: 'oncost', nameAr: 'أون كوست', nameEn: 'Oncost', kind: 'hyper' },
   'city-hypermarket-3633': { id: 'cityhyper', nameAr: 'سيتي هايبرماركت', nameEn: 'City Hypermarket', kind: 'hyper' },
-  'x-cite-166': { id: 'xcite', nameAr: 'إكسايت الغانم', nameEn: 'X-cite', kind: 'electronics' },
-  'best-al-yousifi-184': { id: 'best', nameAr: 'بيست اليوسفي', nameEn: 'Best Al-Yousifi', kind: 'electronics' },
+  // Electronics stores (x-cite-166, best-al-yousifi-184) wait for a later phase.
   'gulfmart-152': { id: 'gulfmart', nameAr: 'قلف مارت', nameEn: 'Gulfmart', kind: 'hyper' },
   'mango-hypermarket-738': { id: 'mango', nameAr: 'مانجو هايبر', nameEn: 'Mango Hypermarket', kind: 'hyper' },
+  'grand-costo-1144': { id: 'grandcosto', nameAr: 'قراند كوستو', nameEn: 'Grand Costo', kind: 'hyper' },
+  'mark-save-3063': { id: 'marksave', nameAr: 'مارك آند سيف', nameEn: 'Mark & Save', kind: 'hyper' },
+  'metro-hypermarket-4128': { id: 'metro', nameAr: 'مترو هايبرماركت', nameEn: 'Metro Hypermarket', kind: 'hyper' },
+  'monoprix-3214': { id: 'monoprix', nameAr: 'مونوبري', nameEn: 'Monoprix', kind: 'supermarket' },
+  '123-supermarket-4077': { id: 'super123', nameAr: '١٢٣ سوبرماركت', nameEn: '123 Supermarket', kind: 'supermarket' },
 };
 
 const BASE = 'https://d4donline.com/en/kuwait';
-export const D4D_AREAS = (process.env.D4D_AREAS ?? 'jahra').split(',');
+// Jahra first (the default area), then the rest of Kuwait.
+export const D4D_AREAS = (process.env.D4D_AREAS ?? 'jahra,kuwait-city,ahmadi').split(',');
 
 export type D4DItem = Item & { store_slug: string; valid_until?: string | null };
 

@@ -85,17 +85,23 @@ export async function collectMaqadhe(maxPagesPerCategory = Number(process.env.MA
 }
 
 // ───────────── Sheeel: deals site, read product pages linked from its sections ─────────────
-const SHEEEL_SECTIONS = ['', 'electronics.html', 'home-kitchen.html', 'groceries.html', 'health-beauty.html'];
+// Current phase: the supermarket only (food, drinks, cleaning, personal and baby care).
+const SHEEEL_SECTIONS = ['hot-deals', 'food-cupboard', 'chocolate-snacks', 'water-beverages', 'fruits-vegetables', 'frozen', 'cleaning', 'cleaning-household', 'disposable', 'personal-care', 'baby-care', 'imported-for-you'].map((s) => `supermarket/${s}.html`);
 
 export async function collectSheeel(maxProducts = Number(process.env.MAX_PRODUCTS ?? 150)): Promise<Item[]> {
   const urls = new Set<string>();
+  const pages = Number(process.env.MAX_PAGES ?? 3);
   for (const sec of SHEEEL_SECTIONS) {
-    const html = await politeGet(`https://www.sheeel.com/ar/${sec}`);
-    if (!html) continue;
-    for (const m of html.matchAll(/href="(https:\/\/www\.sheeel\.com\/ar\/[a-z0-9-]+\.html)"/g)) {
-      if (!SHEEEL_SECTIONS.some((s) => s && m[1].endsWith('/' + s))) urls.add(m[1]);
+    for (let p = 1; p <= pages; p++) {
+      const html = await politeGet(`https://www.sheeel.com/ar/${sec}${p > 1 ? `?p=${p}` : ''}`);
+      if (!html) break;
+      const before = urls.size;
+      // Product pages sit at the top level (/ar/<name>.html); categories have a folder.
+      for (const m of html.matchAll(/href="(https:\/\/www\.sheeel\.com\/ar\/[a-z0-9-]+\.html)"/g)) urls.add(m[1]);
+      if (urls.size === before) break;
     }
   }
+  for (const u of [...urls]) if (/\/ar\/(supermarket|electronics|perfumes-beauty|home|clearance|coupons)\.html$/.test(u)) urls.delete(u);
   const items: Item[] = [];
   for (const url of [...urls].slice(0, maxProducts)) {
     const html = await politeGet(url);
