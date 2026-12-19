@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Awfarlak · أوفر لك</title>
-<meta name="claude:search" content="نموذج أولي لتطبيق أوفر لك لمقارنة الأسعار بالدينار الكويتي: ابحث بالعربي أو الإنجليزي أو اللهجة أو الباركود، وشوف جدول المتاجر بالسعر والحجم وسعر الوحدة والجودة ورابط الشراء، مع كشف العروض الوهمية وصلاحية الأسعار وإعدادات المنطقة والجمعيات. Price comparison app prototype, like a price tracker, with the product decisions.">
+<title>Awfrlkom · أوفر لكم</title>
+<meta name="claude:search" content="نموذج أولي لتطبيق أوفر لكم لمقارنة الأسعار بالدينار الكويتي: ابحث بالعربي أو الإنجليزي أو اللهجة أو الباركود، وشوف جدول المتاجر بالسعر والحجم وسعر الوحدة والجودة ورابط الشراء، مع كشف العروض الوهمية وصلاحية الأسعار وإعدادات المنطقة والجمعيات. Price comparison app prototype, like a price tracker, with the product decisions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -84,7 +84,7 @@ svg{width:100%;height:200px;display:block;direction:ltr}
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>أوفر لك</h1><p>Awfarlak · قارن الأسعار في الكويت بسعر الوحدة</p></div>
+  <div><h1>أوفر لكم</h1><p>Awfrlkom · قارن الأسعار في الكويت بسعر الوحدة</p></div>
   <nav><a href="#app" id="nav-app" class="on">التطبيق</a><a href="#settings" id="nav-settings">الإعدادات</a><a href="#plan" id="nav-plan">القرارات</a></nav>
 </div></header>
 
@@ -165,7 +165,7 @@ const STORES=[
  {id:'nader',n:'سوق النادر',t:'سوق',a:'الجهراء',d:0,u:'https://www.al-nader.com/ar/shop'},
  {id:'sultan',n:'مركز سلطان',t:'سوبرماركت',a:'الكويت كلها',d:0},
  {id:'lulu',n:'لولو',t:'هايبر',a:'الكويت كلها',d:0.5,u:'https://gcc.luluhypermarket.com/en-kw'},
- {id:'carrefour',n:'كارفور',t:'هايبر',a:'الكويت كلها',d:0.75,u:'https://www.carrefourkuwait.com'},
+ {id:'ramez',n:'رامز',t:'هايبر',a:'الكويت كلها',d:0.75,u:'https://ramezshopping.com'},
  {id:'talabat',n:'طلبات مارت',t:'توصيل',a:'الكويت كلها',d:0.25,u:'https://www.talabat.com/kuwait'},
  {id:'ninja',n:'أنا نينجا',t:'توصيل',a:'الكويت كلها',d:0,u:'https://ananinja.com/kw'},
  {id:'maqadhe',n:'مقاضي',t:'أونلاين',a:'الكويت كلها',d:0.5,u:'https://maqadhe.com'},
@@ -177,23 +177,23 @@ const SRC={user:'من مستخدم',web:'من الموقع',api:'رسمي'};
 const P=[
  {id:1,g:'6281007000013',n:'حليب كامل الدسم',en:'Full cream milk',c:'ألبان',u:'L',k:'g',s:{
    jahra:[0.850,2,1,'user',20,4.6,31,{sh:0.800,v:1}],oyoun:[0.875,2,1,'user',90,4.6,31,{}],nader:[0.825,2,1,'web',5,4.4,12,{}],
-   lulu:[2.450,2,3,'web',4,4.6,210,{was:2.950}],carrefour:[0.900,2,1,'web',3,4.5,180,{}],talabat:[0.950,2,1,'api',2,4.6,95,{min:3}]}},
+   lulu:[2.450,2,3,'web',4,4.6,210,{was:2.950}],ramez:[0.900,2,1,'web',3,4.5,180,{}],talabat:[0.950,2,1,'api',2,4.6,95,{min:3}]}},
  {id:2,g:'6281100230011',n:'أرز بسمتي',en:'Basmati rice',c:'مواد غذائية',u:'kg',k:'g',s:{
    jahra:[6.250,10,1,'user',30,4.3,18,{v:1}],nader:[5.950,10,1,'web',6,4.1,9,{}],sultan:[6.500,10,1,'user',50,4.5,22,{}],
-   lulu:[5.990,10,1,'web',4,4.4,320,{}],carrefour:[3.450,5,1,'web',3,4.2,150,{was:4.200,fk:1}],talabat:[6.750,10,1,'api',2,4.3,60,{o:1}]}},
+   lulu:[5.990,10,1,'web',4,4.4,320,{}],ramez:[3.450,5,1,'web',3,4.2,150,{was:4.200,fk:1}],talabat:[6.750,10,1,'api',2,4.3,60,{o:1}]}},
  {id:3,g:'6291003045678',n:'ماء معدني',en:'Mineral water',c:'مشروبات',u:'L',k:'g',s:{
    jahra:[1.150,0.33,24,'user',10,4.2,40,{}],oyoun:[1.100,0.33,24,'user',400,4.2,40,{}],lulu:[1.250,0.33,24,'web',4,4.0,90,{}],
-   carrefour:[1.100,0.33,24,'web',3,4.1,70,{b1g1:1}],ninja:[1.300,0.33,24,'web',5,4.0,15,{}],maqadhe:[2.900,0.33,48,'web',8,3.9,7,{}]}},
+   ramez:[1.100,0.33,24,'web',3,4.1,70,{b1g1:1}],ninja:[1.300,0.33,24,'web',5,4.0,15,{}],maqadhe:[2.900,0.33,48,'web',8,3.9,7,{}]}},
  {id:4,g:'6281031250040',n:'دجاج مجمد',en:'Frozen chicken',c:'لحوم',u:'kg',k:'g',s:{
    jahra:[1.450,1,1,'user',15,4.4,25,{}],oyoun:[1.400,1,1,'user',30,4.4,25,{sh:1.350}],nader:[3.990,1,3,'web',6,4.3,14,{}],
    lulu:[1.500,1,1,'web',4,4.2,200,{}],talabat:[1.650,1,1,'api',2,4.3,80,{}]}},
  {id:5,g:'6281006112233',n:'مناديل وجه ٥ علب',en:'Facial tissues',c:'منظفات وعناية',u:'pc',k:'g',s:{
-   jahra:[1.250,1,5,'user',40,4.5,12,{}],lulu:[1.190,1,5,'web',4,4.4,88,{}],carrefour:[1.350,1,5,'web',3,4.3,60,{was:1.950,fk:1}],
+   jahra:[1.250,1,5,'user',40,4.5,12,{}],lulu:[1.190,1,5,'web',4,4.4,88,{}],ramez:[1.350,1,5,'web',3,4.3,60,{was:1.950,fk:1}],
    sheeel:[3.900,1,20,'web',12,4.2,30,{min:5}],ninja:[1.290,1,5,'web',5,4.1,9,{}]}},
  {id:6,g:'MODEL-HP65',n:'سماعات لاسلكية بإلغاء الضوضاء',en:'Noise cancelling headphones',c:'إلكترونيات',u:'pc',k:'o',s:{
-   lulu:[66.000,1,1,'web',6,4.4,140,{}],carrefour:[63.900,1,1,'web',5,4.5,98,{}],sheeel:[59.900,1,1,'web',20,4.0,22,{was:89.900,fk:1}],sultan:[68.500,1,1,'user',100,null,0,{}]}},
+   lulu:[66.000,1,1,'web',6,4.4,140,{}],ramez:[63.900,1,1,'web',5,4.5,98,{}],sheeel:[59.900,1,1,'web',20,4.0,22,{was:89.900,fk:1}],sultan:[68.500,1,1,'user',100,null,0,{}]}},
  {id:7,g:'MODEL-AF55',n:'قلاية هوائية ٥.٥ لتر',en:'Air fryer',c:'منزل وأدوات',u:'pc',k:'o',s:{
-   lulu:[26.500,1,1,'web',6,4.6,310,{}],carrefour:[28.750,1,1,'web',5,4.5,240,{}],sheeel:[24.900,1,1,'web',30,null,0,{}],ninja:[27.500,1,1,'web',9,4.2,18,{}]}}
+   lulu:[26.500,1,1,'web',6,4.6,310,{}],ramez:[28.750,1,1,'web',5,4.5,240,{}],sheeel:[24.900,1,1,'web',30,null,0,{}],ninja:[27.500,1,1,'web',9,4.2,18,{}]}}
 ];
 const DIALECT={'دياي':'دجاج','دجاجه':'دجاج','كلينكس':'مناديل','جاي':'شاي','عيش':'أرز','ماي':'ماء','مي':'ماء','حليب الماراعي':'حليب','سماعه':'سماعات','قلايه':'قلاية','pepsi':'بيبسي'};
 const UNIT={L:'لتر',kg:'كيلو',pc:'حبة'};
@@ -210,7 +210,7 @@ const DEC=[
  ['الصلاحية','البقالة ٣ أيام ثم يحتاج تأكيد ثم تختفي بعد ١٤ يوم، والباقي ٧ ثم ٣٠ يوم'],
  ['اعتراض متجر','نوقف القراءة الآلية فوراً ونعرض شراكة مجانية، بدون شعارات بدون إذن'],
  ['الخصوصية','أقل بيانات، بدون موقع دقيق، صور خاصة، حذف الحساب من التطبيق'],
- ['البحث','عربي وإنجليزي ولهجة، يتحمّل الأخطاء، وبالباركود'],['الاسم','Awfarlak (أوفر لك)']
+ ['البحث','عربي وإنجليزي ولهجة، يتحمّل الأخطاء، وبالباركود'],['الاسم','Awfrlkom (أوفر لكم)']
 ];
 const $=i=>document.getElementById(i);
 const st=id=>STORES.find(s=>s.id===id);

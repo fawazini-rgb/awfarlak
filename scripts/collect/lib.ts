@@ -1,6 +1,6 @@
 // Shared helpers for the price collector: polite fetching, robots.txt, size parsing.
 
-export const USER_AGENT = 'AwfarlakBot/0.1 (+https://github.com/fawazini-rgb/awfarlak; Kuwait price comparison)';
+export const USER_AGENT = 'AwfrlkomBot/0.1 (+https://github.com/fawazini-rgb/awfarlak; Kuwait price comparison)';
 const DELAY_MS = Number(process.env.COLLECT_DELAY_MS ?? 2000);
 
 export type Item = {

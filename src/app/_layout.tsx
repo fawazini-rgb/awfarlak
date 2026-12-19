@@ -21,7 +21,7 @@ export default function RootLayout() {
       <AuthProvider>
       <PrefsProvider>
         <Stack screenOptions={{ headerTitleAlign: 'center' }}>
-          <Stack.Screen name="index" options={{ title: 'أوفر لك' }} />
+          <Stack.Screen name="index" options={{ title: 'أوفر لكم' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />
           <Stack.Screen name="settings" options={{ title: 'الإعدادات' }} />
           <Stack.Screen name="add" options={{ title: 'أضف سعر' }} />

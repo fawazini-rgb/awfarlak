@@ -1,4 +1,4 @@
--- Awfarlak (أوفر لك): initial schema
+-- Awfrlkom (أوفر لكم): initial schema
 -- Prices are in KWD with 3 decimals. Unit price is computed in the app from
 -- price, qty, pack_count, deal and the user's delivery preference.
 
