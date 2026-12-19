@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       store:
-        description: 'maqadhe, sheeel or all'
+        description: 'maqadhe, sheeel, d4d or all'
         default: 'all'
 
 concurrency: collect-prices
@@ -14,7 +14,7 @@ concurrency: collect-prices
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

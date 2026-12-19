@@ -2,6 +2,7 @@
 //   SUPABASE_URL=... SUPABASE_ANON_KEY=... INGEST_TOKEN=... node --experimental-strip-types scripts/collect/run.ts [maqadhe|sheeel|all]
 // DRY_RUN=1 prints what would be sent.
 import type { Item } from './lib.ts';
+import { collectD4D, D4D_STORES } from './d4d.ts';
 import { collectMaqadhe, collectSheeel } from './magento.ts';
 
 const SOURCES: Record<string, () => Promise<Item[]>> = {
@@ -31,7 +32,28 @@ async function send(store: string, items: Item[]) {
   }
 }
 
+/** Product ids already stored for flyer stores, so each run only opens new products. */
+async function seenFlyerIds(): Promise<Set<string>> {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return new Set();
+  const ids = Object.values(D4D_STORES).map((s) => s.id).join(',');
+  const res = await fetch(`${url}/rest/v1/listings?select=external_id&store_id=in.(${ids})&external_id=not.is.null&limit=20000`, {
+    headers: { apikey: key, authorization: `Bearer ${key}` },
+  });
+  return new Set(res.ok ? ((await res.json()) as { external_id: string }[]).map((r) => r.external_id) : []);
+}
+
 const which = process.argv[2] ?? 'all';
+if (which === 'all' || which === 'd4d') {
+  try {
+    const byStore = await collectD4D(await seenFlyerIds());
+    for (const [store, items] of Object.entries(byStore)) await send(store, items);
+  } catch (e) {
+    console.error('d4d failed:', (e as Error).message);
+    process.exitCode = 1;
+  }
+}
 for (const [store, collect] of Object.entries(SOURCES)) {
   if (which !== 'all' && which !== store) continue;
   try {
