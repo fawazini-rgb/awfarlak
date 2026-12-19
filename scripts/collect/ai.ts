@@ -6,9 +6,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import { matchKey, type Item } from './lib.ts';
 
-export const MODEL = process.env.CLAUDE_MODEL ?? 'claude-opus-5-5';
+export const MODEL = process.env.CLAUDE_MODEL ?? 'claude-haiku-5-5';
 const BATCH = 30;
-export const AI_MAX = Number(process.env.AI_MAX ?? 300); // cost cap per run, all stores together
+export const AI_MAX = Number(process.env.AI_MAX ?? 1500); // cost cap per run, all stores together
 let used = 0;
 
 export type RawFlyerItem = Item & { raw_text: string };
