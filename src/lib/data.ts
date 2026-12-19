@@ -25,7 +25,56 @@ async function loadDialect() {
   return dialect;
 }
 
-export type SearchRow = Product & { bestUnitPrice?: number | null; storeCount?: number; imageUrl?: string | null };
+export type SearchRow = Product & {
+  bestUnitPrice?: number | null;
+  storeCount?: number;
+  imageUrl?: string | null;
+  /** Cheapest current price of one item, its store, and how much cheaper it is than the dearest store (%). */
+  minPrice?: number;
+  cheapestStore?: string;
+  savingPct?: number;
+};
+
+type CompareRow = { product_id: number; store_count: number; min_unit: number; min_price?: number; cheapest_store?: string; saving_pct?: number; best_unit_price?: number };
+let compareView: 'product_compare' | 'product_best' = 'product_compare';
+
+/** Adds current prices to products. Uses product_compare (0007) and falls back to product_best. */
+async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
+  if (!supabase || !rows.length) return rows;
+  const ids = rows.map((r) => r.id);
+  const view = compareView;
+  let res = await supabase.from(view).select('*').in('product_id', ids);
+  if (res.error && view === 'product_compare') {
+    compareView = 'product_best';
+    res = await supabase.from('product_best').select('*').in('product_id', ids);
+  }
+  const by = new Map(((res.data ?? []) as CompareRow[]).map((b) => [b.product_id, b]));
+  return rows.map((r) => {
+    const b = by.get(r.id);
+    if (!b) return r;
+    return {
+      ...r,
+      bestUnitPrice: Number(b.min_unit ?? b.best_unit_price),
+      storeCount: b.store_count,
+      minPrice: b.min_price != null ? Number(b.min_price) : undefined,
+      cheapestStore: b.cheapest_store,
+      savingPct: b.saving_pct != null ? Number(b.saving_pct) : undefined,
+    };
+  });
+}
+
+/** Products cheaper in one store than another by the widest margin. Empty before 0007 is applied. */
+export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('product_compare').select('product_id').gte('store_count', 2).order('saving_pct', { ascending: false }).limit(limit);
+  if (error || !data?.length) return [];
+  const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', data.map((d) => d.product_id));
+  const order = new Map(data.map((d, i) => [d.product_id, i]));
+  const rows: SearchRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[])
+    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  return withPrices(rows);
+}
 
 const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class';
 
@@ -52,12 +101,7 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
     const res = await query;
     rows = ((res.data ?? []) as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url })).filter((p) => matches(p, q, dict));
   }
-  if (!rows.length) return [];
-  const { data: best } = await supabase.from('product_best').select('*').in('product_id', rows.map((r) => r.id));
-  return rows.map((r) => {
-    const b = best?.find((x) => x.product_id === r.id);
-    return { ...r, bestUnitPrice: b ? Number(b.best_unit_price) : undefined, storeCount: b?.store_count };
-  });
+  return withPrices(rows);
 }
 
 export async function getCategories(): Promise<string[]> {
@@ -164,13 +208,20 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   const query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr(groups));
   const { data, error } = await query.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
   if (error) throw error;
-  const rows = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
-  if (!rows.length) return [];
-  const { data: best } = await supabase.from('product_best').select('*').in('product_id', rows.map((r) => r.id));
-  return rows
-    .map((r) => {
-      const b = best?.find((x) => x.product_id === r.id);
-      return { ...r, bestUnitPrice: b ? Number(b.best_unit_price) : undefined, storeCount: b?.store_count };
-    })
-    .sort((a, b) => (b.storeCount ?? 0) - (a.storeCount ?? 0) || Number(!!b.imageUrl) - Number(!!a.imageUrl));
+  const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  return (await withPrices(rows)).sort((a, b) => (b.storeCount ?? 0) - (a.storeCount ?? 0) || Number(!!b.imageUrl) - Number(!!a.imageUrl));
+}
+
+/** Products sold by the most stores (the best to compare), for the opening screen. */
+export async function topProducts(limit = 60): Promise<BrowseRow[]> {
+  if (!supabase) return PRODUCTS.slice(0, limit);
+  const { data: best, error } = await supabase.from('product_best').select('product_id').order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit);
+  if (error) throw error;
+  if (!best?.length) return [];
+  const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best.map((b) => b.product_id));
+  const order = new Map(best.map((b, i) => [b.product_id, i]));
+  const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
+    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  return withPrices(rows);
 }

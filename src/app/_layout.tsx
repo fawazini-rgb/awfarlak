@@ -23,7 +23,6 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerTitleAlign: 'center' }}>
           <Stack.Screen name="index" options={{ title: 'أوفر لكم' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />
-          <Stack.Screen name="dept/[id]" options={{ title: 'القسم' }} />
           <Stack.Screen name="settings" options={{ title: 'الإعدادات' }} />
           <Stack.Screen name="add" options={{ title: 'أضف سعر' }} />
         </Stack>

@@ -28,3 +28,10 @@ jobs:
           MAX_PAGES: '5'
           MAX_PRODUCTS: '200'
         run: node --experimental-strip-types --no-warnings scripts/collect/run.ts ${{ github.event.inputs.store || 'all' }}
+      - name: Join the same product across stores
+        if: always()
+        env:
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+        run: node --experimental-strip-types --no-warnings scripts/match/run.ts

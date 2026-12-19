@@ -39,3 +39,9 @@ test('flyer name cleanup', () => {
   assert.match(r.name, /٢٥٠ مل|250/);
   assert.doesNotMatch(r.name, /\bkd\b|save/i);
 });
+
+test('device specs are not weights', () => {
+  assert.deepEqual(parseSize('سامسونج جالكسي إس ٢٦ ألترا أبيض 5G'), { qty: 1, pack: 1, unit: 'pc' });
+  assert.deepEqual(parseSize('هاتف iPhone 17 بذاكرة 256 جيجابايت'), { qty: 1, pack: 1, unit: 'pc' });
+  assert.equal(parseSize('بولند سكر أبيض - 100 × 5 جم').unit, 'kg');
+});
