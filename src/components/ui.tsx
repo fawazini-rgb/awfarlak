@@ -1,0 +1,149 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+
+import type { Palette } from '@/constants/theme';
+import { usePalette } from '@/hooks/use-palette';
+import type { BrowseRow } from '@/lib/data';
+import { kwd } from '@/lib/pricing';
+
+type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
+
+/** Icon and tint for each department and special page. */
+export const DEPT_ICON: Record<string, { icon: IconName; tint: string }> = {
+  home: { icon: 'home-variant', tint: '#6b6b6b' },
+  hot: { icon: 'fire', tint: '#e8352b' },
+  basics: { icon: 'basket', tint: '#d98a00' },
+  fresh: { icon: 'food-apple', tint: '#3a9d23' },
+  meat: { icon: 'food-drumstick', tint: '#c0392b' },
+  dairy: { icon: 'cup', tint: '#2f80ed' },
+  bakery: { icon: 'bread-slice', tint: '#b9770e' },
+  pantry: { icon: 'rice', tint: '#a0522d' },
+  drinks: { icon: 'bottle-soda-classic', tint: '#0e9aa7' },
+  snacks: { icon: 'candy', tint: '#d63384' },
+  frozen: { icon: 'snowflake', tint: '#3d8bfd' },
+  cleaning: { icon: 'spray-bottle', tint: '#7b61ff' },
+  care: { icon: 'lotion', tint: '#e67e22' },
+  baby: { icon: 'baby-bottle', tint: '#ef6fa0' },
+};
+
+export function DeptIcon({ id, size = 22, boxed = true }: { id: string; size?: number; boxed?: boolean }) {
+  const d = DEPT_ICON[id] ?? { icon: 'tag' as IconName, tint: '#6b6b6b' };
+  if (!boxed) return <MaterialCommunityIcons name={d.icon} size={size} color={d.tint} />;
+  const box = size * 1.9;
+  return (
+    <View style={{ width: box, height: box, borderRadius: box / 2, backgroundColor: d.tint + '1f', alignItems: 'center', justifyContent: 'center' }}>
+      <MaterialCommunityIcons name={d.icon} size={size} color={d.tint} />
+    </View>
+  );
+}
+
+export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color: string }) {
+  return <MaterialCommunityIcons name={name} size={size} color={color} />;
+}
+
+const STORE_TINTS = ['#e8352b', '#2f80ed', '#3a9d23', '#d98a00', '#7b61ff', '#0e9aa7', '#d63384', '#a0522d'];
+/** A steady colour per store, for its badge. */
+export const storeTint = (id: string) => STORE_TINTS[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % STORE_TINTS.length];
+
+/** Section title with an optional "see all" pill. */
+export function SectionHead({ title, icon, onMore }: { title: string; icon?: string; onMore?: () => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  return (
+    <View style={st.head}>
+      <View style={st.headTitle}>
+        {icon && <DeptIcon id={icon} size={16} />}
+        <Text style={st.headText}>{title}</Text>
+      </View>
+      {onMore && (
+        <Pressable onPress={onMore} style={st.more} hitSlop={8}>
+          <Text style={st.moreText}>عرض الكل</Text>
+          <Icon name="chevron-left" size={16} color={c.accent} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** Sliding banner of the best real discounts, changes every 4 seconds. */
+export function DealBanner({ rows }: { rows: BrowseRow[] }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [w, setW] = useState(0);
+  const [i, setI] = useState(0);
+  const ref = useRef<ScrollViewInstance>(null);
+  const slides = rows.filter((r) => r.deal || r.discountPct).slice(0, 6);
+  useEffect(() => {
+    if (slides.length < 2 || !w) return;
+    const t = setInterval(() => setI((n) => (n + 1) % slides.length), 4000);
+    return () => clearInterval(t);
+  }, [slides.length, w]);
+  useEffect(() => {
+    ref.current?.scrollTo({ x: i * w, animated: true });
+  }, [i, w]);
+  if (!slides.length) return null;
+  const bgs = [c.accent, c.deep, '#1f1d1b'];
+  const small = w > 0 && w < 520;
+  return (
+    <View style={st.banner} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
+      <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16}
+        onMomentumScrollEnd={(e) => w && setI(Math.round(e.nativeEvent.contentOffset.x / w))}>
+        {slides.map((r, k) => {
+          const pct = r.deal?.pct ?? r.discountPct!;
+          const price = r.deal?.price ?? r.discountPrice!;
+          const was = r.deal?.wasPrice ?? r.discountWas;
+          return (
+            <Pressable key={r.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(r.id) } })}
+              style={[st.slide, small && st.slideSmall, { width: w || 320, backgroundColor: bgs[k % bgs.length] }]} accessibilityLabel={r.nameAr}>
+              <View style={st.slideText}>
+                <View style={st.slidePct}><Text style={st.slidePctText}>خصم {pct}٪</Text></View>
+                <Text style={[st.slideName, small && { fontSize: 15, lineHeight: 22 }]} numberOfLines={small ? 3 : 2}>{r.nameAr}</Text>
+                <View style={st.slidePrices}>
+                  <Text style={[st.slidePrice, small && { fontSize: 20 }]}>{kwd(price)}</Text>
+                  {was ? <Text style={st.slideWas}>{was.toFixed(3)}</Text> : null}
+                </View>
+                <View style={st.slideBtn}><Text style={st.slideBtnText}>شوف العرض</Text></View>
+              </View>
+              <View style={[st.slideImgBox, small && st.slideImgSmall]}>
+                {r.imageUrl ? <Image source={{ uri: r.imageUrl }} style={st.slideImg} contentFit="contain" /> : <Icon name="tag-heart" size={64} color={c.accent} />}
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <View style={st.dots}>
+        {slides.map((r, k) => <View key={r.id} style={[st.dot, k === i && st.dotOn]} />)}
+      </View>
+    </View>
+  );
+}
+
+const styles = (c: Palette) =>
+  StyleSheet.create({
+    head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingHorizontal: 5 },
+    headTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    headText: { color: c.text, fontSize: 19, fontWeight: '800', textAlign: 'right' },
+    more: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+    moreText: { color: c.accent, fontSize: 13, fontWeight: '700' },
+    banner: { borderRadius: 20, overflow: 'hidden', marginHorizontal: 5, marginBottom: 24 },
+    slide: { height: 210, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, gap: 16 },
+    slideSmall: { height: 200, paddingHorizontal: 16, gap: 10 },
+    slideImgSmall: { width: 96, height: 96, borderRadius: 48 },
+    slideText: { flex: 1, gap: 8, alignItems: 'flex-start' },
+    slidePct: { backgroundColor: c.sun, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 },
+    slidePctText: { color: '#1a1a1a', fontSize: 16, fontWeight: '900' },
+    slideName: { color: '#ffffff', fontSize: 20, fontWeight: '800', textAlign: 'right', lineHeight: 28 },
+    slidePrices: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+    slidePrice: { color: '#ffffff', fontSize: 26, fontWeight: '900' },
+    slideWas: { color: '#ffffffb0', fontSize: 15, textDecorationLine: 'line-through' },
+    slideBtn: { backgroundColor: '#ffffff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, marginTop: 2 },
+    slideBtnText: { color: '#1a1a1a', fontWeight: '800', fontSize: 13 },
+    slideImgBox: { width: 160, height: 160, borderRadius: 80, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    slideImg: { width: '80%', height: '80%' },
+    dots: { position: 'absolute', bottom: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+    dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#ffffff70' },
+    dotOn: { width: 20, backgroundColor: '#ffffff' },
+  });

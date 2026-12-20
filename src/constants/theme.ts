@@ -2,28 +2,34 @@ import '@/global.css';
 
 export const Colors = {
   light: {
-    text: '#0b0d0c',
-    textSecondary: '#5b625f',
+    text: '#1a1a1a',
+    textSecondary: '#6b6b6b',
     background: '#ffffff',
-    card: '#f6f7f6',
-    line: '#e3e6e4',
-    accent: '#b8f5d0',
-    onAccent: '#0b0d0c',
-    warn: '#b3261e',
-    ok: '#137a47',
+    card: '#f6f4f1', // page ground
+    line: '#ece8e3',
+    accent: '#e8352b', // brand red: deals, buttons, selection
+    onAccent: '#ffffff',
+    warn: '#e8352b',
+    ok: '#e8352b',
     star: '#9a6b00',
+    sun: '#ffc531', // yellow highlight for prices and banners
+    deep: '#9f1d16', // dark red for banners
+    soft: '#fff0ec', // pale red panels
   },
   dark: {
-    text: '#f2f4f3',
-    textSecondary: '#a3aba7',
-    background: '#0b0d0c',
-    card: '#141716',
-    line: '#262a28',
-    accent: '#b8f5d0',
-    onAccent: '#0b0d0c',
-    warn: '#ff8a80',
-    ok: '#7be3ad',
+    text: '#f4f2ef',
+    textSecondary: '#a9a49e',
+    background: '#1b1a19',
+    card: '#121110',
+    line: '#2c2a28',
+    accent: '#ff5a4e',
+    onAccent: '#ffffff',
+    warn: '#ff7a70',
+    ok: '#ff7a70',
     star: '#ffd36b',
+    sun: '#ffc531',
+    deep: '#7a1611',
+    soft: '#2a1715',
   },
 } as const;
 

@@ -7,6 +7,7 @@ import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { getStores, type BrowseRow } from '@/lib/data';
 import { kwd, perContainer, UNIT_AR } from '@/lib/pricing';
+import { Icon, SectionHead } from '@/components/ui';
 
 /** Columns for the space the grid has: 2 on phones, up to 5 on a wide screen. */
 export function useColumns(min = 2, tile = 170, available?: number) {
@@ -36,6 +37,8 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
   const saving = !deal && many && (item.savingPct ?? 0) >= 5 ? item.savingPct : undefined;
   const store = item.atStore ? names?.get(item.atStore.store) : deal ? names?.get(deal.store) : item.cheapestStore ? names?.get(item.cheapestStore) : undefined;
 
+  const price = item.atStore && !deal ? item.atStore.price : deal ? deal.price : item.minPrice ?? item.bestUnitPrice;
+  const perLine = !deal && !item.atStore && item.bestUnitPrice != null && !perContainer(item.unit) ? `${kwd(item.bestUnitPrice)} / ${UNIT_AR[item.unit]}` : '';
   return (
     <Link href={{ pathname: '/product/[id]', params: { id: String(item.id) } }} asChild>
       <Pressable style={width ? { width } : { flex: 1 }} accessibilityLabel={item.nameAr}>
@@ -44,52 +47,44 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
             {item.imageUrl ? (
               <Image source={{ uri: item.imageUrl }} style={st.img} contentFit="contain" transition={150} />
             ) : (
-              <Text style={st.noImg}>🛒</Text>
+              <Icon name="basket-outline" size={40} color={c.line} />
             )}
             {deal && (
-              <View style={[st.badge, st.badgeHot]}>
-                <Text style={st.badgeSaveText}>🔥 خصم {deal.pct}٪</Text>
+              <View style={st.ribbon}>
+                <Text style={st.ribbonText}>خصم {deal.pct}٪</Text>
               </View>
             )}
             {saving != null && (
-              <View style={[st.badge, st.badgeSave]}>
-                <Text style={st.badgeSaveText}>وفّر {saving}٪</Text>
+              <View style={[st.ribbon, st.ribbonSave]}>
+                <Text style={[st.ribbonText, { color: '#1a1a1a' }]}>وفّر {saving}٪</Text>
               </View>
             )}
           </View>
-          <Text style={st.name} numberOfLines={2}>
-            {item.nameAr}
-          </Text>
-          {item.atStore && !deal ? (
-            <>
-              <Text style={st.price}>{kwd(item.atStore.price)}</Text>
-              <Text style={st.per} numberOfLines={1}>
-                {store ?? ''}{item.atStore.inStock ? '' : ' · غير متوفر حالياً'}
-              </Text>
-            </>
-          ) : deal ? (
-            <>
-              <Text style={st.price}>
-                {kwd(deal.price)} <Text style={st.was}>{deal.wasPrice.toFixed(3)}</Text>
-              </Text>
-              <Text style={st.per} numberOfLines={1}>
-                {store ?? ''}
-              </Text>
-            </>
-          ) : item.minPrice != null || item.bestUnitPrice != null ? (
-            <>
-              <Text style={st.price}>{kwd(item.minPrice ?? item.bestUnitPrice!)}</Text>
-              <Text style={st.per} numberOfLines={1}>
-                {item.bestUnitPrice != null && !perContainer(item.unit) ? `${kwd(item.bestUnitPrice)} / ${UNIT_AR[item.unit]}` : ''}
-                {store ? (item.bestUnitPrice != null && !perContainer(item.unit) ? ` · ${store}` : store) : ''}
-              </Text>
-            </>
+          <Text style={st.name} numberOfLines={2}>{item.nameAr}</Text>
+          {price != null ? (
+            <View style={st.priceRow}>
+              <Text style={[st.price, deal && { color: c.accent }]}>{kwd(price)}</Text>
+              {deal?.wasPrice ? <Text style={st.was}>{deal.wasPrice.toFixed(3)}</Text> : null}
+            </View>
           ) : (
             <Text style={st.per}>ما فيه سعر حالي</Text>
           )}
-          <View style={[st.cta, many && st.ctaMany]}>
-            <Text style={[st.ctaText, many && st.ctaTextMany]}>{many ? `قارن ${item.storeCount} محلات` : 'محل واحد للحين'}</Text>
+          <View style={st.meta}>
+            {store ? (
+              <View style={st.storeChip}>
+                <Icon name="storefront-outline" size={12} color={c.textSecondary} />
+                <Text style={st.storeText} numberOfLines={1}>{store}</Text>
+              </View>
+            ) : null}
+            {perLine ? <Text style={st.per} numberOfLines={1}>{perLine}</Text> : null}
+            {item.atStore && !item.atStore.inStock ? <Text style={[st.per, { color: c.warn }]}>غير متوفر حالياً</Text> : null}
           </View>
+          {many ? (
+            <View style={st.cta}>
+              <Icon name="scale-balance" size={14} color="#fff" />
+              <Text style={st.ctaText}>قارن {item.storeCount} محلات</Text>
+            </View>
+          ) : null}
         </View>
       </Pressable>
     </Link>
@@ -97,23 +92,16 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
 }
 
 /** A titled horizontal row of products, like a shelf. */
-export function ProductShelf({ title, rows, onMore }: { title: string; rows: BrowseRow[]; onMore?: () => void }) {
+export function ProductShelf({ title, icon, rows, onMore }: { title: string; icon?: string; rows: BrowseRow[]; onMore?: () => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   if (!rows.length) return null;
   return (
     <View style={st.shelf}>
-      <View style={st.shelfHead}>
-        <Text style={st.shelfTitle}>{title}</Text>
-        {onMore && (
-          <Pressable onPress={onMore} hitSlop={8}>
-            <Text style={st.more}>عرض الكل ‹</Text>
-          </Pressable>
-        )}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 5, paddingBottom: 4 }}>
+      <SectionHead title={title} icon={icon} onMore={onMore} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 5, paddingBottom: 8, paddingTop: 2 }}>
         {rows.map((r) => (
-          <ProductCard key={r.id} item={r} width={158} />
+          <ProductCard key={r.id} item={r} width={170} />
         ))}
       </ScrollView>
     </View>
@@ -158,25 +146,22 @@ export function ProductGrid({ rows, header, empty, footer, width }: Props) {
 const styles = (c: Palette) =>
   StyleSheet.create({
     list: { paddingBottom: Spacing.five },
-    tile: { padding: 5 },
-    card: { flex: 1, backgroundColor: c.background, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 10, gap: 3 },
-    imgBox: { aspectRatio: 1, backgroundColor: '#ffffff', borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    img: { width: '88%', height: '88%' },
-    noImg: { fontSize: 30, opacity: 0.35 },
-    badge: { position: 'absolute', top: 6, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
-    badgeSave: { right: 6, backgroundColor: c.warn },
-    badgeHot: { right: 6, backgroundColor: '#d92d20' },
-    was: { color: c.textSecondary, fontSize: 12, fontWeight: '400', textDecorationLine: 'line-through' },
-    badgeSaveText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
-    name: { color: c.text, fontSize: 13, lineHeight: 19, minHeight: 38, textAlign: 'right', marginTop: 4 },
-    price: { color: c.text, fontSize: 17, fontWeight: '800', textAlign: 'right' },
-    per: { color: c.textSecondary, fontSize: 11.5, textAlign: 'right', minHeight: 16 },
-    cta: { marginTop: 6, borderRadius: 8, paddingVertical: 7, alignItems: 'center', backgroundColor: c.card },
-    ctaMany: { backgroundColor: c.accent },
-    ctaText: { color: c.textSecondary, fontSize: 12, fontWeight: '600' },
-    ctaTextMany: { color: c.onAccent, fontWeight: '700' },
-    shelf: { marginBottom: Spacing.four },
-    shelfHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.two, paddingHorizontal: 5 },
-    shelfTitle: { color: c.text, fontSize: 17, fontWeight: '800', textAlign: 'right' },
-    more: { color: c.ok, fontSize: 13, fontWeight: '600' },
+    tile: { padding: 6 },
+    card: { flex: 1, backgroundColor: c.background, borderRadius: 18, padding: 10, gap: 4, shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+    imgBox: { aspectRatio: 1, backgroundColor: '#ffffff', borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    img: { width: '86%', height: '86%' },
+    ribbon: { position: 'absolute', top: 8, right: 8, backgroundColor: c.accent, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 },
+    ribbonSave: { backgroundColor: c.sun },
+    ribbonText: { color: '#ffffff', fontSize: 13, fontWeight: '900' },
+    name: { color: c.text, fontSize: 13.5, lineHeight: 20, minHeight: 40, textAlign: 'right', marginTop: 6, fontWeight: '600' },
+    priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
+    price: { color: c.text, fontSize: 18, fontWeight: '900', textAlign: 'right' },
+    was: { color: c.textSecondary, fontSize: 12.5, textDecorationLine: 'line-through' },
+    meta: { gap: 3, minHeight: 22 },
+    storeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: c.card, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+    storeText: { color: c.textSecondary, fontSize: 11.5, fontWeight: '600' },
+    per: { color: c.textSecondary, fontSize: 11.5, textAlign: 'right' },
+    cta: { marginTop: 6, flexDirection: 'row', gap: 6, borderRadius: 10, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent },
+    ctaText: { color: '#fff', fontSize: 12.5, fontWeight: '800' },
+    shelf: { marginBottom: 28 },
   });
