@@ -12,6 +12,8 @@ import { productFromLd } from './ld.ts';
 type Source = {
   store: string;
   sitemap: string;
+  /** Which sub-sitemaps hold product pages (the rest are categories, pages...). */
+  maps?: RegExp;
   /** Which sitemap URLs are product pages worth reading (Arabic, current phase). */
   keep: (url: string) => boolean;
 };
@@ -21,6 +23,7 @@ const SOURCES: Record<string, Source> = {
   cityhyper: {
     store: 'cityhyper',
     sitemap: 'https://www.cityhyper.com/ar/sitemap.xml',
+    maps: /\/sitemap\/products-/,
     keep: (u) => /^https:\/\/www\.cityhyper\.com\/ar\//.test(u) && !/\/ar\/(home-living|electronics?|mobiles?|computers?|appliances?|[a-z-]*-appliances|toys?|fashion|clothing|apparel|stationery|sports?|automotive|garden|furniture|luggage|footwear|jewel[a-z]*|watches)\//.test(u),
   },
   // Drops: quick grocery delivery; product URLs carry no name, so every Arabic product page is read.
@@ -34,13 +37,13 @@ const SOURCES: Record<string, Source> = {
 const STATE_DIR = process.env.CATALOG_STATE_DIR ?? '/tmp/catalog-state';
 const MINUTES = Number(process.env.CATALOG_MINUTES ?? 100);
 
-async function sitemapUrls(index: string): Promise<string[]> {
+async function sitemapUrls(index: string, maps?: RegExp): Promise<string[]> {
   const top = await politeGet(index);
   if (!top) return [];
   const locs = [...top.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decodeEntities(m[1]));
   if (!/<sitemapindex/.test(top)) return locs;
   const out: string[] = [];
-  for (const map of locs) {
+  for (const map of locs.filter((l) => !maps || maps.test(l))) {
     const xml = await politeGet(map);
     if (xml) for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) out.push(decodeEntities(m[1]));
   }
@@ -57,7 +60,7 @@ const seen: Record<string, number> = existsSync(stateFile) ? JSON.parse(readFile
 // A dry run reads but must not mark pages as done.
 const save = () => { if (!process.env.DRY_RUN) writeFileSync(stateFile, JSON.stringify(seen)); };
 
-const all = [...new Set(await sitemapUrls(src.sitemap))];
+const all = [...new Set(await sitemapUrls(src.sitemap, src.maps))];
 const bySection = new Map<string, number>();
 for (const u of all) { const k = new URL(u).pathname.split('/').filter(Boolean).slice(0, 2).join('/'); bySection.set(k, (bySection.get(k) ?? 0) + 1); }
 console.log('sections:', [...bySection].filter(([, n]) => n > 50).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => `${k} ${n}`).join(' | '));
@@ -80,8 +83,9 @@ for (const url of urls) {
   seen[url] = Date.now();
   read++;
   const it = html && productFromLd(html, url);
-  if (!it && ++noData <= 3) console.log(`no product data: ${url} (page ${html ? html.length + ' chars' : 'missing'}${html ? ', ld blocks ' + (html.match(/ld\+json/g)?.length ?? 0) : ''})`);
-  else if (strictlyInScope(it.name)) batch.push(it);
+  if (!it) {
+    if (++noData <= 3) console.log(`no product data: ${url} (page ${html ? html.length + ' chars' : 'missing'}${html ? ', ld blocks ' + (html.match(/ld\+json/g)?.length ?? 0) : ''})`);
+  } else if (strictlyInScope(it.name)) batch.push(it);
   if (batch.length >= 200) await flush();
 }
 await flush();
