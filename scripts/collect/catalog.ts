@@ -32,6 +32,19 @@ const SOURCES: Record<string, Source> = {
     sitemap: 'https://drops.me/sitemap.xml',
     keep: (u) => /\/ar-kw\/p\//.test(u),
   },
+  // Mumzworld (Kuwait, Arabic): mother and baby shop; only baby food, milk, diapers, wipes and baby care by URL words.
+  mumzworld: {
+    store: 'mumzworld',
+    sitemap: 'https://www.mumzworld.com/media/sitemaps/kw-ar/sitemap_index.xml',
+    maps: /sitemap_product_/,
+    keep: (u) => /\/kw-ar\//.test(u) && /diaper|nappy|nappies|pants|wipes|formula|milk|cereal|puree|pouch|baby-food|snack|biscuit|rusk|shampoo|lotion|cream|wash|soap|powder|sanitizer|detergent|pampers|huggies|molfix|similac|aptamil|nan-|nido|bebelac|cerelac|johnson|sebamed|mustela/.test(u) && !/stroller|car-seat|crib|toy|bottle-warmer|steriliser|sterilizer|pump|monitor|carrier|playmat|trampoline|bag|dress|shoe|tshirt|t-shirt|pajama|bib|blanket/.test(u),
+  },
+  // Lil'Baby (Kuwait): small baby shop, Arabic product pages.
+  lilbaby: {
+    store: 'lilbaby',
+    sitemap: 'https://lil-baby.com/sitemap-products-ar.xml',
+    keep: (u) => /\/ar\/products\//.test(u),
+  },
 };
 
 const STATE_DIR = process.env.CATALOG_STATE_DIR ?? '/tmp/catalog-state';

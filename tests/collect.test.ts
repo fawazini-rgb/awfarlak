@@ -72,3 +72,8 @@ test('diapers are counted, the baby weight is not their size', () => {
   assert.deepEqual(parseSize('حفاضات بامبرز للحماية من الطفح  مقاس 6، 13+كجم، صندوق عملاق 72 عدد'), { qty: 1, pack: 72, unit: 'pc' });
   assert.deepEqual(parseSize('بامبرز بيبي ألتيميت كومفورت – حفاضات تيب المقاس 7 (15+ كغ) – صندوق توفير كبير 52 قطعة'), { qty: 1, pack: 52, unit: 'pc' });
 });
+
+test('a slogan in the Product name is replaced by the offer name', () => {
+  const html = `<script type="application/ld+json">{"@type":"Product","name":"اشتر بأفضل الأسعار من ممزورلد","offers":{"name":"كريم طفح الحفاض من ماركة سيباميد 100 مل","price":"1.99","priceCurrency":"KWD"}}</script>`;
+  assert.equal(productFromLd(html, 'u')!.name, 'كريم طفح الحفاض من ماركة سيباميد 100 مل');
+});

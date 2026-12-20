@@ -18,7 +18,9 @@ export function productFromLd(html: string, url: string): Item | null {
       }
       const offer = [].concat(x.offers ?? []).flatMap((o: any) => (o?.offers ? [].concat(o.offers) : [o]))[0] as any;
       const price = Number(offer?.price ?? offer?.lowPrice);
-      const name = decodeEntities(String(x.name ?? ''));
+      // Some stores put a slogan in the Product name ("اشتر بأفضل الأسعار من ...") and the real name in the offer.
+      let name = decodeEntities(String(x.name ?? ''));
+      if (/^(اشتر|اشتري|buy)\b|بأفضل الأسعار|best price/i.test(name) && offer?.name) name = decodeEntities(String(offer.name));
       if (!name || !(price > 0) || (offer?.priceCurrency && offer.priceCurrency !== 'KWD')) return null;
       const image = [].concat(x.image ?? [])[0] as any;
       return makeItem({
