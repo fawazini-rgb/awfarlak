@@ -4,7 +4,7 @@
 // Accounts to read: scripts/collect/ig-accounts.json (Instagram username -> store id).
 import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mapCategory, matchKey, type Item } from './lib.ts';
 import { MODEL } from './ai.ts';
 import { schema, SYSTEM, toSize, type Store } from './uploads.ts';
@@ -15,7 +15,7 @@ const H = { apikey: KEY, authorization: `Bearer ${KEY}` };
 const TOKEN = process.env.IG_TOKEN;
 const GRAPH = `https://graph.facebook.com/${process.env.IG_GRAPH_VERSION || 'v27.0'}`;
 const MAX_POSTS = Number(process.env.IG_MAX ?? 40); // posts sent to Claude per run, all accounts together
-const PER_ACCOUNT = Number(process.env.IG_PER_ACCOUNT ?? 12); // latest posts looked at per account
+const PER_ACCOUNT = Number(process.env.IG_PER_ACCOUNT ?? 10); // latest posts looked at per account
 const MAX_AGE_DAYS = Number(process.env.IG_MAX_AGE_DAYS ?? 14); // older offers are probably over
 
 type Media = {
@@ -37,11 +37,15 @@ async function ownIgId(): Promise<string | null> {
   return r.data.find((p) => p.instagram_business_account)?.instagram_business_account?.id ?? null;
 }
 
+// Posts already read, even those that gave no product (kept between runs by the workflow cache).
+const SEEN_FILE = process.env.IG_SEEN_FILE || '/tmp/ig-seen.json';
 async function doneMedia(): Promise<Set<string>> {
   const res = await fetch(`${URL_}/rest/v1/listings?select=external_id&external_id=like.ig:*&limit=50000`, { headers: H });
   const rows = res.ok ? ((await res.json()) as { external_id: string }[]) : [];
-  return new Set(rows.map((r) => r.external_id.split(':')[1]));
+  const seen = existsSync(SEEN_FILE) ? (JSON.parse(readFileSync(SEEN_FILE, 'utf8')) as string[]) : [];
+  return new Set([...seen, ...rows.map((r) => r.external_id.split(':')[1])]);
 }
+const saveSeen = (done: Set<string>) => writeFileSync(SEEN_FILE, JSON.stringify([...done].slice(-5000)));
 
 async function image(url: string): Promise<Anthropic.ImageBlockParam | null> {
   const res = await fetch(url);
@@ -66,8 +70,9 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
   const since = Date.now() - MAX_AGE_DAYS * 86_400_000;
   let budget = MAX_POSTS;
 
-  for (const [username, store] of Object.entries(accounts)) {
-    if (username.startsWith('_')) continue;
+  // Random order, so the per-run post limit is shared fairly between accounts.
+  const order = Object.entries(accounts).filter(([u]) => !u.startsWith('_')).sort(() => Math.random() - 0.5);
+  for (const [username, store] of order) {
     if (!ids.includes(store)) { console.log(`instagram: @${username}: unknown store id ${store}`); continue; }
     let media: Media[];
     try {
@@ -90,7 +95,8 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
     const newest = media[0]?.timestamp?.slice(0, 10) ?? '-';
     console.log(`instagram: @${username}: ${media.length} posts seen (newest ${newest}), ${fresh.length} new within ${MAX_AGE_DAYS} days`);
     for (const m of fresh) {
-      if (budget-- <= 0) { console.log('instagram: post limit for this run reached'); return out; }
+      if (budget-- <= 0) { console.log('instagram: post limit for this run reached'); saveSeen(done); return out; }
+      done.add(m.id);
       const urls = m.media_type === 'CAROUSEL_ALBUM'
         ? (m.children?.data ?? []).map((c) => (c.media_type === 'IMAGE' ? c.media_url : c.thumbnail_url)).filter((u): u is string => !!u)
         : m.media_type === 'VIDEO' ? (m.thumbnail_url ? [m.thumbnail_url] : [])
@@ -107,7 +113,10 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
         });
         const r = res.parsed_output;
         if (!r) { console.log(`instagram: ${m.permalink}: no answer (${res.stop_reason})`); continue; }
-        const until = /^\d{4}-\d{2}-\d{2}$/.test(r.valid_until) ? r.valid_until : null;
+        let until = /^\d{4}-\d{2}-\d{2}$/.test(r.valid_until) ? r.valid_until : null;
+        // An end date before the post itself is a misread (often the year): ignore it.
+        if (until && until < m.timestamp.slice(0, 10)) until = null;
+        if (until && until < new Date().toISOString().slice(0, 10)) { console.log(`instagram: ${m.permalink}: offer ended ${until}, skipped`); continue; }
         let n = 0;
         for (const x of r.items) {
           if (!x.name.trim() || x.scope === 'other' || !(x.price > 0)) continue;
@@ -126,5 +135,6 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
       }
     }
   }
+  saveSeen(done);
   return out;
 }
