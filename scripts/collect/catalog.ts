@@ -54,6 +54,15 @@ const which = process.argv[2];
 const src = SOURCES[which];
 if (!src) throw new Error(`unknown catalogue: ${which} (${Object.keys(SOURCES).join(', ')})`);
 
+// The store row must exist before anything can be sent (Fawaz adds it with SQL).
+if (!process.env.DRY_RUN && process.env.SUPABASE_URL) {
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/stores?select=id&id=eq.${src.store}`, { headers: { apikey: process.env.SUPABASE_ANON_KEY ?? '' } });
+  if (!r.ok || !((await r.json()) as unknown[]).length) {
+    console.log(`${src.store}: store row missing (run supabase/migrations/0015_cityhyper_drops.sql); nothing read`);
+    process.exit(0);
+  }
+}
+
 mkdirSync(STATE_DIR, { recursive: true });
 const stateFile = `${STATE_DIR}/${src.store}.json`;
 const seen: Record<string, number> = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {};
