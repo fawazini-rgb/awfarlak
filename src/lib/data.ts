@@ -1,6 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { ACTIVE_DEPARTMENTS, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, foodGuard, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -254,7 +254,9 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   if (!supabase) {
     return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)));
   }
-  const query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr(groups));
+  let query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr(groups));
+  const guard = foodGuard(groups);
+  if (guard) query = query.not('search_norm', 'imatch', guard);
   const { data, error } = await query.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
   if (error) throw error;
   const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
@@ -357,7 +359,8 @@ export async function storeDepartmentCounts(storeId: string): Promise<Record<str
   await Promise.all(
     ACTIVE_DEPARTMENTS.map(async (d) => {
       const { count } = await supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true })
-        .eq('store_id', storeId).or(groupsOr(d.groups), { referencedTable: 'products' });
+        .eq('store_id', storeId).or(groupsOr(d.groups), { referencedTable: 'products' })
+        .not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
       if (count) out[d.id] = count;
     }),
   );
@@ -368,7 +371,7 @@ export async function storeDepartmentCounts(storeId: string): Promise<Record<str
 export async function storeProducts(storeId: string, limit = 90, groups?: Group[]): Promise<BrowseRow[]> {
   if (!supabase) return [];
   let q = supabase.from('listings').select(groups ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
-  if (groups) q = q.or(groupsOr(groups), { referencedTable: 'products' });
+  if (groups) q = q.or(groupsOr(groups), { referencedTable: 'products' }).not('products.search_norm', 'imatch', foodGuard(groups) ?? '^$');
   const { data: ls, error } = await q.order('id', { ascending: false }).limit(limit) as { data: { id: number; product_id: number }[] | null; error: unknown };
   if (error) throw error;
   const { data: lp } = await supabase.from('latest_prices').select('listing_id,price,was_price,in_stock').in('listing_id', (ls ?? []).map((l) => l.id)).eq('shareholder_only', false);

@@ -156,6 +156,14 @@ export const DEPARTMENTS: Department[] = [
   },
 ];
 
+/** Care and cleaning words: a food group never takes these ("غسول جسم ببروتين الحليب" is not milk). */
+const NOT_FOOD_WORDS = ['غسول', 'شامبو', 'صابون', 'لوشن', 'بلسم', 'معطر', 'منظف', 'مزيل', 'سائل غسيل', 'مسحوق غسيل', 'كريم للوجه', 'كريم للجسم', 'كريم اليدين', 'مرطب', 'ماسك', 'مقشر', 'جل استحمام', 'زيت شعر', 'عطر', 'مكياج', 'احمر شفاه', 'معجون اسنان', 'طعام قطط', 'اكل قطط', 'طعام كلاب', 'shampoo', 'lotion', 'soap', 'body wash'];
+const FOOD_GROUPS = new Set(DEPARTMENTS.filter((d) => ['fresh', 'meat', 'seafood', 'dairy', 'bakery', 'pantry', 'drinks', 'snacks', 'frozen'].includes(d.id)).flatMap((d) => d.groups));
+/** Regex of words to keep out when browsing food groups (one filter for the whole query, to keep the URL short). */
+export function foodGuard(groups: Group[]): string | null {
+  return groups.some((g) => FOOD_GROUPS.has(g)) ? notRegex(NOT_FOOD_WORDS) : null;
+}
+
 /** Shown now: food, drinks, cleaning and personal care. The rest come in later phases. */
 const LATER = new Set(['electronics', 'home', 'pets']);
 export const ACTIVE_DEPARTMENTS = DEPARTMENTS.filter((d) => !LATER.has(d.id));
