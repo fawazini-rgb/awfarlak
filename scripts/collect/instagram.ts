@@ -77,6 +77,12 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
       media = r.business_discovery.media?.data ?? [];
     } catch (e) {
       console.log(`instagram: @${username}: ${(e as Error).message}`);
+      if (/#10\)/.test((e as Error).message)) {
+        const p = await graph<{ data: { permission: string; status: string }[] }>('me/permissions').catch(() => ({ data: [] }));
+        console.log('instagram: token permissions:', p.data.map((x) => `${x.permission}=${x.status}`).join(', ') || '(none listed)',
+          '| business discovery needs instagram_basic, instagram_manage_insights, pages_read_engagement, pages_show_list');
+        return out;
+      }
       continue;
     }
     const fresh = media.filter((m) => !done.has(m.id) && Date.parse(m.timestamp) >= since && m.media_type !== 'VIDEO');
