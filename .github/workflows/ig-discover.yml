@@ -1,0 +1,23 @@
+name: Find Instagram store accounts
+
+on:
+  workflow_dispatch:
+    inputs:
+      usernames:
+        description: 'Instagram usernames to check, separated by spaces'
+        required: true
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check usernames
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          NAMES: ${{ github.event.inputs.usernames }}
+        run: node --experimental-strip-types --no-warnings scripts/collect/ig-discover.ts "$NAMES"
