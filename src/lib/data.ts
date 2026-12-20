@@ -1,6 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { groupsOr, inGroup, type Group } from './taxonomy';
+import { groupsOr, inGroup, strictlyInScope, type Group } from './taxonomy';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -29,6 +29,8 @@ export type SearchRow = Product & {
   bestUnitPrice?: number | null;
   storeCount?: number;
   imageUrl?: string | null;
+  /** Set on "hot deals": the discounted listing behind this card. */
+  deal?: { price: number; wasPrice: number; pct: number; store: string; observedAt: string };
   /** Cheapest current price of one item, its store, and how much cheaper it is than the dearest store (%). */
   minPrice?: number;
   cheapestStore?: string;
@@ -145,7 +147,8 @@ export async function getOffers(productId: number): Promise<Offer[]> {
       price: Number(regular.price), wasPrice: regular.was_price, deal: regular.deal, inStock: regular.in_stock,
       source: regular.source, observedAt: regular.observed_at, verified: regular.verified,
       shareholderPrice: share ? Number(share.price) : null,
-      avg30: avgs?.find((a) => a.listing_id === l.id)?.avg_price ?? null,
+      // One observation says nothing about the usual price, so only judge a deal with some history.
+      avg30: (() => { const a = avgs?.find((x) => x.listing_id === l.id); return a && a.n >= 2 ? Number(a.avg_price) : null; })(),
       rating: rating?.avg_stars ?? null, ratingCount: rating?.n ?? 0,
     });
   }
@@ -224,4 +227,60 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
     .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   return withPrices(rows);
+}
+
+/** Hot deals (العروض النارية): real discounts of 15% or more seen in the last 7 days, from any source
+ * (store sites, flyers, Instagram posts). Fake deals (price not below the 30-day average) are left out. */
+export async function hotDeals(limit = 60, minPct = 15): Promise<BrowseRow[]> {
+  if (!supabase) return [];
+  const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data: prices, error } = await supabase
+    .from('latest_prices')
+    .select('listing_id,price,was_price,in_stock,observed_at')
+    .not('was_price', 'is', null)
+    .eq('shareholder_only', false)
+    .gte('observed_at', since)
+    .order('observed_at', { ascending: false })
+    .limit(2000);
+  if (error) throw error;
+  type P = { listing_id: number; price: number; was_price: number; in_stock: boolean; observed_at: string; pct: number };
+  const cands = ((prices ?? []) as Omit<P, 'pct'>[])
+    .map((p) => ({ ...p, price: Number(p.price), was_price: Number(p.was_price), pct: Math.round((1 - Number(p.price) / Number(p.was_price)) * 100) }))
+    .filter((p) => p.in_stock !== false && p.pct >= minPct && p.pct <= 85)
+    .sort((a, b) => b.pct - a.pct)
+    .slice(0, limit * 4);
+  if (!cands.length) return [];
+  const ids = cands.map((p) => p.listing_id);
+  const [{ data: avgs }, { data: listings }] = await Promise.all([
+    supabase.from('listing_avg30').select('listing_id,avg_price,n').in('listing_id', ids),
+    supabase.from('listings').select('id,product_id,store_id').in('id', ids),
+  ]);
+  const avg = new Map((avgs ?? []).map((a) => [a.listing_id, a]));
+  const lst = new Map((listings ?? []).map((l) => [l.id, l]));
+  const best = new Map<number, P & { store: string }>();
+  for (const p of cands) {
+    const a = avg.get(p.listing_id);
+    if (a && a.n >= 2 && p.price >= Number(a.avg_price) * 0.995) continue; // fake deal: hidden
+    const l = lst.get(p.listing_id);
+    if (!l || best.has(l.product_id)) continue;
+    best.set(l.product_id, { ...p, store: l.store_id });
+    if (best.size >= limit * 2) break;
+  }
+  if (!best.size) return [];
+  const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...best.keys()]);
+  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => strictlyInScope(r.name_ar)).map((r) => {
+    const d = best.get(r.id)!;
+    return { ...toProduct(r), imageUrl: r.image_url, deal: { price: d.price, wasPrice: d.was_price, pct: d.pct, store: d.store, observedAt: d.observed_at } };
+  });
+  const sorted = (await withPrices(rows)).sort((a, b) => b.deal!.pct - a.deal!.pct);
+  // Mix the stores: no single store takes more than a third of the list while others have deals.
+  const cap = Math.max(4, Math.ceil(limit / 3));
+  const per = new Map<string, number>();
+  const picked: BrowseRow[] = [];
+  const rest: BrowseRow[] = [];
+  for (const r of sorted) {
+    const n = per.get(r.deal!.store) ?? 0;
+    if (n < cap) { picked.push(r); per.set(r.deal!.store, n + 1); } else rest.push(r);
+  }
+  return [...picked, ...rest].slice(0, limit).sort((a, b) => b.deal!.pct - a.deal!.pct);
 }

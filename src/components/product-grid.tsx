@@ -15,17 +15,14 @@ export function useColumns(min = 2, tile = 170, available?: number) {
 }
 
 let storeNames: Map<string, string> | null = null;
-/** Arabic store names by id, loaded once. */
+let storeNamesLoading: Promise<Map<string, string>> | null = null;
+/** Arabic store names by id, loaded once and shared by every card. */
 export function useStoreNames() {
   const [names, setNames] = useState(storeNames);
   useEffect(() => {
     if (storeNames) return;
-    getStores()
-      .then((s) => {
-        storeNames = new Map(s.map((x) => [x.id, x.nameAr]));
-        setNames(storeNames);
-      })
-      .catch(() => {});
+    storeNamesLoading ??= getStores().then((s) => (storeNames = new Map(s.map((x) => [x.id, x.nameAr]))));
+    storeNamesLoading.then(setNames).catch(() => (storeNamesLoading = null));
   }, []);
   return names;
 }
@@ -35,8 +32,9 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
   const st = useMemo(() => styles(c), [c]);
   const names = useStoreNames();
   const many = (item.storeCount ?? 0) > 1;
-  const saving = many && (item.savingPct ?? 0) >= 5 ? item.savingPct : undefined;
-  const store = item.cheapestStore ? names?.get(item.cheapestStore) : undefined;
+  const deal = item.deal;
+  const saving = !deal && many && (item.savingPct ?? 0) >= 5 ? item.savingPct : undefined;
+  const store = deal ? names?.get(deal.store) : item.cheapestStore ? names?.get(item.cheapestStore) : undefined;
 
   return (
     <Link href={{ pathname: '/product/[id]', params: { id: String(item.id) } }} asChild>
@@ -48,6 +46,11 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
             ) : (
               <Text style={st.noImg}>🛒</Text>
             )}
+            {deal && (
+              <View style={[st.badge, st.badgeHot]}>
+                <Text style={st.badgeSaveText}>🔥 خصم {deal.pct}٪</Text>
+              </View>
+            )}
             {saving != null && (
               <View style={[st.badge, st.badgeSave]}>
                 <Text style={st.badgeSaveText}>وفّر {saving}٪</Text>
@@ -57,7 +60,16 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
           <Text style={st.name} numberOfLines={2}>
             {item.nameAr}
           </Text>
-          {item.minPrice != null || item.bestUnitPrice != null ? (
+          {deal ? (
+            <>
+              <Text style={st.price}>
+                {kwd(deal.price)} <Text style={st.was}>{deal.wasPrice.toFixed(3)}</Text>
+              </Text>
+              <Text style={st.per} numberOfLines={1}>
+                {store ?? ''}
+              </Text>
+            </>
+          ) : item.minPrice != null || item.bestUnitPrice != null ? (
             <>
               <Text style={st.price}>{kwd(item.minPrice ?? item.bestUnitPrice!)}</Text>
               <Text style={st.per} numberOfLines={1}>
@@ -146,6 +158,8 @@ const styles = (c: Palette) =>
     noImg: { fontSize: 30, opacity: 0.35 },
     badge: { position: 'absolute', top: 6, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
     badgeSave: { right: 6, backgroundColor: c.warn },
+    badgeHot: { right: 6, backgroundColor: '#d92d20' },
+    was: { color: c.textSecondary, fontSize: 12, fontWeight: '400', textDecorationLine: 'line-through' },
     badgeSaveText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
     name: { color: c.text, fontSize: 13, lineHeight: 19, minHeight: 38, textAlign: 'right', marginTop: 4 },
     price: { color: c.text, fontSize: 17, fontWeight: '800', textAlign: 'right' },

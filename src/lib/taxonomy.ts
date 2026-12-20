@@ -188,3 +188,12 @@ export function inScope(name: string): boolean {
   if (!later) return true;
   return ACTIVE_DEPARTMENTS.some((d) => d.groups.some((g) => inGroup(n, g)));
 }
+
+const DEVICE = /(ماكينه|جهاز|واط|اداه|كهربائي|شاحن|الشحن|خلاط|مكواه|سخان|قلايه|غلايه)/;
+/** Stricter than inScope, for picked lists like hot deals: must fit a current department, no later one, and not be a device. */
+export function strictlyInScope(name: string): boolean {
+  const n = norm(name);
+  if (DEVICE.test(n)) return false;
+  if (DEPARTMENTS.filter((d) => LATER.has(d.id)).some((d) => d.groups.some((g) => inGroup(n, g)))) return false;
+  return ACTIVE_DEPARTMENTS.some((d) => d.groups.some((g) => inGroup(n, g)));
+}
