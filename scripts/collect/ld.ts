@@ -26,7 +26,7 @@ export function productFromLd(html: string, url: string): Item | null {
         url,
         price,
         old_price: null,
-        category: mapCategory(`${url} ${name}`),
+        category: mapCategory(`${url} ${x.category ?? ""} ${name}`),
         image: typeof image === 'string' ? image : image?.url ?? null,
         in_stock: !/OutOfStock|SoldOut|Discontinued/i.test(String(offer?.availability ?? '')),
         external_id: x.sku ? String(x.sku) : null,
