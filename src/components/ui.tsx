@@ -157,6 +157,9 @@ const STORE_LOGOS: Record<string, number> = {
   sheeel: require('../../assets/stores/sheeel.png'),
   makani: require('../../assets/stores/makani.png'),
   drops: require('../../assets/stores/drops.png'),
+  ramez: require('../../assets/stores/ramez.png'),
+  grand: require('../../assets/stores/grand.png'),
+  oncost: require('../../assets/stores/oncost.png'),
 };
 export const hasStoreLogo = (id: string) => id in STORE_LOGOS;
 
