@@ -160,11 +160,11 @@ export async function getCategories(): Promise<string[]> {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 
-export async function getProduct(id: number): Promise<Product | null> {
+export async function getProduct(id: number): Promise<(Product & { imageUrl?: string | null }) | null> {
   if (!supabase) return PRODUCTS.find((p) => p.id === id) ?? null;
-  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url').eq('id', id).maybeSingle();
   if (error) throw error;
-  return data ? toProduct(data as DbProduct) : null;
+  return data ? { ...toProduct(data as DbProduct), imageUrl: (data as { image_url?: string | null }).image_url } : null;
 }
 
 export async function getOffers(productId: number): Promise<Offer[]> {
