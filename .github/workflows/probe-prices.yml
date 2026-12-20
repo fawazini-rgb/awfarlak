@@ -1,0 +1,22 @@
+name: Check prices on product pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'Product page URLs, separated by spaces'
+        required: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read prices
+        env:
+          URLS: ${{ github.event.inputs.urls }}
+        run: node --experimental-strip-types --no-warnings scripts/collect/probe.ts "$URLS"

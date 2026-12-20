@@ -1,0 +1,58 @@
+// Reads the current price on public product pages (robots.txt respected), for checking a source by hand.
+// Usage: node --experimental-strip-types scripts/collect/probe.ts "<url> <url> ..."
+import { decodeEntities, politeGet } from './lib.ts';
+
+function jsonLdOffers(html: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data: unknown;
+    try { data = JSON.parse(m[1]); } catch { continue; }
+    const walk = (x: any) => {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) return x.forEach(walk);
+      const t = [].concat(x['@type'] ?? []).join(',');
+      if (/Product/.test(t)) {
+        const offers = [].concat(x.offers ?? []).flatMap((o: any) => (o?.offers ? [].concat(o.offers) : [o]));
+        for (const o of offers as any[]) out.push(`LD | ${x.name} | ${o?.name ?? ''} | ${o?.price ?? o?.lowPrice ?? '?'}${o?.highPrice ? '-' + o.highPrice : ''} ${o?.priceCurrency ?? ''} | ${String(o?.availability ?? '').replace(/.*\//, '')}`);
+      }
+      Object.values(x).forEach(walk);
+    };
+    walk(data);
+  }
+  return out;
+}
+
+async function probe(url: string) {
+  console.log(`\n=== ${url}`);
+  try {
+    const u = new URL(url);
+    if (/\/products\/[^/]+$/.test(u.pathname)) {
+      const js = await politeGet(url.replace(/\/?$/, '.json'));
+      if (js) {
+        try {
+          const p = JSON.parse(js).product;
+          for (const v of p.variants) console.log(`SHOPIFY | ${p.title} | ${v.title} | ${v.price} | was ${v.compare_at_price ?? '-'}`);
+          return;
+        } catch { /* not Shopify */ }
+      }
+    }
+    const html = await politeGet(url);
+    if (!html) return console.log('no page (robots or error)');
+    const title = decodeEntities(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '');
+    console.log('title:', title);
+    const ld = jsonLdOffers(html);
+    ld.forEach((l) => console.log(l));
+    const meta = [...html.matchAll(/(?:product:price:amount|og:price:amount|itemprop="price")[^>]*content="([^"]+)"/gi)].map((m) => m[1]);
+    if (meta.length) console.log('meta price:', meta.slice(0, 5).join(', '));
+    if (!ld.length && !meta.length) {
+      const prices = [...html.matchAll(/(?:KWD|KD|د\.ك)\s*([0-9]+\.[0-9]{2,3})|([0-9]+\.[0-9]{2,3})\s*(?:KWD|KD|د\.ك)/g)].map((m) => m[1] ?? m[2]);
+      console.log('prices in text:', [...new Set(prices)].slice(0, 20).join(', ') || 'none (page may load prices with JavaScript)');
+      const links = [...html.matchAll(/href="([^"]*(?:mince|minced|مفروم)[^"]*)"/gi)].map((m) => m[1]);
+      if (links.length) console.log('mince links:', [...new Set(links)].slice(0, 15).join(' '));
+    }
+  } catch (e) {
+    console.log('error:', (e as Error).message);
+  }
+}
+
+for (const url of (process.argv[2] ?? '').split(/\s+/).filter(Boolean)) await probe(url);

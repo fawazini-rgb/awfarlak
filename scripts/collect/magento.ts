@@ -95,7 +95,7 @@ export async function collectMaqadhe(maxPagesPerCategory = Number(process.env.MA
 
 // ───────────── Sheeel: deals site, read product pages linked from its sections ─────────────
 // Current phase: the supermarket only (food, drinks, cleaning, personal and baby care).
-const SHEEEL_SECTIONS = ['hot-deals', 'food-cupboard', 'chocolate-snacks', 'water-beverages', 'fruits-vegetables', 'frozen', 'cleaning', 'cleaning-household', 'disposable', 'personal-care', 'baby-care', 'imported-for-you'].map((s) => `supermarket/${s}.html`);
+const SHEEEL_SECTIONS = ['hot-deals', 'food-cupboard', 'chocolate-snacks', 'water-beverages', 'fruits-vegetables', 'frozen', 'cleaning', 'cleaning-household', 'disposable', 'fresh-meat', 'personal-care', 'baby-care', 'imported-for-you'].map((s) => `supermarket/${s}.html`);
 
 export async function collectSheeel(maxProducts = Number(process.env.MAX_PRODUCTS ?? 150)): Promise<Item[]> {
   const urls = new Set<string>();
