@@ -54,7 +54,8 @@ if (!src) throw new Error(`unknown catalogue: ${which} (${Object.keys(SOURCES).j
 mkdirSync(STATE_DIR, { recursive: true });
 const stateFile = `${STATE_DIR}/${src.store}.json`;
 const seen: Record<string, number> = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : {};
-const save = () => writeFileSync(stateFile, JSON.stringify(seen));
+// A dry run reads but must not mark pages as done.
+const save = () => { if (!process.env.DRY_RUN) writeFileSync(stateFile, JSON.stringify(seen)); };
 
 const all = [...new Set(await sitemapUrls(src.sitemap))];
 const bySection = new Map<string, number>();
