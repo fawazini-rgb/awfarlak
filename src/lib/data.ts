@@ -346,7 +346,7 @@ export async function storesWithProducts(): Promise<StoreCount[]> {
   );
   return counts
     .filter((s) => s.count > 0 || s.id === 'nader')
-    .sort((a, b) => Number(b.id === 'nader') - Number(a.id === 'nader') || b.count - a.count);
+    .sort((a, b) => b.count - a.count);
 }
 
 /** Products one store sells, newest first. */
