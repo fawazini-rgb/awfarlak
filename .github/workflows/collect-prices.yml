@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       store:
-        description: 'maqadhe, sheeel, d4d, uploads, instagram or all'
+        description: 'maqadhe, sheeel, uploads, instagram or all'
         default: 'all'
 
 concurrency: collect-prices
@@ -31,7 +31,6 @@ jobs:
           MAX_PRODUCTS: '600'
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
-          AI_MAX: ${{ vars.AI_MAX || '1500' }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_MAX: ${{ vars.IG_MAX || '40' }}
         run: node --experimental-strip-types --no-warnings scripts/collect/run.ts ${{ github.event.inputs.store || 'all' }}

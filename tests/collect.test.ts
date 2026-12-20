@@ -30,16 +30,6 @@ test('robots.txt rules', () => {
   assert.equal(isAllowed(ninja, '/kw/ar/Pharmacy/x'), false);
 });
 
-import { cleanName } from '../scripts/collect/d4d.ts';
-test('flyer name cleanup', () => {
-  const raw = 'save 24 % 0.990 kd 0.750 kd koo kod kdd حليب قليل الدسم بنكهة الفراولة kdd chocolate milk r كي دي دي حليب بنكهة الفراولة أو الشوكولاتة ٢٥٠ مل kdd chocolate or strawberry flavor milk 250 ml x6\nthe sultan center\nمركز سلطان\n';
-  const r = cleanName(raw, 'The Sultan Center');
-  assert.deepEqual(r.prices, [0.99, 0.75]);
-  assert.match(r.name, /حليب/);
-  assert.match(r.name, /٢٥٠ مل|250/);
-  assert.doesNotMatch(r.name, /\bkd\b|save/i);
-});
-
 test('device specs are not weights', () => {
   assert.deepEqual(parseSize('سامسونج جالكسي إس ٢٦ ألترا أبيض 5G'), { qty: 1, pack: 1, unit: 'pc' });
   assert.deepEqual(parseSize('هاتف iPhone 17 بذاكرة 256 جيجابايت'), { qty: 1, pack: 1, unit: 'pc' });
