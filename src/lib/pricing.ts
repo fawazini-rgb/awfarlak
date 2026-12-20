@@ -67,7 +67,7 @@ export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date
 export function dropOutliers<T extends { unitPrice: number }>(list: T[]): T[] {
   if (list.length < 2) return list;
   const sorted = list.map((e) => e.unitPrice).sort((a, b) => a - b);
-  if (list.length === 2) return sorted[1] > sorted[0] * 4 ? list.filter((e) => e.unitPrice === sorted[1]) : list;
+  if (list.length === 2) return sorted[1] > sorted[0] * 3 ? list.filter((e) => e.unitPrice === sorted[1]) : list;
   const mid = sorted[Math.floor(sorted.length / 2)];
   return list.filter((e) => e.unitPrice >= mid / 3 && e.unitPrice <= mid * 3);
 }
