@@ -111,6 +111,20 @@ const DEVICE = /هاتف|جوال|ايفون|آيفون|iphone|galaxy|جالكس
 const DIAPER = /حفاض|diaper|nappies|nappy/i;
 
 export function parseSize(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
+  const s = parseOne(name);
+  if (s.unit === 'pc') return s;
+  // Bundles of cartons: "20 × 200 مل - 20 كرتون", "24 × 500 مل (3 + 1 مجانًا)"
+  const n = westernDigits(name);
+  const cartons = n.match(/(\d+)\s*(?:كراتين|كرتونة|كرتون|cartons?|ctns?)(?![a-z])/i);
+  const free = n.match(/\(\s*(\d+)\s*\+\s*(\d+)\s*(?:مجانا|مجانًا|مجاني|free)\s*\)/i) ?? n.match(/(\d+)\s*\+\s*(\d+)\s*(?:مجانا|مجانًا|مجاني|free)\s*$/i);
+  const times = cartons ? Number(cartons[1]) : free ? Number(free[1]) + Number(free[2]) : 1;
+  // Only when the count comes after the pack ("12 × 200 مل (20 كرتون)"); "10 كرتون - 120 × 200 مل" already gives the total.
+  const at = (cartons ?? free)?.index ?? -1;
+  const x = n.search(/[×xX*]\s*\d/);
+  return times > 1 && times <= 50 && s.pack > 1 && s.pack <= 48 && x >= 0 && at > x ? { ...s, pack: s.pack * times } : s;
+}
+
+function parseOne(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
   const n = westernDigits(name).replace(/(\d)\s*[،,]\s*(\d)/g, '$1.$2').replace(/,/g, '.');
   // Devices: "5G", "256GB", "100W" are specs, not weights. Each one is a piece.
   if (DEVICE.test(n)) return { qty: 1, pack: 1, unit: 'pc' };

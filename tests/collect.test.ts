@@ -8,6 +8,9 @@ test('size parsing', () => {
   assert.deepEqual(parseSize('الربيع شراب البرتقال - 18 × 125 مل'), { qty: 0.125, pack: 18, unit: 'L' });
   assert.deepEqual(parseSize('بيبسي كان مشروب غازي - 28 + 2 مجانا × 250 مل'), { qty: 0.25, pack: 30, unit: 'L' });
   assert.deepEqual(parseSize('بيبسي مشروب غازي بلاك 250X24 مل'), { qty: 0.25, pack: 24, unit: 'L' });
+  assert.deepEqual(parseSize('اكوا كول مياه 20 × 200 مل - 20 كرتون'), { qty: 0.2, pack: 400, unit: 'L' });
+  assert.deepEqual(parseSize('موج مياه شرب 10 كرتون - 120 × 200 مل'), { qty: 0.2, pack: 120, unit: 'L' });
+  assert.deepEqual(parseSize('فولفيك مياه معدنية 24 × 500 مل (3 + 1 مجانًا)'), { qty: 0.5, pack: 96, unit: 'L' });
   assert.deepEqual(parseSize('بيبسي مشروب غازي - 30 × 150 مل'), { qty: 0.15, pack: 30, unit: 'L' });
   assert.deepEqual(parseSize('أرز بسمتي 5 كجم'), { qty: 5, pack: 1, unit: 'kg' });
   assert.deepEqual(parseSize('Kiri cheese 240 g'), { qty: 0.24, pack: 1, unit: 'kg' });
