@@ -2,6 +2,11 @@ import type { FreshnessClass, Offer, Prefs, Unit } from './types';
 
 export const UNIT_AR: Record<Unit, string> = { kg: 'كيلو', L: 'لتر', pc: 'حبة' };
 
+/** Liquids are compared per container (bottle, can, gallon), not per litre: Fawaz's choice, 2026-12-20. */
+export const perContainer = (unit: Unit) => unit === 'L';
+/** "لكل كيلو" / "لكل حبة", or "للعلبة" for liquids. */
+export const perLabel = (unit: Unit) => (perContainer(unit) ? 'للعلبة' : `لكل ${UNIT_AR[unit]}`);
+
 /** Days until a price needs confirming, and until it leaves the comparison. */
 export const FRESHNESS: Record<FreshnessClass, { staleDays: number; goneDays: number }> = {
   grocery: { staleDays: 3, goneDays: 14 },
@@ -15,7 +20,7 @@ export type Evaluated = Offer & {
   delivery: number;
   final: number; // paid + delivery
   totalQty: number; // in product unit, free items included
-  unitPrice: number; // final / totalQty
+  unitPrice: number; // final / totalQty, or per container for liquids
   unitPriceNoDeal: number | null; // for 1+1: unit price if the free item is ignored
   fakeDeal: boolean;
   usedShareholder: boolean;
@@ -38,26 +43,27 @@ export function agoText(hours: number): string {
   return `قبل ${Math.round(hours / 24)} يوم`;
 }
 
-export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date.now()): Evaluated {
+export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated {
   const usedShareholder = !!o.shareholderPrice && o.store.isCoop && prefs.coopIds.includes(o.store.id);
   const paid = usedShareholder ? (o.shareholderPrice as number) : o.price;
   const delivery = prefs.includeDelivery ? o.store.deliveryFee : 0;
   const final = paid + delivery;
   const items = o.deal === 'b1g1' ? o.packCount * 2 : o.packCount;
   const totalQty = o.qty * items;
-  const unitPrice = final / totalQty;
-  const unitPriceNoDeal = o.deal === 'b1g1' ? final / (o.qty * o.packCount) : null;
+  const box = unit != null && perContainer(unit); // liquids: price per container
+  const unitPrice = box ? final / items : final / totalQty;
+  const unitPriceNoDeal = o.deal === 'b1g1' ? final / (box ? o.packCount : o.qty * o.packCount) : null;
   // A deal is fake when the "discounted" unit price is not below the 30-day average.
-  const avgUnit = o.avg30 != null ? (o.avg30 + delivery) / (o.qty * o.packCount) : null;
+  const avgUnit = o.avg30 != null ? (o.avg30 + delivery) / (box ? o.packCount : o.qty * o.packCount) : null;
   const fakeDeal = !!(o.wasPrice || o.deal) && avgUnit != null && unitPrice >= avgUnit * 0.995;
   const { age, hoursAgo } = ageOf(o.observedAt, cls, now);
   return { ...o, paid, delivery, final, totalQty, unitPrice, unitPriceNoDeal, fakeDeal, usedShareholder, age, hoursAgo };
 }
 
 /** Sort: in stock, fresh, cheapest unit price, then the user's own area first. */
-export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now()): Evaluated[] {
+export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated[] {
   return offers
-    .map((o) => evaluate(o, cls, prefs, now))
+    .map((o) => evaluate(o, cls, prefs, now, unit))
     .filter((e) => e.age !== 'gone' || prefs.showStale)
     .sort(
       (a, b) =>

@@ -6,7 +6,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { getStores, type BrowseRow } from '@/lib/data';
-import { kwd, UNIT_AR } from '@/lib/pricing';
+import { kwd, perContainer, UNIT_AR } from '@/lib/pricing';
 
 /** Columns for the space the grid has: 2 on phones, up to 5 on a wide screen. */
 export function useColumns(min = 2, tile = 170, available?: number) {
@@ -73,8 +73,8 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
             <>
               <Text style={st.price}>{kwd(item.minPrice ?? item.bestUnitPrice!)}</Text>
               <Text style={st.per} numberOfLines={1}>
-                {item.bestUnitPrice != null ? `${kwd(item.bestUnitPrice)} / ${UNIT_AR[item.unit]}` : ''}
-                {store ? ` · ${store}` : ''}
+                {item.bestUnitPrice != null && !perContainer(item.unit) ? `${kwd(item.bestUnitPrice)} / ${UNIT_AR[item.unit]}` : ''}
+                {store ? (item.bestUnitPrice != null && !perContainer(item.unit) ? ` · ${store}` : store) : ''}
               </Text>
             </>
           ) : (

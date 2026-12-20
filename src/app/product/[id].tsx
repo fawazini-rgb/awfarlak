@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { getOffers, getProduct, logOutbound, usingSampleData } from '@/lib/data';
-import { agoText, compare, isLive, kwd, qtyText, UNIT_AR, type Evaluated } from '@/lib/pricing';
+import { agoText, compare, isLive, kwd, perContainer, perLabel, qtyText, type Evaluated } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
 import type { Offer, Product } from '@/lib/types';
 
@@ -32,7 +32,7 @@ export default function ProductScreen() {
   }, [id]);
 
   // Fake deals are hidden completely, not just labelled.
-  const rows = useMemo(() => (product ? compare(offers, product.freshnessClass, prefs).filter((e) => !e.fakeDeal) : []), [offers, product, prefs]);
+  const rows = useMemo(() => (product ? compare(offers, product.freshnessClass, prefs, Date.now(), product.unit).filter((e) => !e.fakeDeal) : []), [offers, product, prefs]);
   const live = rows.filter(isLive);
   const best = live[0];
 
@@ -40,7 +40,7 @@ export default function ProductScreen() {
   if (product === undefined) return <ActivityIndicator style={{ marginTop: Spacing.five }} />;
   if (product === null) return <Text style={[st.text, st.pad]}>المنتج مو موجود.</Text>;
 
-  const unit = UNIT_AR[product.unit];
+  const per = perLabel(product.unit);
   const open = async (e: Evaluated) => {
     if (!e.url) return;
     logOutbound(e.listingId).catch(() => {});
@@ -52,10 +52,10 @@ export default function ProductScreen() {
       <Stack.Screen options={{ title: product.nameAr }} />
       {best ? (
         <View style={st.hero}>
-          <Text style={st.heroSmall}>{product.nameAr} · أرخص سعر وحدة</Text>
+          <Text style={st.heroSmall}>{product.nameAr} · {perContainer(product.unit) ? 'أرخص سعر علبة' : 'أرخص سعر وحدة'}</Text>
           <Text style={st.heroNum}>{kwd(best.unitPrice)}</Text>
           <Text style={st.heroSmall}>
-            لكل {unit} في {best.store.nameAr}
+            {per} في {best.store.nameAr}
             {best.delivery ? ' شامل التوصيل' : ''}
           </Text>
         </View>
@@ -91,7 +91,7 @@ export default function ProductScreen() {
           <View style={st.grid}>
             <Cell st={st} label="السعر" value={kwd(e.paid)} extra={[e.wasPrice ? `كان ${kwd(e.wasPrice)}` : '', e.delivery ? `+ توصيل ${e.delivery.toFixed(3)}` : '', e.store.minOrder ? `حد أدنى ${e.store.minOrder.toFixed(3)}` : '']} />
             <Cell st={st} label="الحجم / الكمية" value={qtyText(e, product.unit)} />
-            <Cell st={st} label="سعر الوحدة" value={kwd(e.unitPrice)} extra={[`لكل ${unit}`, e.unitPriceNoDeal ? `بدون العرض ${kwd(e.unitPriceNoDeal)}` : '']} />
+            <Cell st={st} label={perContainer(product.unit) ? "سعر العلبة" : "سعر الوحدة"} value={kwd(e.unitPrice)} extra={[per, e.unitPriceNoDeal ? `بدون العرض ${kwd(e.unitPriceNoDeal)}` : '']} />
             <Cell st={st} label="الجودة" value={e.rating != null && e.ratingCount >= 5 ? `★ ${e.rating.toFixed(1)}` : 'ما فيه تقييم بعد'} extra={[e.ratingCount >= 5 ? `${e.ratingCount} تقييم` : '']} />
           </View>
         </View>

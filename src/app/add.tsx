@@ -157,7 +157,7 @@ export default function AddPriceScreen() {
       )}
       {p > 0 && q > 0 && (
         <Text style={st.sub}>
-          سعر الوحدة: {(p / (q * n)).toFixed(3)} د.ك لكل {UNIT_AR[unit]}
+          {unit === 'L' ? `سعر العلبة: ${(p / n).toFixed(3)} د.ك` : `سعر الوحدة: ${(p / (q * n)).toFixed(3)} د.ك لكل ${UNIT_AR[unit]}`}
         </Text>
       )}
       <Pressable onPress={save} disabled={!canSave} style={[st.btn, !canSave && { opacity: 0.4 }]}>

@@ -141,7 +141,7 @@ function HomeShelves({ onMore }: { onMore: (dept: string) => void }) {
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
       <View style={st.hero}>
         <Text style={st.heroTitle}>قارن قبل لا تشتري</Text>
-        <Text style={st.heroSub}>أسعار الهايبرات والمواقع في الكويت، محسوبة بسعر الكيلو واللتر والحبة، وبدون عروض وهمية.</Text>
+        <Text style={st.heroSub}>أسعار الهايبرات والمواقع في الكويت، محسوبة بسعر الكيلو والحبة والعلبة، وبدون عروض وهمية.</Text>
       </View>
       <ProductShelf title="🔥 العروض النارية" rows={deals} onMore={() => onMore(HOT)} />
       <ProductShelf title="💰 أكبر فرق سعر بين المحلات" rows={savings} />
