@@ -80,7 +80,7 @@ for (const url of urls) {
   seen[url] = Date.now();
   read++;
   const it = html && productFromLd(html, url);
-  if (!it) noData++;
+  if (!it && ++noData <= 3) console.log(`no product data: ${url} (page ${html ? html.length + ' chars' : 'missing'}${html ? ', ld blocks ' + (html.match(/ld\+json/g)?.length ?? 0) : ''})`);
   else if (strictlyInScope(it.name)) batch.push(it);
   if (batch.length >= 200) await flush();
 }
