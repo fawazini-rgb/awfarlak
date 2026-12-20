@@ -83,3 +83,11 @@ test('a slogan in the Product name is replaced by the offer name', () => {
   const html = `<script type="application/ld+json">{"@type":"Product","name":"اشتر بأفضل الأسعار من ممزورلد","offers":{"name":"كريم طفح الحفاض من ماركة سيباميد 100 مل","price":"1.99","priceCurrency":"KWD"}}</script>`;
   assert.equal(productFromLd(html, 'u')!.name, 'كريم طفح الحفاض من ماركة سيباميد 100 مل');
 });
+
+test('barcodes are normalised and checked', async () => {
+  const { normalizeGtin } = await import('../scripts/collect/lib.ts');
+  assert.equal(normalizeGtin('6281050115041'), '6281050115041');
+  assert.equal(normalizeGtin('6281050115042'), null); // wrong check digit
+  assert.equal(normalizeGtin('010100100592_1'), null);
+  assert.equal(normalizeGtin('012000001291'), '0012000001291'); // UPC-12 → EAN-13
+});

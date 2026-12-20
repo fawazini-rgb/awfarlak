@@ -1,5 +1,5 @@
 // Reads schema.org Product data (JSON-LD) from a product page.
-import { decodeEntities, makeItem, mapCategory, type Item } from './lib.ts';
+import { decodeEntities, makeItem, mapCategory, normalizeGtin, type Item } from './lib.ts';
 
 /** schema.org Product on a page: name, price, stock, image, sku. */
 export function productFromLd(html: string, url: string): Item | null {
@@ -32,6 +32,8 @@ export function productFromLd(html: string, url: string): Item | null {
         image: typeof image === 'string' ? image : image?.url ?? null,
         in_stock: !/OutOfStock|SoldOut|Discontinued/i.test(String(offer?.availability ?? '')),
         external_id: x.sku ? String(x.sku) : null,
+        // Some stores give the barcode as gtin13/gtin; others (Drops) use it as the sku.
+        gtin: normalizeGtin(x.gtin13 ?? x.gtin ?? x.gtin12 ?? x.gtin14 ?? x.gtin8 ?? offer?.gtin13 ?? offer?.gtin) ?? (/^\d{8,14}$/.test(String(x.sku ?? "")) ? normalizeGtin(x.sku) : null),
       });
     }
   }

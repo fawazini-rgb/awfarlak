@@ -15,8 +15,24 @@ export type Item = {
   image?: string | null;
   in_stock: boolean;
   external_id?: string | null;
+  /** Barcode (EAN/UPC), when the store publishes it: the surest way to join the same product across stores. */
+  gtin?: string | null;
   match_key: string;
 };
+
+/** EAN-8/13 form of a barcode, or null: UPC-12 gets a leading 0, a GTIN-14 starting with 0 loses it. */
+export function normalizeGtin(raw: unknown): string | null {
+  let d = String(raw ?? '').replace(/\D/g, '');
+  if (d.length === 12) d = '0' + d;
+  if (d.length === 14 && d.startsWith('0')) d = d.slice(1);
+  if (d.length !== 8 && d.length !== 13) return null;
+  if (/^0+$/.test(d)) return null;
+  // check digit
+  const digits = [...d].map(Number);
+  const check = digits.pop()!;
+  const sum = digits.reverse().reduce((a, n, i) => a + n * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check ? d : null;
+}
 
 // ───────────── robots.txt (the "*" group; longest match wins) ─────────────
 const robotsCache = new Map<string, { allow: string[]; disallow: string[] }>();
