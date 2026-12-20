@@ -44,6 +44,13 @@ async function probe(url: string) {
         } catch { /* not Shopify */ }
       }
     }
+    if (/robots\.txt$|\.xml(\?.*)?$/.test(u.pathname)) {
+      const txt = await politeGet(url);
+      if (!txt) return console.log('no file');
+      const locs = [...txt.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+      if (locs.length) return console.log(`${locs.length} <loc>:`, locs.slice(0, 8).join(' '), '...', locs.slice(-3).join(' '));
+      return console.log(txt.slice(0, 1500));
+    }
     const html = await politeGet(url);
     if (!html) return console.log('no page (robots or error)');
     const title = decodeEntities(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '');
