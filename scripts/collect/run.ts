@@ -29,8 +29,8 @@ if (which === 'all' || which === 'instagram') {
   try {
     for (const [store, items] of Object.entries(await collectInstagram())) await send(store, items);
   } catch (e) {
-    console.error('instagram failed:', (e as Error).message);
-    process.exitCode = 1;
+    // Meta sometimes blocks the app for a while; warn without failing the whole run (and emailing Fawaz).
+    console.log(`::warning::instagram skipped: ${(e as Error).message}`);
   }
 }
 for (const [store, collect] of Object.entries(SOURCES)) {
