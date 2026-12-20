@@ -414,3 +414,14 @@ export async function essentialRows(id: string, limit = 12): Promise<BrowseRow[]
   // Liquids by container price (Fawaz's choice), the rest by price per kg / piece.
   return dealsFirst(priced).slice(0, limit);
 }
+
+/** Site-wide numbers for the home page: products with a price, stores with products, last price time. */
+export async function siteStats(): Promise<{ products: number; stores: number; updated: string | null }> {
+  if (!supabase) return { products: 0, stores: 0, updated: null };
+  const [{ count }, stores, last] = await Promise.all([
+    supabase.from('products').select('id', { count: 'exact', head: true }),
+    storesWithProducts(),
+    supabase.from('price_observations').select('observed_at').order('observed_at', { ascending: false }).limit(1),
+  ]);
+  return { products: count ?? 0, stores: stores.filter((s) => s.count > 0).length, updated: last.data?.[0]?.observed_at ?? null };
+}
