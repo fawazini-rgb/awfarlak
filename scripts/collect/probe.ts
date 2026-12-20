@@ -38,7 +38,8 @@ async function probe(url: string) {
       if (js) {
         try {
           const p = JSON.parse(js).product;
-          for (const v of p.variants) console.log(`SHOPIFY | ${p.title} | ${v.title} | ${v.price} | was ${v.compare_at_price ?? '-'}`);
+          for (const v of p.variants) console.log(`SHOPIFY | ${p.title} | ${v.title} | ${v.price} | was ${v.compare_at_price ?? '-'} | grams ${v.grams ?? '-'} | available ${v.available ?? '-'}`);
+          console.log('about:', decodeEntities(String(p.body_html ?? '').replace(/<[^>]+>/g, ' ')).slice(0, 400));
           return;
         } catch { /* not Shopify */ }
       }
