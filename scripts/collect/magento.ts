@@ -1,6 +1,7 @@
 // Adapters for the two Magento stores (Maqadhe, Sheeel). Both allow product and category
 // pages in robots.txt (checked again on every request by politeGet).
 import { decodeEntities, makeItem, mapCategory, politeGet, type Item } from './lib.ts';
+import { strictlyInScope } from '../../src/lib/taxonomy.ts';
 
 const attr = (s: string, re: RegExp) => s.match(re)?.[1];
 
@@ -97,6 +98,38 @@ export async function collectMaqadhe(maxPagesPerCategory = Number(process.env.MA
 // Current phase: the supermarket only (food, drinks, cleaning, personal and baby care).
 const SHEEEL_SECTIONS = ['hot-deals', 'food-cupboard', 'chocolate-snacks', 'water-beverages', 'fruits-vegetables', 'frozen', 'cleaning', 'cleaning-household', 'disposable', 'personal-care', 'baby-care', 'imported-for-you'].map((s) => `supermarket/${s}.html`);
 
+const NOT_GROCERY = /عطر|مطعم|صالون|جلسة|جلسه|وجبة|وجبه|تكفي|عيادة|عياده|فندق|منتجع|\bED[TP]\b|Parfum|\d+\s*W\b|Electric|Maker|كهربائي|ساعة|نظارة|Apple|شحن/i;
+
+/** Product pages in Sheeel's Arabic sitemap whose name fits the current phase. */
+async function sheeelSitemap(): Promise<string[]> {
+  const index = await politeGet('https://www.sheeel.com/media/sitemap/arabic.xml');
+  if (!index) return [];
+  const out: string[] = [];
+  for (const [, map] of index.matchAll(/<loc>([^<]+\.xml)<\/loc>/g)) {
+    const xml = await politeGet(map);
+    if (!xml) continue;
+    for (const m of xml.matchAll(/<url><loc>(https:\/\/www\.sheeel\.com\/ar\/[^<\/]+\.html)<\/loc>.*?<image:title>([^<]*)<\/image:title>/gs)) {
+      const name = decodeEntities(m[2]);
+      if (strictlyInScope(name) && !NOT_GROCERY.test(name)) out.push(m[1]);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/** Listing URLs we already have for a store (read with the public key). */
+async function knownUrls(store: string): Promise<Set<string>> {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
+  const out = new Set<string>();
+  if (!url || !key) return out;
+  for (let from = 0; ; from += 1000) {
+    const r = await fetch(`${url}/rest/v1/listings?select=url&store_id=eq.${store}`, { headers: { apikey: key, Range: `${from}-${from + 999}` } });
+    if (!r.ok) return out;
+    const page = (await r.json()) as { url: string }[];
+    page.forEach((p) => out.add(p.url));
+    if (page.length < 1000) return out;
+  }
+}
+
 export async function collectSheeel(maxProducts = Number(process.env.MAX_PRODUCTS ?? 150)): Promise<Item[]> {
   const urls = new Set<string>();
   const pages = Number(process.env.MAX_PAGES ?? 3);
@@ -111,8 +144,16 @@ export async function collectSheeel(maxProducts = Number(process.env.MAX_PRODUCT
     }
   }
   for (const u of [...urls]) if (/\/ar\/(supermarket|electronics|perfumes-beauty|home|clearance|coupons)\.html$/.test(u)) urls.delete(u);
+  // Then the rest of the catalogue from the sitemap (names come with it, so only in-scope pages are read),
+  // pages we have never read first.
+  const known = await knownUrls('sheeel');
+  const fromMap = (await sheeelSitemap()).filter((u) => !urls.has(u));
+  const fresh = fromMap.filter((u) => !known.has(u));
+  const old = fromMap.filter((u) => known.has(u)).sort(() => Math.random() - 0.5);
+  console.log(`sheeel: ${urls.size} from sections, sitemap ${fromMap.length} in scope (${fresh.length} new)`);
+  const queue = [...new Set([...fresh, ...urls, ...old])];
   const items: Item[] = [];
-  for (const url of [...urls].slice(0, maxProducts)) {
+  for (const url of queue.slice(0, maxProducts)) {
     const html = await politeGet(url);
     const it = html && parseProductPage(html, url);
     if (it) items.push(it);

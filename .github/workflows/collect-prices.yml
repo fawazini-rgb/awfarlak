@@ -34,7 +34,7 @@ jobs:
           SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
           MAX_PAGES: '10'
-          MAX_PRODUCTS: '600'
+          MAX_PRODUCTS: '900'
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
