@@ -26,9 +26,11 @@ jobs:
             delay: '1500'
           - store: drops
             delay: '1100'   # robots.txt asks for 1 second between requests
-          - store: mumzworld   # approved by Fawaz 2026-12-21 (baby food, diapers, baby care only)
+          - store: mumzworld   # approved by Fawaz 2026-12-21; all departments since his all-categories rule
             delay: '1500'
           - store: lilbaby
+            delay: '1500'
+          - store: abyat   # all-categories rule (Fawaz 2026-12-21)
             delay: '1500'
     steps:
       - uses: actions/checkout@v4

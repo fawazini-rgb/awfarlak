@@ -84,6 +84,7 @@ async function robotsFor(origin: string) {
 }
 
 let last = 0;
+let badStatus = 0;
 /** Fetch a page only if robots.txt allows it, one request every DELAY_MS, no evasion. */
 export async function politeGet(url: string): Promise<string | null> {
   const u = new URL(url);
@@ -97,7 +98,10 @@ export async function politeGet(url: string): Promise<string | null> {
   last = Date.now();
   const res = await fetch(url, { headers: { 'user-agent': USER_AGENT, 'accept-language': 'ar' } });
   if (res.status === 403 || res.status === 429) throw new Error(`blocked (${res.status}) at ${url}: stopping this store`);
-  if (!res.ok) return null;
+  if (!res.ok) {
+    if (++badStatus <= 3) console.log(`HTTP ${res.status} at ${url}`);
+    return null;
+  }
   return res.text();
 }
 

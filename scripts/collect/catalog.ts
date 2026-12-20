@@ -15,6 +15,8 @@ type Source = {
   maps?: RegExp;
   /** Which sitemap URLs are product pages worth reading (Arabic, current phase). */
   keep: (url: string) => boolean;
+  /** Optional rewrite of a sitemap URL, e.g. to its Arabic page. */
+  map?: (url: string) => string;
 };
 
 const SOURCES: Record<string, Source> = {
@@ -37,6 +39,14 @@ const SOURCES: Record<string, Source> = {
     sitemap: 'https://www.mumzworld.com/media/sitemaps/kw-ar/sitemap_index.xml',
     maps: /sitemap_product_/,
     keep: (u) => /\/kw-ar\//.test(u),
+  },
+  // Abyat (Kuwait): home, furniture, tools, garden, appliances; about 38k products. Sitemap lists English pages, read the Arabic ones.
+  abyat: {
+    store: 'abyat',
+    sitemap: 'https://www.abyat.com/sitemap.xml',
+    maps: /\/products_\d+\.xml/,
+    keep: (u) => /\/kw\/(en|ar)\/products\//.test(u),
+    map: (u) => u.replace('/kw/en/', '/kw/ar/'),
   },
   // Lil'Baby (Kuwait): small baby shop, Arabic product pages.
   lilbaby: {
@@ -85,7 +95,7 @@ const all = [...new Set(await sitemapUrls(src.sitemap, src.maps))];
 const bySection = new Map<string, number>();
 for (const u of all) { const k = new URL(u).pathname.split('/').filter(Boolean).slice(0, 2).join('/'); bySection.set(k, (bySection.get(k) ?? 0) + 1); }
 console.log('sections:', [...bySection].filter(([, n]) => n > 50).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => `${k} ${n}`).join(' | '));
-const urls = all.filter(src.keep);
+const urls = [...new Set(all.filter(src.keep).map((u) => (src.map ? src.map(u) : u)))];
 urls.sort((a, b) => (seen[a] ?? 0) - (seen[b] ?? 0));
 console.log(`${src.store}: ${urls.length} product pages in the sitemap, ${urls.filter((u) => !seen[u]).length} never read`);
 
