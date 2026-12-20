@@ -211,3 +211,18 @@ export function strictlyInScope(name: string): boolean {
   if (DEPARTMENTS.filter((d) => LATER.has(d.id)).some((d) => d.groups.some((g) => inGroup(n, g)))) return false;
   return ACTIVE_DEPARTMENTS.some((d) => d.groups.some((g) => inGroup(n, g)));
 }
+
+/** Food and drink departments; the rest (cleaning, care, diapers) are "other" in hot deals. */
+const FOOD = new Set(['fresh', 'meat', 'seafood', 'dairy', 'bakery', 'pantry', 'drinks', 'snacks', 'frozen']);
+const NON_FOOD = ['cleaning', 'care'];
+// Names that start with one of these are things, not food ("زجاجة مياه", "مسدس رش مياه", "صمغ ستيك").
+const NON_FOOD_FIRST = new Set(['زجاجه', 'زجاجات', 'ابريق', 'مطاره', 'طبق', 'اطباق', 'فستان', 'سلك', 'مسدس', 'خزان', 'شوبك', 'كشاف', 'صانعه', 'لوحه', 'غطاء', 'كاميرا', 'ستره', 'بدله', 'مجموعه', 'صمغ', 'جالون', 'كول', 'سله', 'مكنسه', 'حافظه', 'علبه', 'علب', 'وعاء', 'اوعيه', 'قاعده', 'رف', 'مبرد', 'ثلاجه', 'سخان', 'غلايه', 'قارورة', 'قاروره', 'كيس', 'اكياس', 'مريله', 'منشفه', 'مناشف', 'لعبه', 'العاب', 'قلم', 'اقلام', 'دفتر', 'شنطه', 'حقيبه', 'ساعه', 'سماعه', 'شاحن', 'كفر', 'جراب', 'حذاء', 'قميص', 'بنطلون', 'تيشيرت', 'عبايه', 'دراعه', 'مخده', 'لحاف', 'سجاده', 'ستاره', 'مصباح', 'لمبه', 'فلتر', 'مرشح', 'فرن', 'شوايه', 'منقله', 'موقد', 'طاوله', 'كرسي', 'خاتم', 'سوار', 'قلاده', 'عقد', 'حلق', 'مظله', 'مكبر', 'دله', 'فطور', 'غداء', 'عشاء', 'بوفيه', 'قسيمه', 'اسفنج', 'اسفنجه', 'ليفه', 'مصفاه', 'ستاند', 'مهرسه', 'قوالب', 'سكراب', 'شموع', 'شمعه', 'مبشره', 'مقشره', 'مضرب']);
+const TOOL = /(عصاره|عصارة|طقم|اداه|عجلات|ماكينه|جهاز|قالب|ملعقه|ملاعق|سكين|سكاكين|مقشره|مبشره|فراشي|فرشاه|حامل|منظم|علبه حفظ|كوب|اكواب|صحن|صحون|قدر|مقلاه|خلاط|كهربائي|بخاخ|موزع|لاصق|حقيبه|شنطه|كيس حفظ|ترمس|زجاجه ماء فارغه|مضخه|قطاعه|فتاحه|ميزان|دامبل|كيتلبيل|لشخصين|لشخص واحد|اطلاله|من اختيارك|اختيارك من|مطلي|حسب الطلب|بلوتوث|من مخمره|تمرين|ملابس|للسيارات|للسياره|سياره|tool|machine|holder|tupperware|borosil)/;
+export function isFood(name: string): boolean {
+  const n = norm(name);
+  if (TOOL.test(n) || NON_FOOD_FIRST.has(n.split(' ')[0])) return false;
+  const hit = (ids: (d: Department) => boolean) => ACTIVE_DEPARTMENTS.filter(ids).some((d) => d.groups.some((g) => inGroup(n, g)));
+  const babyFood = ACTIVE_DEPARTMENTS.find((d) => d.id === 'baby')?.groups.find((g) => g.id === 'babyfood');
+  if (hit((d) => NON_FOOD.includes(d.id)) || (hit((d) => d.id === 'baby') && !(babyFood && inGroup(n, babyFood)))) return false;
+  return hit((d) => FOOD.has(d.id)) || !!(babyFood && inGroup(n, babyFood));
+}

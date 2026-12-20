@@ -1,6 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { ACTIVE_DEPARTMENTS, groupsOr, inGroup, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -279,7 +279,8 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
 
 /** Hot deals (العروض النارية): real discounts of 15% or more seen in the last 7 days, from any source
  * (store sites, flyers, Instagram posts). Fake deals (price not below the 30-day average) are left out. */
-export async function hotDeals(limit = 60, minPct = 15): Promise<BrowseRow[]> {
+/** Real discounts; kind 'food' = food and drinks, 'other' = every other discount (cleaning, care, diapers, kitchen tools...). */
+export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' = 'food'): Promise<BrowseRow[]> {
   if (!supabase) return [];
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { data: prices, error } = await supabase
@@ -296,7 +297,7 @@ export async function hotDeals(limit = 60, minPct = 15): Promise<BrowseRow[]> {
     .map((p) => ({ ...p, price: Number(p.price), was_price: Number(p.was_price), pct: Math.round((1 - Number(p.price) / Number(p.was_price)) * 100) }))
     .filter((p) => p.in_stock !== false && p.pct >= minPct && p.pct <= 85)
     .sort((a, b) => b.pct - a.pct)
-    .slice(0, limit * 4);
+    .slice(0, limit * 8);
   if (!cands.length) return [];
   const ids = cands.map((p) => p.listing_id);
   const [{ data: avgs }, { data: listings }] = await Promise.all([
@@ -312,11 +313,11 @@ export async function hotDeals(limit = 60, minPct = 15): Promise<BrowseRow[]> {
     const l = lst.get(p.listing_id);
     if (!l || best.has(l.product_id)) continue;
     best.set(l.product_id, { ...p, store: l.store_id });
-    if (best.size >= limit * 2) break;
+    if (best.size >= limit * 5) break;
   }
   if (!best.size) return [];
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...best.keys()]);
-  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => strictlyInScope(r.name_ar)).map((r) => {
+  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar))).map((r) => {
     const d = best.get(r.id)!;
     return { ...toProduct(r), imageUrl: r.image_url, deal: { price: d.price, wasPrice: d.was_price, pct: d.pct, store: d.store, observedAt: d.observed_at } };
   });

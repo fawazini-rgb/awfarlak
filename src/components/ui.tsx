@@ -15,6 +15,7 @@ type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 export const DEPT_ICON: Record<string, { icon: IconName; tint: string }> = {
   home: { icon: 'home-variant', tint: '#6b6b6b' },
   hot: { icon: 'fire', tint: '#e8352b' },
+  hot2: { icon: 'fire', tint: '#f2994a' },
   basics: { icon: 'basket', tint: '#d98a00' },
   fresh: { icon: 'food-apple', tint: '#3a9d23' },
   meat: { icon: 'food-drumstick', tint: '#c0392b' },

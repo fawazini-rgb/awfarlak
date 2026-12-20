@@ -12,7 +12,8 @@ import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } fr
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
-const HOT = 'hot'; // "العروض النارية" page id in the URL (?dept=hot)
+const HOT = 'hot'; // "العروض النارية" page id in the URL (?dept=hot): food and drinks
+const HOT2 = 'hot2'; // "العروض النارية الأخرى": cleaning, care, diapers
 const WIDE = 760; // from here the side menu shows names and groups; below it is an icon rail
 
 export default function HomeScreen() {
@@ -25,7 +26,8 @@ export default function HomeScreen() {
 
   const params = useLocalSearchParams<{ dept?: string; group?: string; store?: string }>();
   const storeId = params.store || undefined;
-  const hot = params.dept === HOT;
+  const hot = params.dept === HOT || params.dept === HOT2;
+  const hotOther = params.dept === HOT2;
   const basics = params.dept === BASICS;
   const dept = params.dept && !hot && !basics ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
@@ -80,10 +82,10 @@ export default function HomeScreen() {
         </View>
       </View>
       {!wide && !searching && (
-        <CategoryChips dept={dept} hot={hot} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
+        <CategoryChips dept={dept} hot={hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
       )}
       <View style={st.page}>
-        {wide && <SideMenu wide={wide} width={railW} dept={dept} hot={hot} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
+        {wide && <SideMenu wide={wide} width={railW} dept={dept} hot={hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
           {!searching && <StoreStrip selected={storeId} onPick={pickStore} />}
           {searching ? (
@@ -93,7 +95,7 @@ export default function HomeScreen() {
           ) : basics ? (
             <BasicsView />
           ) : hot ? (
-            <HotDealsView width={mainW} />
+            <HotDealsView key={hotOther ? 'o' : 'f'} width={mainW} other={hotOther} />
           ) : dept ? (
             <DepartmentView key={dept.id + (groupId ?? '')} dept={dept} groupId={groupId || undefined} width={mainW} onGroup={(g) => select(dept.id, g)} />
           ) : (
@@ -107,11 +109,11 @@ export default function HomeScreen() {
 }
 
 /** Phones: departments as a sliding row under the search bar. */
-function CategoryChips({ dept, hot, basics, storeSelected, onSelect }: { dept?: Department; hot: boolean; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
+function CategoryChips({ dept, hot, basics, storeSelected, onSelect }: { dept?: Department; hot: string; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items = [{ id: HOT, name: 'العروض النارية' }, { id: BASICS, name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, name: d.name }))];
-  const current = storeSelected ? undefined : hot ? HOT : basics ? BASICS : dept?.id;
+  const items = [{ id: HOT, name: 'العروض النارية' }, { id: HOT2, name: 'العروض النارية الأخرى' }, { id: BASICS, name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, name: d.name }))];
+  const current = storeSelected ? undefined : hot ? hot : basics ? BASICS : dept?.id;
   return (
     <View style={st.chipBar}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
@@ -182,15 +184,15 @@ function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
   );
 }
 
-function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: boolean; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
+function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
+  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: HOT2, icon: '🔥', name: 'العروض النارية الأخرى' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
       {wide && <Text style={st.railTitle}>الأقسام</Text>}
       {items.map((it) => {
-        const on = !storeSelected && (hot ? HOT : basics ? BASICS : dept?.id ?? undefined) === it.id;
+        const on = !storeSelected && (hot ? hot : basics ? BASICS : dept?.id ?? undefined) === it.id;
         return (
           <View key={it.id ?? 'home'}>
             <Pressable
@@ -225,12 +227,14 @@ function HomeShelves({ onMore, onSearch }: { onMore: (dept: string) => void; onS
   const st = useMemo(() => styles(c), [c]);
   const [savings, setSavings] = useState<BrowseRow[]>([]);
   const [deals, setDeals] = useState<BrowseRow[]>([]);
+  const [otherDeals, setOtherDeals] = useState<BrowseRow[]>([]);
   const [top, setTop] = useState<BrowseRow[] | null>(null);
   const [shelves, setShelves] = useState<Record<string, BrowseRow[]>>({});
 
   useEffect(() => {
     biggestSavings(16).then(setSavings).catch(() => {});
     hotDeals(16).then(setDeals).catch(() => {});
+    hotDeals(16, 15, 'other').then(setOtherDeals).catch(() => {});
     topProducts(16).then(setTop).catch(() => setTop([]));
     for (const d of DEPARTMENTS) {
       browseProducts(d.groups, 14)
@@ -244,6 +248,7 @@ function HomeShelves({ onMore, onSearch }: { onMore: (dept: string) => void; onS
       <HomeHero onSearch={onSearch} />
       <DealBanner rows={deals} />
       <ProductShelf title="العروض النارية" icon={HOT} rows={deals} onMore={() => onMore(HOT)} />
+      <ProductShelf title="العروض النارية الأخرى" icon={HOT} rows={otherDeals} onMore={() => onMore(HOT2)} />
       <ProductShelf title="أكبر فرق سعر بين المحلات" icon="basics" rows={savings} />
       {top === null && !deals.length && <ActivityIndicator style={{ marginVertical: Spacing.four }} />}
       <ProductShelf title="الأكثر مقارنة" icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} />
@@ -442,7 +447,7 @@ function BasicsView() {
   );
 }
 
-function HotDealsView({ width }: { width: number }) {
+function HotDealsView({ width, other = false }: { width: number; other?: boolean }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
@@ -452,7 +457,7 @@ function HotDealsView({ width }: { width: number }) {
     let alive = true;
     setRows(null);
     setError(false);
-    hotDeals(90)
+    hotDeals(90, 15, other ? 'other' : 'food')
       .then((r) => alive && setRows(r))
       .catch(() => alive && setError(true));
     return () => {
@@ -461,9 +466,9 @@ function HotDealsView({ width }: { width: number }) {
   }, [retry]);
   const header = (
     <View>
-      <View style={st.titleRow}><DeptIcon id={HOT} size={20} /><Text style={st.deptTitle}>العروض النارية</Text></View>
+      <View style={st.titleRow}><DeptIcon id={HOT} size={20} /><Text style={st.deptTitle}>{other ? 'العروض النارية الأخرى' : 'العروض النارية'}</Text></View>
       <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>
-        خصومات حقيقية ١٥٪ وأكثر من المواقع والنشرات وحسابات المحلات، آخر ٧ أيام. العروض الوهمية مخفية.
+        {other ? 'كل الخصومات غير الأكل: منظفات، عناية، حفاضات، أدوات وغيرها. ' : 'أكل ومشروبات بس. '}خصومات حقيقية ١٥٪ وأكثر من المواقع والنشرات وحسابات المحلات، آخر ٧ أيام. العروض الوهمية مخفية.
       </Text>
     </View>
   );
