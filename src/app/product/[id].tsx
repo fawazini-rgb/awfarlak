@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Icon, storeTint } from '@/components/ui';
+import { Icon, StoreLogo } from '@/components/ui';
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { getOffers, getProduct, logOutbound, usingSampleData } from '@/lib/data';
@@ -114,7 +114,7 @@ export default function ProductScreen() {
         return (
           <View key={e.listingId} style={[st.row, isBest && st.rowBest, !isLive(e) && { opacity: 0.55 }]}>
             <View style={st.rowTop}>
-              <View style={[st.badge, { backgroundColor: storeTint(e.store.id) }]}><Text style={st.badgeText}>{initial(e.store.nameAr)}</Text></View>
+              <StoreLogo id={e.store.id} name={e.store.nameAr} size={30} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={st.store} numberOfLines={1}>{e.store.nameAr}</Text>

@@ -148,3 +148,29 @@ const styles = (c: Palette) =>
     dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#ffffff70' },
     dotOn: { width: 20, backgroundColor: '#ffffff' },
   });
+
+/** Each store's own logo, from its official site; stores without one get a coloured initial. */
+const STORE_LOGOS: Record<string, number> = {
+  cityhyper: require('../../assets/stores/cityhyper.png'),
+  maqadhe: require('../../assets/stores/maqadhe.png'),
+  sheeel: require('../../assets/stores/sheeel.png'),
+  makani: require('../../assets/stores/makani.png'),
+  drops: require('../../assets/stores/drops.png'),
+};
+export const hasStoreLogo = (id: string) => id in STORE_LOGOS;
+
+export function StoreLogo({ id, name, size = 46 }: { id: string; name: string; size?: number }) {
+  const logo = STORE_LOGOS[id];
+  const box = { width: size * 1.5, height: size, borderRadius: size * 0.28 };
+  if (logo)
+    return (
+      <View style={[box, { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', padding: size * 0.12, borderWidth: 1, borderColor: '#ece8e3' }]}>
+        <Image source={logo} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={name} />
+      </View>
+    );
+  return (
+    <View style={[box, { backgroundColor: storeTint(id), alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={{ color: '#fff', fontSize: size * 0.42, fontWeight: '900' }}>{name.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text>
+    </View>
+  );
+}

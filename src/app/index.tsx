@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
-import { DealBanner, DeptIcon, Icon, SectionHead, storeTint } from '@/components/ui';
+import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
@@ -332,9 +332,7 @@ function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: str
           const on = selected === s.id;
           return (
             <Pressable key={s.id} onPress={() => onPick(on ? undefined : s.id)} style={[st.storeTile, on && st.storeTileOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={s.nameAr}>
-              <View style={[st.storeBadge, { backgroundColor: on ? '#fff' : storeTint(s.id) }]}>
-                <Text style={[st.storeBadgeText, on && { color: c.accent }]}>{s.nameAr.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text>
-              </View>
+              <StoreLogo id={s.id} name={s.nameAr} size={44} />
               <Text style={[st.storeName, on && { color: c.onAccent }]} numberOfLines={1}>{s.nameAr}</Text>
               <Text style={[st.storeCount, on && { color: c.onAccent }]}>{s.count.toLocaleString('en')} منتج</Text>
             </Pressable>
@@ -382,7 +380,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
   const header = (
     <View style={{ marginBottom: Spacing.two }}>
       <View style={st.titleRow}>
-        <View style={[st.storeBadge, { backgroundColor: storeTint(storeId), width: 36, height: 36 }]}><Text style={st.storeBadgeText}>{name.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text></View>
+        <StoreLogo id={storeId} name={name} size={40} />
         <Text style={st.deptTitle}>{name}</Text>
       </View>
       {depts.length > 0 && (
