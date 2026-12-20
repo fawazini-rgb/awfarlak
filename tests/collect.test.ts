@@ -66,3 +66,9 @@ test('finds a Product nested inside another schema.org object', () => {
   const html = `<script type="application/ld+json">{"@type":"WebPage","mainEntity":{"@type":"Product","name":"خبز 550 جم","offers":{"price":2.45,"priceCurrency":"KWD"}}}</script>`;
   assert.equal(productFromLd(html, 'u')!.price, 2.45);
 });
+
+test('diapers are counted, the baby weight is not their size', () => {
+  assert.deepEqual(parseSize('بامبرز حفاضات بانتس التيميت كومفورت مقاس 7 من +17 كجم - 32 حفاضة'), { qty: 1, pack: 32, unit: 'pc' });
+  assert.deepEqual(parseSize('حفاضات بامبرز للحماية من الطفح  مقاس 6، 13+كجم، صندوق عملاق 72 عدد'), { qty: 1, pack: 72, unit: 'pc' });
+  assert.deepEqual(parseSize('بامبرز بيبي ألتيميت كومفورت – حفاضات تيب المقاس 7 (15+ كغ) – صندوق توفير كبير 52 قطعة'), { qty: 1, pack: 52, unit: 'pc' });
+});

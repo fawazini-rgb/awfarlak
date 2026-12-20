@@ -108,10 +108,17 @@ const PIECES = /(\d+)\s*(حبة|حبه|حبات|قطعة|قطعه|قطع|pcs|pc|
 /** Read size and pack from a product name: "مياه 12 × 330 مل", "Rice 5kg", "مناديل 5 حبات". */
 const DEVICE = /هاتف|جوال|ايفون|آيفون|iphone|galaxy|جالكسي|لابتوب|laptop|تابلت|tablet|ايباد|ipad|تلفزيون|شاشة|سماعة|ساعة ذكية|\b\d+\s*(gb|tb|mah|w|hz)\b|جيجا|واط|بوصة|ميجا|5g|4g/i;
 
+const DIAPER = /حفاض|diaper|nappies|nappy/i;
+
 export function parseSize(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
   const n = westernDigits(name).replace(/(\d)\s*[،,]\s*(\d)/g, '$1.$2').replace(/,/g, '.');
   // Devices: "5G", "256GB", "100W" are specs, not weights. Each one is a piece.
   if (DEVICE.test(n)) return { qty: 1, pack: 1, unit: 'pc' };
+  // Diapers: "مقاس 7 من +17 كجم - 32 حفاضة" — the kilos are the baby's weight; count the diapers.
+  if (DIAPER.test(n)) {
+    const cnt = n.match(/(\d+)\s*(?:حفاضة|حفاضه|حفاضات|حفاض|قطعة|قطعه|قطع|حبة|حبه|حبات|عددا?|count|pcs|pieces|diapers|nappies|pants)/i);
+    return { qty: 1, pack: cnt ? Number(cnt[1]) : 1, unit: 'pc' };
+  }
   const num = '(\\d+(?:\\.\\d+)?)';
   const unitWord = '([a-zA-Z\\u0600-\\u06FF.]+)';
   const toUnit = (w: string) => UNITS.find(([re]) => re.test(w));
