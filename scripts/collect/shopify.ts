@@ -38,7 +38,9 @@ export async function collectShopify(origin: string, idPrefix: string, maxPages 
     if (!(price > 0)) continue;
     const was = v.compare_at_price ? Number(v.compare_at_price) : null;
     const title = decodeEntities(ar.get(p.id) ?? p.title);
-    const name = p.vendor && !title.toLowerCase().includes(p.vendor.toLowerCase()) && !hasArabic(title) ? `${p.vendor} ${title}` : title;
+    // The brand comes first in every name: without it, "حليب كامل الدسم" would be joined to another brand's milk.
+    const vendor = decodeEntities(p.vendor ?? '').trim();
+    const name = vendor && !title.toLowerCase().includes(vendor.toLowerCase()) ? `${vendor} ${title}` : title;
     const tags = Array.isArray(p.tags) ? p.tags.join(' ') : p.tags ?? '';
     items.push(makeItem({
       name,

@@ -53,7 +53,9 @@ export function candidatePairs(products: P[]): { a: P; b: P; score: number }[] {
         const overlap = shared.length / Math.min(ta.length, tb.length);
         const jaccard = shared.length / new Set([...ta, ...tb]).size;
         // The brand is almost always the first word in both stores' names.
-        const brand = ta[0] === tb[0] || tb.includes(ta[0]) || ta.includes(tb[0]);
+        // A common word ("حليب", "لحم") in first place is not a brand: a store that leaves the brand out must not
+        // be joined to a branded product (Makani's "حليب كامل الدسم" was joined to Almarai's milk, 2026-12-20).
+        const brand = [ta[0], tb[0]].some((t) => ta.includes(t) && tb.includes(t) && (!isArabic(t) || (df.get(t) ?? 0) <= 60));
         if (!brand || overlap < 0.75 || jaccard < 0.45) continue;
         const onlyA = ta.filter((t) => !tb.includes(t)), onlyB = tb.filter((t) => !ta.includes(t));
         if ([...onlyA, ...onlyB].some((t) => DISTINCT.has(t))) continue;
