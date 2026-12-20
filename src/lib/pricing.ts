@@ -60,10 +60,21 @@ export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date
   return { ...o, paid, delivery, final, totalQty, unitPrice, unitPriceNoDeal, fakeDeal, usedShareholder, age, hoursAgo };
 }
 
+/**
+ * Drops offers whose unit price is far from the others: almost always a size read wrongly
+ * (a single can joined to a carton). A wrong "cheapest" price misleads, so it is hidden.
+ */
+export function dropOutliers<T extends { unitPrice: number }>(list: T[]): T[] {
+  if (list.length < 2) return list;
+  const sorted = list.map((e) => e.unitPrice).sort((a, b) => a - b);
+  if (list.length === 2) return sorted[1] > sorted[0] * 4 ? list.filter((e) => e.unitPrice === sorted[1]) : list;
+  const mid = sorted[Math.floor(sorted.length / 2)];
+  return list.filter((e) => e.unitPrice >= mid / 3 && e.unitPrice <= mid * 3);
+}
+
 /** Sort: in stock, fresh, cheapest unit price, then the user's own area first. */
 export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated[] {
-  return offers
-    .map((o) => evaluate(o, cls, prefs, now, unit))
+  return dropOutliers(offers.map((o) => evaluate(o, cls, prefs, now, unit)))
     .filter((e) => e.age !== 'gone' || prefs.showStale)
     .sort(
       (a, b) =>

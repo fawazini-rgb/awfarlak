@@ -70,3 +70,10 @@ test('search: dialect, hamza, typos, English, barcode', () => {
   assert.ok(!matches(t, 'دياي'));
   assert.equal(normalize('أرز قهوة'), 'ارز قهوه');
 });
+
+test('a price far below the others (single can joined to a carton) is hidden', async () => {
+  const { dropOutliers } = await import('../src/lib/pricing.ts');
+  assert.deepEqual(dropOutliers([{ unitPrice: 0.09 }, { unitPrice: 0.105 }, { unitPrice: 0.1 }]).length, 3);
+  assert.deepEqual(dropOutliers([{ unitPrice: 0.003 }, { unitPrice: 0.105 }, { unitPrice: 0.1 }]).map((e) => e.unitPrice), [0.105, 0.1]);
+  assert.deepEqual(dropOutliers([{ unitPrice: 0.09 }, { unitPrice: 2.7 }]).map((e) => e.unitPrice), [2.7]);
+});

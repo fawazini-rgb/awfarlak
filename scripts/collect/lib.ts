@@ -123,8 +123,20 @@ export function parseSize(name: string): { qty: number; pack: number; unit: 'kg'
   const unitWord = '([a-zA-Z\\u0600-\\u06FF.]+)';
   const toUnit = (w: string) => UNITS.find(([re]) => re.test(w));
 
+  // "28 + 2 مجانا × 250 مل": a carton of 30 (the free ones count too)
+  let m = n.match(new RegExp(`(\\d+)\\s*\\+\\s*(\\d+)\\s*(?:مجانا|مجانًا|مجاني|مجانية|free)?\\s*[×xX*]\\s*${num}\\s*${unitWord}`, 'i'));
+  if (m && toUnit(m[4])) {
+    const [, unit, f] = toUnit(m[4])!;
+    return { qty: +(Number(m[3]) * f).toFixed(4), pack: Number(m[1]) + Number(m[2]), unit };
+  }
+  // "250X24 مل": size first, then the count
+  m = n.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*[×xX*]\\s*(\\d+)\\s*${unitWord}`));
+  if (m && toUnit(m[3]) && Number(m[1]) >= 100 && Number(m[2]) <= 48 && Number(m[1]) > Number(m[2])) {
+    const [, unit, f] = toUnit(m[3])!;
+    return { qty: +(Number(m[1]) * f).toFixed(4), pack: Number(m[2]), unit };
+  }
   // 12 × 330 مل  |  330 مل × 12
-  let m = n.match(new RegExp(`(\\d+)\\s*[×xX*]\\s*${num}\\s*${unitWord}`));
+  m = n.match(new RegExp(`(\\d+)\\s*[×xX*]\\s*${num}\\s*${unitWord}`));
   if (m && toUnit(m[3])) {
     const [, unit, f] = toUnit(m[3])!;
     return { qty: +(Number(m[2]) * f).toFixed(4), pack: Number(m[1]), unit };
