@@ -16,11 +16,11 @@ const TOKEN = process.env.IG_TOKEN;
 const GRAPH = `https://graph.facebook.com/${process.env.IG_GRAPH_VERSION || 'v27.0'}`;
 const MAX_POSTS = Number(process.env.IG_MAX ?? 40); // posts sent to Claude per run, all accounts together
 const PER_ACCOUNT = Number(process.env.IG_PER_ACCOUNT ?? 12); // latest posts looked at per account
-const MAX_AGE_DAYS = Number(process.env.IG_MAX_AGE_DAYS ?? 10); // older offers are probably over
+const MAX_AGE_DAYS = Number(process.env.IG_MAX_AGE_DAYS ?? 14); // older offers are probably over
 
 type Media = {
-  id: string; caption?: string; media_type: string; media_url?: string; permalink: string; timestamp: string;
-  children?: { data: { media_type: string; media_url?: string }[] };
+  id: string; caption?: string; media_type: string; media_url?: string; thumbnail_url?: string; permalink: string; timestamp: string;
+  children?: { data: { media_type: string; media_url?: string; thumbnail_url?: string }[] };
 };
 
 async function graph<T>(path: string): Promise<T> {
@@ -71,7 +71,7 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
     if (!ids.includes(store)) { console.log(`instagram: @${username}: unknown store id ${store}`); continue; }
     let media: Media[];
     try {
-      const fields = `media.limit(${PER_ACCOUNT}){id,caption,media_type,media_url,permalink,timestamp,children{media_type,media_url}}`;
+      const fields = `media.limit(${PER_ACCOUNT}){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url,thumbnail_url}}`;
       const r = await graph<{ business_discovery: { media?: { data: Media[] } } }>(
         `${me}?fields=business_discovery.username(${encodeURIComponent(username)}){${fields}}`);
       media = r.business_discovery.media?.data ?? [];
@@ -85,12 +85,15 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
       }
       continue;
     }
-    const fresh = media.filter((m) => !done.has(m.id) && Date.parse(m.timestamp) >= since && m.media_type !== 'VIDEO');
-    console.log(`instagram: @${username}: ${fresh.length} new posts`);
+    // Reels/videos: their cover picture plus the caption usually carry the offer.
+    const fresh = media.filter((m) => !done.has(m.id) && Date.parse(m.timestamp) >= since);
+    const newest = media[0]?.timestamp?.slice(0, 10) ?? '-';
+    console.log(`instagram: @${username}: ${media.length} posts seen (newest ${newest}), ${fresh.length} new within ${MAX_AGE_DAYS} days`);
     for (const m of fresh) {
       if (budget-- <= 0) { console.log('instagram: post limit for this run reached'); return out; }
       const urls = m.media_type === 'CAROUSEL_ALBUM'
-        ? (m.children?.data ?? []).filter((c) => c.media_type === 'IMAGE' && c.media_url).map((c) => c.media_url!)
+        ? (m.children?.data ?? []).map((c) => (c.media_type === 'IMAGE' ? c.media_url : c.thumbnail_url)).filter((u): u is string => !!u)
+        : m.media_type === 'VIDEO' ? (m.thumbnail_url ? [m.thumbnail_url] : [])
         : m.media_url ? [m.media_url] : [];
       const blocks = (await Promise.all(urls.slice(0, 10).map(image))).filter((b): b is Anthropic.ImageBlockParam => !!b);
       if (!blocks.length && !m.caption) continue;
