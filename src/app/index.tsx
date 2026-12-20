@@ -7,7 +7,7 @@ import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-g
 import { DealBanner, DeptIcon, Icon, SectionHead, storeTint } from '@/components/ui';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
@@ -351,23 +351,52 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [deptId, setDeptId] = useState<string>();
+  const [groupId, setGroupId] = useState<string>();
   const names = useStoreNames();
   const name = names?.get(storeId) ?? '';
+  const dept = deptId ? findDepartment(deptId) : undefined;
+  const group = dept?.groups.find((g) => g.id === groupId);
+  useEffect(() => {
+    storeDepartmentCounts(storeId).then(setCounts).catch(() => setCounts({}));
+  }, [storeId]);
   useEffect(() => {
     let alive = true;
     setRows(null);
     setError(false);
-    storeProducts(storeId, 120)
+    storeProducts(storeId, 120, group ? [group] : dept?.groups)
       .then((r) => alive && setRows(r))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
     };
-  }, [storeId, retry]);
+  }, [storeId, deptId, groupId, retry]);
+  const chip = (label: string, on: boolean, onPress: () => void, key: string, icon?: string) => (
+    <Pressable key={key} onPress={onPress} style={[st.storeChip, on && { backgroundColor: c.accent, borderColor: c.accent }]}>
+      {icon ? <DeptIcon id={icon} size={14} /> : null}
+      <Text style={[st.storeChipText, on && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+  const depts = DEPARTMENTS.filter((d) => counts?.[d.id]);
   const header = (
-    <View style={[st.titleRow, { marginBottom: Spacing.two }]}>
-      <View style={[st.storeBadge, { backgroundColor: storeTint(storeId), width: 36, height: 36 }]}><Text style={st.storeBadgeText}>{name.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text></View>
-      <Text style={st.deptTitle}>{name}</Text>
+    <View style={{ marginBottom: Spacing.two }}>
+      <View style={st.titleRow}>
+        <View style={[st.storeBadge, { backgroundColor: storeTint(storeId), width: 36, height: 36 }]}><Text style={st.storeBadgeText}>{name.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text></View>
+        <Text style={st.deptTitle}>{name}</Text>
+      </View>
+      {depts.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 6 }}>
+          {chip('الكل', !dept, () => { setDeptId(undefined); setGroupId(undefined); }, 'all')}
+          {depts.map((d) => chip(`${d.name} (${counts![d.id]})`, d.id === deptId, () => { setDeptId(d.id); setGroupId(undefined); }, d.id, d.id))}
+        </ScrollView>
+      )}
+      {dept && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 6 }}>
+          {chip(`كل ${dept.name}`, !group, () => setGroupId(undefined), 'gall')}
+          {dept.groups.map((g) => chip(g.name, g.id === groupId, () => setGroupId(g.id), g.id))}
+        </ScrollView>
+      )}
     </View>
   );
   if (error)
@@ -387,7 +416,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما عندنا منتجات من هالسوق للحين.</Text>} />;
+  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني من هالسوق للحين.</Text>} />;
 }
 
 /** Daily essentials: one shelf per item, cheapest real price first. */
@@ -559,4 +588,6 @@ const styles = (c: Palette) =>
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
     quick: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
     quickText: { color: c.deep, fontSize: 13, fontWeight: '800' },
+    storeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.background, borderColor: c.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+    storeChipText: { color: c.text, fontSize: 13, fontWeight: '700' },
   });

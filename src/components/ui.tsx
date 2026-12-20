@@ -18,6 +18,7 @@ export const DEPT_ICON: Record<string, { icon: IconName; tint: string }> = {
   basics: { icon: 'basket', tint: '#d98a00' },
   fresh: { icon: 'food-apple', tint: '#3a9d23' },
   meat: { icon: 'food-drumstick', tint: '#c0392b' },
+  seafood: { icon: 'fish', tint: '#0e7c86' },
   dairy: { icon: 'cup', tint: '#2f80ed' },
   bakery: { icon: 'bread-slice', tint: '#b9770e' },
   pantry: { icon: 'rice', tint: '#a0522d' },

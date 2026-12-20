@@ -1,6 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { groupsOr, inGroup, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, groupsOr, inGroup, strictlyInScope, type Group } from './taxonomy';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -349,10 +349,26 @@ export async function storesWithProducts(): Promise<StoreCount[]> {
     .sort((a, b) => b.count - a.count);
 }
 
-/** Products one store sells, newest first. */
-export async function storeProducts(storeId: string, limit = 90): Promise<BrowseRow[]> {
+/** How many of a store's products fall in each department (only departments with products). */
+export async function storeDepartmentCounts(storeId: string): Promise<Record<string, number>> {
+  if (!supabase) return {};
+  const out: Record<string, number> = {};
+  await Promise.all(
+    ACTIVE_DEPARTMENTS.map(async (d) => {
+      const { count } = await supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true })
+        .eq('store_id', storeId).or(groupsOr(d.groups), { referencedTable: 'products' });
+      if (count) out[d.id] = count;
+    }),
+  );
+  return out;
+}
+
+/** Products one store sells, newest first; only those in the given groups when groups are passed. */
+export async function storeProducts(storeId: string, limit = 90, groups?: Group[]): Promise<BrowseRow[]> {
   if (!supabase) return [];
-  const { data: ls, error } = await supabase.from('listings').select('id,product_id').eq('store_id', storeId).order('id', { ascending: false }).limit(limit);
+  let q = supabase.from('listings').select(groups ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
+  if (groups) q = q.or(groupsOr(groups), { referencedTable: 'products' });
+  const { data: ls, error } = await q.order('id', { ascending: false }).limit(limit) as { data: { id: number; product_id: number }[] | null; error: unknown };
   if (error) throw error;
   const { data: lp } = await supabase.from('latest_prices').select('listing_id,price,was_price,in_stock').in('listing_id', (ls ?? []).map((l) => l.id)).eq('shareholder_only', false);
   const own = new Map<number, BrowseRow['atStore']>();
