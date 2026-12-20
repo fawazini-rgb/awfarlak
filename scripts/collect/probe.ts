@@ -26,6 +26,13 @@ async function probe(url: string) {
   console.log(`\n=== ${url}`);
   try {
     const u = new URL(url);
+    if (/\/collections\/[^/]+$/.test(u.pathname)) {
+      const js = await politeGet(url.replace(/\/?$/, '/products.json?limit=250'));
+      try {
+        for (const p of JSON.parse(js ?? '').products) for (const v of p.variants) console.log(`SHOPIFY | ${p.title} | ${v.title} | ${v.price} | was ${v.compare_at_price ?? '-'} | /products/${p.handle}`);
+        return;
+      } catch { /* not Shopify */ }
+    }
     if (/\/products\/[^/]+$/.test(u.pathname)) {
       const js = await politeGet(url.replace(/\/?$/, '.json'));
       if (js) {
