@@ -6,6 +6,9 @@ on:
       urls:
         description: 'Product page URLs, separated by spaces'
         required: true
+      raw:
+        description: 'Print the raw schema.org data too (true/false)'
+        default: 'false'
 
 jobs:
   probe:
@@ -19,4 +22,5 @@ jobs:
       - name: Read prices
         env:
           URLS: ${{ github.event.inputs.urls }}
+          PROBE_RAW: ${{ github.event.inputs.raw == 'true' && '1' || '' }}
         run: node --experimental-strip-types --no-warnings scripts/collect/probe.ts "$URLS"

@@ -55,6 +55,7 @@ async function probe(url: string) {
     if (!html) return console.log('no page (robots or error)');
     const title = decodeEntities(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '');
     console.log('title:', title);
+    if (process.env.PROBE_RAW) for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) console.log('RAW LD:', m[1].slice(0, 2500));
     const ld = jsonLdOffers(html);
     ld.forEach((l) => console.log(l));
     const meta = [...html.matchAll(/(?:product:price:amount|og:price:amount|itemprop="price")[^>]*content="([^"]+)"/gi)].map((m) => m[1]);

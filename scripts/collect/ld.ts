@@ -11,8 +11,11 @@ export function productFromLd(html: string, url: string): Item | null {
       const x = stack.pop();
       if (!x || typeof x !== 'object') continue;
       if (Array.isArray(x)) { stack.push(...x); continue; }
-      if (x['@graph']) stack.push(x['@graph']);
-      if (![].concat(x['@type'] ?? []).some((t: string) => /^Product$/i.test(t))) continue;
+      if (![].concat(x['@type'] ?? []).some((t: string) => /^Product$/i.test(t))) {
+        // The Product can sit inside @graph, mainEntity or any other wrapper.
+        stack.push(...Object.values(x));
+        continue;
+      }
       const offer = [].concat(x.offers ?? []).flatMap((o: any) => (o?.offers ? [].concat(o.offers) : [o]))[0] as any;
       const price = Number(offer?.price ?? offer?.lowPrice);
       const name = decodeEntities(String(x.name ?? ''));

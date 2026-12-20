@@ -66,7 +66,7 @@ urls.sort((a, b) => (seen[a] ?? 0) - (seen[b] ?? 0));
 console.log(`${src.store}: ${urls.length} product pages in the sitemap, ${urls.filter((u) => !seen[u]).length} never read`);
 
 const deadline = Date.now() + MINUTES * 60_000;
-let batch: Item[] = [], read = 0, kept = 0;
+let batch: Item[] = [], read = 0, kept = 0, noData = 0;
 const flush = async () => {
   if (batch.length) await sendItems(src.store, batch);
   kept += batch.length;
@@ -80,8 +80,9 @@ for (const url of urls) {
   seen[url] = Date.now();
   read++;
   const it = html && productFromLd(html, url);
-  if (it && strictlyInScope(it.name)) batch.push(it);
+  if (!it) noData++;
+  else if (strictlyInScope(it.name)) batch.push(it);
   if (batch.length >= 200) await flush();
 }
 await flush();
-console.log(`${src.store}: read ${read} pages, sent ${kept} in-scope products`);
+console.log(`${src.store}: read ${read} pages (${noData} without product data), sent ${kept} in-scope products`);

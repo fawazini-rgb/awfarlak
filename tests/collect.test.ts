@@ -61,3 +61,8 @@ test('reads schema.org Product data from a page', () => {
   assert.equal(out.in_stock, false);
   assert.equal(productFromLd(html.replace('KWD', 'SAR'), 'u'), null);
 });
+
+test('finds a Product nested inside another schema.org object', () => {
+  const html = `<script type="application/ld+json">{"@type":"WebPage","mainEntity":{"@type":"Product","name":"خبز 550 جم","offers":{"price":2.45,"priceCurrency":"KWD"}}}</script>`;
+  assert.equal(productFromLd(html, 'u')!.price, 2.45);
+});
