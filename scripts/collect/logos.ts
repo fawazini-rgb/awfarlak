@@ -6,7 +6,13 @@
 import { readFileSync } from 'node:fs';
 import { politeGet, USER_AGENT } from './lib.ts';
 
-const WEB: Record<string, string> = {
+const WEB: Record<string, string> = Object.fromEntries(Object.entries({
+  ramez: 'https://ramezshopping.com/',
+  grand: 'https://kw.grandhyper.com/kw/ar',
+  oncost: 'https://www.oncost.com/',
+  gulfmart: 'https://www.gulfmartkuwait.com/',
+}).filter(([k]) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)));
+const OLD: Record<string, string> = {
   cityhyper: 'https://www.cityhyper.com/ar/',
   maqadhe: 'https://maqadhe.com/',
   drops: 'https://drops.me/',
