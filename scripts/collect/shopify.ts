@@ -1,0 +1,58 @@
+// Shopify stores publish their public catalogue at /products.json (robots.txt checked by politeGet).
+// Makani Foods (makanifoods.com), added at Fawaz's request on 2026-12-20.
+import { decodeEntities, makeItem, mapCategory, politeGet, type Item } from './lib.ts';
+
+type Variant = { id: number; title: string; price: string; compare_at_price: string | null; available?: boolean };
+type Product = { id: number; title: string; handle: string; product_type?: string; tags?: string[] | string; vendor?: string; images?: { src: string }[]; variants: Variant[] };
+
+const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
+
+async function allProducts(base: string, maxPages: number): Promise<Product[]> {
+  const out: Product[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const body = await politeGet(`${base}/products.json?limit=250&page=${page}`);
+    if (!body) break;
+    let list: Product[];
+    try { list = JSON.parse(body).products ?? []; } catch { break; }
+    if (!list.length) break;
+    out.push(...list);
+  }
+  return out;
+}
+
+/** One item per product: the single-piece variant (cartons are skipped for now). */
+export async function collectShopify(origin: string, idPrefix: string, maxPages = Number(process.env.SHOPIFY_MAX_PAGES ?? 40)): Promise<Item[]> {
+  const en = await allProducts(origin, maxPages);
+  // Arabic titles where the store has translated them.
+  const ar = new Map<number, string>();
+  try {
+    for (const p of await allProducts(`${origin}/ar`, maxPages)) if (hasArabic(p.title)) ar.set(p.id, p.title);
+  } catch (e) {
+    console.log(`${idPrefix}: no Arabic catalogue (${(e as Error).message})`);
+  }
+  const items: Item[] = [];
+  for (const p of en) {
+    const v = p.variants.find((x) => !/carton|كرتون/i.test(x.title)) ?? (p.variants.length === 1 ? p.variants[0] : undefined);
+    if (!v) continue;
+    const price = Number(v.price);
+    if (!(price > 0)) continue;
+    const was = v.compare_at_price ? Number(v.compare_at_price) : null;
+    const title = decodeEntities(ar.get(p.id) ?? p.title);
+    const name = p.vendor && !title.toLowerCase().includes(p.vendor.toLowerCase()) && !hasArabic(title) ? `${p.vendor} ${title}` : title;
+    const tags = Array.isArray(p.tags) ? p.tags.join(' ') : p.tags ?? '';
+    items.push(makeItem({
+      name,
+      url: `${origin}/ar/products/${p.handle}`,
+      price,
+      old_price: was && was > price ? was : null,
+      category: mapCategory(`${p.product_type ?? ''} ${tags} ${p.title}`),
+      image: p.images?.[0]?.src ?? null,
+      in_stock: v.available !== false,
+      external_id: `${idPrefix}:${v.id}`,
+    }));
+  }
+  console.log(`${idPrefix}: ${en.length} products, ${ar.size} with Arabic names, ${items.length} items`);
+  return items;
+}
+
+export const collectMakani = () => collectShopify('https://makanifoods.com', 'makani');

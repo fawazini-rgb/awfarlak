@@ -1,14 +1,16 @@
 // Price collector. Usage:
-//   SUPABASE_URL=... SUPABASE_ANON_KEY=... INGEST_TOKEN=... node --experimental-strip-types scripts/collect/run.ts [maqadhe|sheeel|all]
+//   SUPABASE_URL=... SUPABASE_ANON_KEY=... INGEST_TOKEN=... node --experimental-strip-types scripts/collect/run.ts [maqadhe|sheeel|makani|uploads|instagram|all]
 // DRY_RUN=1 prints what would be sent.
 import type { Item } from './lib.ts';
 import { collectUploads } from './uploads.ts';
 import { collectInstagram } from './instagram.ts';
 import { collectMaqadhe, collectSheeel } from './magento.ts';
+import { collectMakani } from './shopify.ts';
 
 const SOURCES: Record<string, () => Promise<Item[]>> = {
   maqadhe: () => collectMaqadhe(),
   sheeel: () => collectSheeel(),
+  makani: () => collectMakani(),
 };
 
 import { inScope } from '../../src/lib/taxonomy.ts';
