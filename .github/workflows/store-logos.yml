@@ -15,4 +15,5 @@ jobs:
       - name: Read logos
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
         run: node --experimental-strip-types --no-warnings scripts/collect/logos.ts
