@@ -1,0 +1,62 @@
+name: Collect big catalogues
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Minutes of reading per store'
+        default: '100'
+      dry_run:
+        description: 'Print only, send nothing (true/false)'
+        default: 'false'
+
+concurrency: collect-catalogs
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - store: cityhyper
+            delay: '1500'
+          - store: drops
+            delay: '1100'   # robots.txt asks for 1 second between requests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Remember which pages were read when
+        uses: actions/cache@v4
+        with:
+          path: /tmp/catalog-state
+          key: catalog-${{ matrix.store }}-${{ github.run_id }}
+          restore-keys: catalog-${{ matrix.store }}-
+      - name: Read and send
+        env:
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+          COLLECT_DELAY_MS: ${{ matrix.delay }}
+          CATALOG_MINUTES: ${{ github.event.inputs.minutes || '100' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
+        run: node --experimental-strip-types --no-warnings scripts/collect/catalog.ts ${{ matrix.store }}
+
+  join:
+    needs: catalog
+    if: always() && github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Join the same product across stores
+        env:
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+        run: node --experimental-strip-types --no-warnings scripts/match/run.ts

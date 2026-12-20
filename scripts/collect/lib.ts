@@ -135,7 +135,7 @@ export function parseSize(name: string): { qty: number; pack: number; unit: 'kg'
       return { qty: +(Number(mm[1]) * u[2]).toFixed(4), pack: pk ? Number(pk[1]) : 1, unit: u[1] };
     }
   }
-  if (/للكيلو|بالكيلو|per\s*kg|\/\s*kg/i.test(n)) return { qty: 1, pack: 1, unit: 'kg' }; // sold by the kilo
+  if (/للكيلو|بالكيلو|per\s*(kg|kilo)|\/\s*kg/i.test(n)) return { qty: 1, pack: 1, unit: 'kg' }; // sold by the kilo
   const pk = n.match(PIECES);
   return { qty: 1, pack: pk ? Number(pk[1]) : 1, unit: 'pc' };
 }

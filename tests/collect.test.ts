@@ -47,3 +47,17 @@ test('stock comes from the product data, not hidden template words', () => {
   assert.equal(stockFromPage('<meta itemprop="availability" content="https://schema.org/OutOfStock" />'), false);
   assert.equal(stockFromPage('<div class="stock unavailable">نفذت الكمية</div>'), false);
 });
+
+import { productFromLd } from '../scripts/collect/ld.ts';
+test('reads schema.org Product data from a page', () => {
+  const html = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"هاينز كاتشب الطماطم العضوية 580 جم","sku":"123","image":["https://x/y.jpg"],"offers":{"@type":"Offer","price":"1.200","priceCurrency":"KWD","availability":"https://schema.org/InStock"}}</script>`;
+  const it = productFromLd(html, 'https://www.cityhyper.com/ar/heinz/')!;
+  assert.equal(it.price, 1.2);
+  assert.equal(it.qty, 0.58);
+  assert.equal(it.unit, 'kg');
+  assert.equal(it.in_stock, true);
+  assert.equal(it.external_id, '123');
+  const out = productFromLd(html.replace('InStock', 'OutOfStock'), 'u')!;
+  assert.equal(out.in_stock, false);
+  assert.equal(productFromLd(html.replace('KWD', 'SAR'), 'u'), null);
+});

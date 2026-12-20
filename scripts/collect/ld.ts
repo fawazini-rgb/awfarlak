@@ -1,0 +1,34 @@
+// Reads schema.org Product data (JSON-LD) from a product page.
+import { decodeEntities, makeItem, mapCategory, type Item } from './lib.ts';
+
+/** schema.org Product on a page: name, price, stock, image, sku. */
+export function productFromLd(html: string, url: string): Item | null {
+  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data: any;
+    try { data = JSON.parse(m[1]); } catch { continue; }
+    const stack = [data];
+    while (stack.length) {
+      const x = stack.pop();
+      if (!x || typeof x !== 'object') continue;
+      if (Array.isArray(x)) { stack.push(...x); continue; }
+      if (x['@graph']) stack.push(x['@graph']);
+      if (![].concat(x['@type'] ?? []).some((t: string) => /^Product$/i.test(t))) continue;
+      const offer = [].concat(x.offers ?? []).flatMap((o: any) => (o?.offers ? [].concat(o.offers) : [o]))[0] as any;
+      const price = Number(offer?.price ?? offer?.lowPrice);
+      const name = decodeEntities(String(x.name ?? ''));
+      if (!name || !(price > 0) || (offer?.priceCurrency && offer.priceCurrency !== 'KWD')) return null;
+      const image = [].concat(x.image ?? [])[0] as any;
+      return makeItem({
+        name,
+        url,
+        price,
+        old_price: null,
+        category: mapCategory(`${url} ${name}`),
+        image: typeof image === 'string' ? image : image?.url ?? null,
+        in_stock: !/OutOfStock|SoldOut|Discontinued/i.test(String(offer?.availability ?? '')),
+        external_id: x.sku ? String(x.sku) : null,
+      });
+    }
+  }
+  return null;
+}
