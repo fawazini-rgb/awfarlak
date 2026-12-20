@@ -40,3 +40,10 @@ test('Arabic decimal comma in sizes', () => {
   assert.deepEqual(parseSize('أريال مسحوق الغسيل ٢،٢٥ كيلو'), { qty: 2.25, pack: 1, unit: 'kg' });
   assert.deepEqual(parseSize('بيبسي ٢،٢٥ لتر'), { qty: 2.25, pack: 1, unit: 'L' });
 });
+
+import { stockFromPage } from '../scripts/collect/magento.ts';
+test('stock comes from the product data, not hidden template words', () => {
+  assert.equal(stockFromPage('<meta itemprop="availability" content="InStock" /><span>غير متوفر</span>'), true);
+  assert.equal(stockFromPage('<meta itemprop="availability" content="https://schema.org/OutOfStock" />'), false);
+  assert.equal(stockFromPage('<div class="stock unavailable">نفذت الكمية</div>'), false);
+});

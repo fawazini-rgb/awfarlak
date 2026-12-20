@@ -5,10 +5,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { biggestSavings, browseProducts, hotDeals, storeProducts, storesWithProducts, type StoreCount, searchProducts, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeProducts, storesWithProducts, type StoreCount, searchProducts, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
+const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
 const HOT = 'hot'; // "العروض النارية" page id in the URL (?dept=hot)
 const WIDE = 760; // from here the side menu shows names and groups; below it is an icon rail
 
@@ -23,7 +24,8 @@ export default function HomeScreen() {
   const params = useLocalSearchParams<{ dept?: string; group?: string; store?: string }>();
   const storeId = params.store || undefined;
   const hot = params.dept === HOT;
-  const dept = params.dept && !hot ? findDepartment(params.dept) : undefined;
+  const basics = params.dept === BASICS;
+  const dept = params.dept && !hot && !basics ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
   const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '' });
   const pickStore = (id?: string) => { setQ(''); router.setParams({ dept: '', group: '', store: id ?? '' }); };
@@ -48,7 +50,7 @@ export default function HomeScreen() {
         }}
       />
       <View style={st.page}>
-        <SideMenu wide={wide} width={railW} dept={dept} hot={hot} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />
+        <SideMenu wide={wide} width={railW} dept={dept} hot={hot} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />
         <View style={st.main}>
           <View style={st.searchWrap}>
             <TextInput
@@ -71,6 +73,8 @@ export default function HomeScreen() {
             <SearchResults q={q} width={mainW} />
           ) : storeId ? (
             <StoreView key={storeId} storeId={storeId} width={mainW} />
+          ) : basics ? (
+            <BasicsView />
           ) : hot ? (
             <HotDealsView width={mainW} />
           ) : dept ? (
@@ -84,15 +88,15 @@ export default function HomeScreen() {
   );
 }
 
-function SideMenu({ wide, width, dept, hot, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
+function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: boolean; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
+  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
       {wide && <Text style={st.railTitle}>الأقسام</Text>}
       {items.map((it) => {
-        const on = !storeSelected && (hot ? HOT : dept?.id ?? undefined) === it.id;
+        const on = !storeSelected && (hot ? HOT : basics ? BASICS : dept?.id ?? undefined) === it.id;
         return (
           <View key={it.id ?? 'home'}>
             <Pressable
@@ -289,6 +293,31 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
       </View>
     );
   return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما عندنا منتجات من هالسوق للحين.</Text>} />;
+}
+
+/** Daily essentials: one shelf per item, cheapest real price first. */
+function BasicsView() {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [rows, setRows] = useState<Record<string, BrowseRow[]>>({});
+  const [done, setDone] = useState(0);
+  useEffect(() => {
+    for (const e of ESSENTIALS)
+      essentialRows(e.id, 12)
+        .then((r) => setRows((s) => ({ ...s, [e.id]: r })))
+        .catch(() => {})
+        .finally(() => setDone((n) => n + 1));
+  }, []);
+  return (
+    <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
+      <Text style={st.deptTitle}>🧺 السلع الأساسية</Text>
+      <Text style={[st.hint, { marginBottom: Spacing.three }]}>أرخص سعر حقيقي لكل سلعة يومية من كل المحلات، يتحدث كل ٦ ساعات.</Text>
+      {done < ESSENTIALS.length && <ActivityIndicator style={{ marginVertical: Spacing.three }} />}
+      {ESSENTIALS.map((e) => (
+        <ProductShelf key={e.id} title={`${e.icon} ${e.name}`} rows={rows[e.id] ?? []} />
+      ))}
+    </ScrollView>
+  );
 }
 
 function HotDealsView({ width }: { width: number }) {

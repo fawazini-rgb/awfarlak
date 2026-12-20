@@ -1,4 +1,9 @@
 {
-  "_note": "Instagram username (without @) -> store id from the stores table. Only public business/creator accounts work.",
-  "alnadermain": "nader"
+  "_note": "Instagram username (without @) -> store id from the stores table. Only public business/creator accounts work. Verified with ig-discover.yml on 2026-12-20.",
+  "alnadermain": "nader",
+  "grandhyperkuwait": "grand",
+  "gulfmartkw": "gulfmart",
+  "jahracoop": "coop-jahra",
+  "oncostkw": "oncost",
+  "ramezshopping": "ramez"
 }

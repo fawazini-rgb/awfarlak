@@ -29,6 +29,13 @@ export type SearchRow = Product & {
   bestUnitPrice?: number | null;
   storeCount?: number;
   imageUrl?: string | null;
+  /** Biggest real discount (%) on this product right now, in any store, and that offer's prices. */
+  discountPct?: number;
+  discountPrice?: number;
+  discountWas?: number;
+  discountStore?: string;
+  /** Set on a store's own page: that store's current price for this product. */
+  atStore?: { store: string; price: number; was: number | null; inStock: boolean };
   /** Set on "hot deals": the discounted listing behind this card. */
   deal?: { price: number; wasPrice: number; pct: number; store: string; observedAt: string };
   /** Cheapest current price of one item, its store, and how much cheaper it is than the dearest store (%). */
@@ -51,11 +58,15 @@ async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
     res = await supabase.from('product_best').select('*').in('product_id', ids);
   }
   const by = new Map(((res.data ?? []) as CompareRow[]).map((b) => [b.product_id, b]));
+  const disc = await discounts(ids);
   return rows.map((r) => {
     const b = by.get(r.id);
-    if (!b) return r;
+    const d = disc.get(r.id);
+    const extra = d ? { discountPct: d.pct, discountPrice: d.price, discountWas: d.was, discountStore: d.store } : {};
+    if (!b) return { ...r, ...extra };
     return {
       ...r,
+      ...extra,
       bestUnitPrice: Number(b.min_unit ?? b.best_unit_price),
       storeCount: b.store_count,
       minPrice: b.min_price != null ? Number(b.min_price) : undefined,
@@ -63,6 +74,39 @@ async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
       savingPct: b.saving_pct != null ? Number(b.saving_pct) : undefined,
     };
   });
+}
+
+/** Real discounts (5-85%) per product, from each listing's latest price; fake deals (not below the 30-day average) left out. */
+async function discounts(productIds: number[]): Promise<Map<number, { pct: number; price: number; was: number; store: string }>> {
+  const out = new Map<number, { pct: number; price: number; was: number; store: string }>();
+  if (!supabase || !productIds.length) return out;
+  const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
+  const { data: ls } = await supabase.from('listings').select('id,product_id,store_id').in('product_id', productIds);
+  const lid = new Map((ls ?? []).map((l) => [l.id, l.product_id as number]));
+  const lstore = new Map((ls ?? []).map((l) => [l.id, l.store_id as string]));
+  if (!lid.size) return out;
+  const ids = [...lid.keys()];
+  const [{ data: ps }, { data: avgs }] = await Promise.all([
+    supabase.from('latest_prices').select('listing_id,price,was_price,in_stock').in('listing_id', ids).not('was_price', 'is', null).eq('shareholder_only', false).gte('observed_at', since),
+    supabase.from('listing_avg30').select('listing_id,avg_price,n').in('listing_id', ids),
+  ]);
+  const avg = new Map((avgs ?? []).map((a) => [a.listing_id, a]));
+  for (const p of ps ?? []) {
+    const price = Number(p.price), was = Number(p.was_price);
+    const pct = Math.round((1 - price / was) * 100);
+    if (p.in_stock === false || pct < 5 || pct > 85) continue;
+    const a = avg.get(p.listing_id);
+    if (a && a.n >= 2 && price >= Number(a.avg_price) * 0.995) continue;
+    const pid = lid.get(p.listing_id)!;
+    if ((out.get(pid)?.pct ?? 0) < pct) out.set(pid, { pct, price, was, store: lstore.get(p.listing_id) ?? '' });
+  }
+  return out;
+}
+
+/** Fawaz's order everywhere: discounted products first (biggest discount first), then the cheapest. */
+export function dealsFirst<T extends SearchRow>(rows: T[]): T[] {
+  const cheap = (r: SearchRow) => (r.unit === 'L' ? r.minPrice : r.bestUnitPrice ?? r.minPrice) ?? Infinity;
+  return [...rows].sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0) || cheap(a) - cheap(b));
 }
 
 /** Products cheaper in one store than another by the widest margin. Empty before 0007 is applied. */
@@ -105,7 +149,7 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
     const res = await query;
     rows = ((res.data ?? []) as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url })).filter((p) => matches(p, q, dict));
   }
-  return withPrices(rows);
+  return dealsFirst(await withPrices(rows));
 }
 
 export async function getCategories(): Promise<string[]> {
@@ -214,7 +258,7 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   const { data, error } = await query.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
   if (error) throw error;
   const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
-  return (await withPrices(rows)).sort((a, b) => (b.storeCount ?? 0) - (a.storeCount ?? 0) || Number(!!b.imageUrl) - Number(!!a.imageUrl));
+  return dealsFirst(await withPrices(rows));
 }
 
 /** Products sold by the most stores (the best to compare), for the opening screen. */
@@ -308,8 +352,14 @@ export async function storesWithProducts(): Promise<StoreCount[]> {
 /** Products one store sells, newest first. */
 export async function storeProducts(storeId: string, limit = 90): Promise<BrowseRow[]> {
   if (!supabase) return [];
-  const { data: ls, error } = await supabase.from('listings').select('product_id').eq('store_id', storeId).order('id', { ascending: false }).limit(limit);
+  const { data: ls, error } = await supabase.from('listings').select('id,product_id').eq('store_id', storeId).order('id', { ascending: false }).limit(limit);
   if (error) throw error;
+  const { data: lp } = await supabase.from('latest_prices').select('listing_id,price,was_price,in_stock').in('listing_id', (ls ?? []).map((l) => l.id)).eq('shareholder_only', false);
+  const own = new Map<number, BrowseRow['atStore']>();
+  for (const l of ls ?? []) {
+    const p = lp?.find((x) => x.listing_id === l.id);
+    if (p) own.set(l.product_id, { store: storeId, price: Number(p.price), was: p.was_price != null ? Number(p.was_price) : null, inStock: p.in_stock !== false });
+  }
   const ids = [...new Set((ls ?? []).map((l) => l.product_id))];
   if (!ids.length) return [];
   const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
@@ -318,5 +368,49 @@ export async function storeProducts(storeId: string, limit = 90): Promise<Browse
     .filter((r) => strictlyInScope(r.name_ar) || storeId === 'nader')
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
     .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-  return withPrices(rows);
+  // On a store's page every card shows THAT store's price, name and discount, never another store's.
+  const withOwn = (await withPrices(rows)).filter((r) => own.has(r.id)).map((r) => {
+    const o = own.get(r.id)!;
+    const pct = o.was && o.was > o.price ? Math.round((1 - o.price / o.was) * 100) : 0;
+    return { ...r, atStore: o, discountPct: pct >= 5 && pct <= 85 ? pct : undefined, discountPrice: o.price, discountWas: o.was ?? undefined, discountStore: storeId };
+  });
+  const cheap = (r: BrowseRow) => r.atStore!.price;
+  return withOwn.sort((a, b) => Number(b.atStore!.inStock) - Number(a.atStore!.inStock) || (b.discountPct ?? 0) - (a.discountPct ?? 0) || cheap(a) - cheap(b));
+}
+
+/** Daily essentials (السلع الأساسية): words to look for and words that rule a product out (normalised: ة→ه, أ→ا). */
+export const ESSENTIALS: { id: string; icon: string; name: string; any: string[]; not?: string[] }[] = [
+  { id: 'laban', icon: '🥛', name: 'لبن', any: ['لبن'], not: ['لبنه', 'شوكولا', 'فراول', 'مانجو', 'بودر', 'جبن', 'قشطه', 'نكهه'] },
+  { id: 'roob', icon: '🥣', name: 'روب / زبادي', any: ['روب', 'زبادي', 'yoghurt', 'yogurt'], not: ['شراب', 'مشروب', 'فراول', 'فواكه'] },
+  { id: 'milk', icon: '🍼', name: 'حليب', any: ['حليب'], not: ['بودر', 'مجفف', 'شوكولا', 'فراول', 'كاكاو', 'قهوه', 'لاتيه', 'موز', 'نكهه', 'بنكهه', 'شاي', 'كراك', 'رضع', 'اطفال', 'جوز الهند', 'مكثف', 'كريمه', 'صابون', 'لوشن', 'شامبو', 'غسول', 'ماكينه', 'فانيلا', 'رغوه'] },
+  { id: 'chicken', icon: '🐔', name: 'دجاج كامل', any: ['دجاج', 'دياي'], not: ['صدور', 'صدر', 'فخذ', 'افخاذ', 'اجنحه', 'نقانق', 'برجر', 'برقر', 'ناجت', 'شيبس', 'مرق', 'شوربه', 'نودلز', 'معكرونه', 'بهارات', 'مكعب', 'لانشون', 'مرتديلا', 'كبده', 'قوانص', 'فرانكفورتر'] },
+  { id: 'breast', icon: '🍗', name: 'صدور دجاج', any: ['صدور دجاج', 'صدر دجاج', 'chicken breast'], not: ['لانشون', 'مرتديلا', 'مدخن'] },
+  { id: 'meat', icon: '🥩', name: 'لحم', any: ['لحم', 'غنم', 'عجل', 'بقر'], not: ['برجر', 'برقر', 'مرق', 'معلب', 'لانشون', 'مرتديلا', 'نقانق', 'مكعب', 'بهارات', 'سمبوسه', 'شوربه', 'كلاب', 'قطط', 'حليب', 'جبن', 'زبده'] },
+  { id: 'burger', icon: '🍔', name: 'برقر', any: ['برجر', 'برقر', 'burger'], not: ['خبز', 'صوص', 'بهارات', 'شيبس'] },
+  { id: 'rice', icon: '🍚', name: 'رز', any: ['رز ', 'ارز', 'basmati', 'بسمتي'], not: ['حليب', 'شيبس', 'كيك', 'رقائق', 'معكرونه', 'نشا'] },
+  { id: 'sugar', icon: '🧂', name: 'سكر', any: ['سكر'], not: ['خالي', 'بدون', 'حلويات', 'دايت', 'زيرو', 'علكه', 'مشروب', 'عصير'] },
+  { id: 'oil', icon: '🫒', name: 'زيت طبخ', any: ['زيت ذره', 'زيت دوار', 'زيت نباتي', 'زيت طبخ', 'زيت قلي', 'زيت كانولا', 'زيت عباد', 'زيت زيتون'], not: ['شعر', 'جسم', 'محرك', 'مساج', 'بشره'] },
+  { id: 'eggs', icon: '🥚', name: 'بيض', any: ['بيض'], not: ['بيضاء', 'بيضاوي', 'ابيض', 'شوكولا', 'معكرونه', 'نودلز'] },
+  { id: 'bread', icon: '🍞', name: 'خبز', any: ['خبز', 'صمون', 'تميس'], not: ['فتات', 'محمص', 'مكينه', 'ماكينه', 'محمصه'] },
+];
+
+const normAr = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+
+/** Cheapest products for one essential, from every store, real current prices only. */
+export async function essentialRows(id: string, limit = 12): Promise<BrowseRow[]> {
+  const e = ESSENTIALS.find((x) => x.id === id);
+  if (!e || !supabase) return [];
+  const or = e.any.map((w) => `search_norm.ilike.%${normAr(w)}%`).join(',');
+  const { data, error } = await supabase.from('products').select(`${PRODUCT_COLS},image_url,search_norm`).or(or).limit(300);
+  if (error) throw error;
+  const not = (e.not ?? []).map(normAr);
+  const esc = (w: string) => w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const anyRe = new RegExp(`(^|[\\s(\\-–/])(و|ب)?(ال)?(${e.any.map((w) => esc(normAr(w))).join('|')})(ه|ات)?(?=$|[\\s,()\\-–/0-9])`);
+  const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null; search_norm: string })[])
+    // Whole words only (optionally with ال / و / ب in front): "روب" must not match "تروبيكال" or "دروب".
+    .filter((r) => anyRe.test(r.search_norm) && !not.some((w) => r.search_norm.includes(w)))
+    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  const priced = (await withPrices(rows)).filter((r) => r.minPrice != null || r.bestUnitPrice != null);
+  // Liquids by container price (Fawaz's choice), the rest by price per kg / piece.
+  return dealsFirst(priced).slice(0, limit);
 }

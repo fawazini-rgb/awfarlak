@@ -32,6 +32,15 @@ export function parseCategoryPage(html: string, categoryHint: string): Item[] {
 }
 
 /** A Magento product page (schema.org microdata + price box). */
+/** Stock from the page's own product data (schema.org availability); the words "غير متوفر" also sit in hidden templates, so they are a last resort. */
+export function stockFromPage(html: string): boolean {
+  const schema = html.match(/availability"?\s*(?:content\s*=|:)\s*"?(?:https?:\/\/schema\.org\/)?(InStock|OutOfStock|SoldOut|PreOrder|LimitedAvailability)/i)?.[1];
+  if (schema) return !/OutOfStock|SoldOut/i.test(schema);
+  if (/class="[^"]*stock[^"]*\bin-stock/i.test(html) || /availability-info in-stock/i.test(html)) return true;
+  if (/class="[^"]*stock[^"]*\bunavailable|out-of-stock/i.test(html)) return false;
+  return true;
+}
+
 export function parseProductPage(html: string, url: string): Item | null {
   // Category and landing pages also have an <h1> and prices; only product pages carry this meta.
   if (!/property="product:price:amount"|itemprop="offers"/.test(html)) return null;
@@ -47,7 +56,7 @@ export function parseProductPage(html: string, url: string): Item | null {
     price: Number(final),
     old_price: old ? Number(old) : null,
     image: img ?? null,
-    in_stock: !/out-of-stock|نفذت الكمية|غير متوفر/i.test(html.slice(0, 200000)),
+    in_stock: stockFromPage(html),
     external_id: null,
     category: mapCategory(crumbs + ' ' + url + ' ' + name),
   });

@@ -32,9 +32,9 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
   const st = useMemo(() => styles(c), [c]);
   const names = useStoreNames();
   const many = (item.storeCount ?? 0) > 1;
-  const deal = item.deal;
+  const deal = item.deal ?? (item.discountPct ? { price: item.discountPrice!, wasPrice: item.discountWas!, pct: item.discountPct, store: item.discountStore ?? '', observedAt: '' } : undefined);
   const saving = !deal && many && (item.savingPct ?? 0) >= 5 ? item.savingPct : undefined;
-  const store = deal ? names?.get(deal.store) : item.cheapestStore ? names?.get(item.cheapestStore) : undefined;
+  const store = item.atStore ? names?.get(item.atStore.store) : deal ? names?.get(deal.store) : item.cheapestStore ? names?.get(item.cheapestStore) : undefined;
 
   return (
     <Link href={{ pathname: '/product/[id]', params: { id: String(item.id) } }} asChild>
@@ -60,7 +60,14 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
           <Text style={st.name} numberOfLines={2}>
             {item.nameAr}
           </Text>
-          {deal ? (
+          {item.atStore && !deal ? (
+            <>
+              <Text style={st.price}>{kwd(item.atStore.price)}</Text>
+              <Text style={st.per} numberOfLines={1}>
+                {store ?? ''}{item.atStore.inStock ? '' : ' · غير متوفر حالياً'}
+              </Text>
+            </>
+          ) : deal ? (
             <>
               <Text style={st.price}>
                 {kwd(deal.price)} <Text style={st.was}>{deal.wasPrice.toFixed(3)}</Text>
