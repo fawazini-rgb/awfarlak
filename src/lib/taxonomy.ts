@@ -105,7 +105,7 @@ export const DEPARTMENTS: Department[] = [
       { id: 'dishes', name: 'غسيل الصحون', words: ['صحون', 'اطباق', 'فيري=', 'fairy', 'dishwash'], not: ['شوكولا'] },
       { id: 'surface', name: 'منظفات أسطح ومعقمات', words: ['منظف', 'كلوركس', 'ديتول', 'معقم', 'مطهر', 'clorox', 'dettol', 'cleaner', 'disinfect', 'معطر جو', 'air freshener'] },
       { id: 'paper', name: 'مناديل وورق', words: ['مناديل', 'كلينكس', 'ورق تواليت', 'ورق مطبخ', 'محارم', 'tissue', 'kleenex', 'toilet roll', 'kitchen roll'] },
-      { id: 'bags', name: 'أكياس وقصدير', words: ['اكياس قمامه', 'اكياس نفايات', 'اكياس فريزر', 'اكياس ثلاجه', 'كيس قمامه', 'قصدير', 'نايلون', 'garbage bag', 'foil', 'cling'], not: ['شاي'] },
+      { id: 'bags', name: 'أكياس وقصدير', words: ['اكياس قمامه', 'اكياس نفايات', 'اكياس فريزر', 'اكياس ثلاجه', 'كيس قمامه', 'قصدير', 'نايلون', 'garbage bag', 'foil', 'cling'], not: ['شاي', 'زجاجه', 'مياه'] },
     ],
   },
   {
@@ -114,7 +114,7 @@ export const DEPARTMENTS: Department[] = [
       { id: 'hair', name: 'شعر', words: ['شامبو', 'بلسم=', 'زيت شعر', 'كريم شعر', 'shampoo', 'conditioner', 'hair='] },
       { id: 'body', name: 'صابون واستحمام', words: ['صابون', 'شاور', 'غسول', 'soap', 'shower', 'body wash', 'لوشن', 'lotion'], not: ['صحون', 'اطباق', 'فم', 'ملابس'] },
       { id: 'oral', name: 'أسنان', words: ['معجون اسنان', 'فرشاه اسنان', 'غسول فم', 'toothpaste', 'toothbrush', 'mouthwash', 'سنسوداين', 'كولجيت', 'colgate', 'sensodyne'] },
-      { id: 'deo', name: 'مزيل عرق وعطور', words: ['مزيل عرق', 'عطر=', 'deodorant', 'perfume', 'body spray'], not: ['شامبو', 'منظف'] },
+      { id: 'deo', name: 'مزيل عرق', words: ['مزيل عرق', 'مزيل للعرق', 'deodorant', 'antiperspirant', 'body spray'], not: ['شامبو', 'منظف', 'ورق'] },
       { id: 'shave', name: 'حلاقة', words: ['حلاقه', 'شفرات', 'جيليت', 'shaving', 'razor', 'gillette'] },
       { id: 'women', name: 'عناية نسائية', words: ['فوط=', 'اولويز', 'always', 'pads='] },
     ],
@@ -127,31 +127,141 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
-    id: 'electronics', name: 'إلكترونيات وأجهزة', icon: '📺',
+    id: 'men', name: 'الرجل', icon: '👨',
     groups: [
-      { id: 'phones', name: 'جوالات وتابلت', words: ['ايفون', 'iphone', 'سامسونج جالكسي', 'galaxy', 'جوال', 'هاتف', 'phone', 'ايباد', 'ipad', 'تابلت', 'tablet', 'شاومي', 'هواوي'], not: ['كفر', 'شاحن', 'cover', 'case', 'كاميرا', 'قاعده', 'حامل'] },
-      { id: 'tv', name: 'تلفزيونات وصوت', words: ['تلفزيون', 'شاشه', 'tv=', 'television', 'ساوند بار', 'soundbar', 'مسرح منزلي'], not: ['غلايه'] },
-      { id: 'computers', name: 'كمبيوتر وألعاب', words: ['لابتوب', 'laptop', 'كمبيوتر', 'computer', 'بلايستيشن', 'playstation', 'ps5', 'xbox', 'نينتندو', 'طابعه', 'printer', 'شاشه كمبيوتر', 'monitor'] },
-      { id: 'kitchenapp', name: 'أجهزة مطبخ', words: ['خلاط', 'قلايه', 'غلايه', 'ميكروويف', 'محمصه خبز', 'توستر', 'عجان', 'ماكينه قهوه', 'blender', 'fryer', 'kettle', 'microwave', 'toaster', 'mixer'], not: ['علب', 'صحن', 'اكياس'] },
-      { id: 'homeapp', name: 'أجهزة منزلية', words: ['مكنسه', 'غساله', 'ثلاجه', 'فريزر', 'مكيف', 'دفايه', 'مروحه', 'مكوي', 'vacuum', 'washer', 'fridge', 'heater', 'fan=', 'iron='], not: ['اكياس', 'كبسولات'] },
-      { id: 'acc', name: 'سماعات وإكسسوارات', words: ['سماعه', 'سماعات', 'شاحن', 'كيبل', 'باور بانك', 'ساعه ذكيه', 'headphone', 'earbuds', 'charger', 'cable', 'power bank', 'smart watch', 'airpods'] },
+      { id: 'mperfume', name: 'عطور رجالية', words: ['عطر', 'عطور', 'دهن عود', 'بخور', 'perfume', 'parfum', 'eau de', 'edp', 'edt', 'oud'], not: ['للنساء', 'نسائي', 'women', 'معطر', 'شامبو', 'غسول', 'صابون', 'منظف', 'مزيل', 'سائل', 'ملطف', 'بلسم', 'مطهر', 'معقم'] },
+      { id: 'mclothes', name: 'دشاديش وملابس رجالية', words: ['دشداشه', 'دشاديش', 'ثوب رجالي', 'غتره', 'شماغ', 'بشت', 'عقال', 'قميص رجالي', 'بنطلون رجالي', 'تيشيرت رجالي', 'فانيله', 'سروال', 'ملابس رجاليه', "men's", 'mens='], not: ['عطر', 'شامبو', 'مزيل', 'شفرات', 'حلاقه', 'perfume', 'حفاض', 'مروحه'] },
+      { id: 'mshave', name: 'حلاقة وعناية باللحية', words: ['حلاقه', 'شفرات', 'جيليت', 'معجون حلاقه', 'جل حلاقه', 'زيت لحيه', 'عنايه باللحيه', 'ماكينه حلاقه', 'تريمر', 'shaving', 'razor', 'gillette', 'beard', 'trimmer', 'shaver', 'aftershave'] },
+      { id: 'mcare', name: 'عناية الرجل', words: ['للرجال', 'رجالي', 'men=', 'for men'], not: ['عطر', 'perfume', 'شفرات', 'حلاقه', 'مروحه', 'مساج', 'جلسه'] },
+      { id: 'mshoes', name: 'أحذية ونعال رجالية', words: ['نعال رجالي', 'حذاء رجالي', 'جزمه رجالي', 'صندل رجالي', 'men shoes', "men's shoes"] },
+      { id: 'mwatch', name: 'ساعات ومحافظ وأقلام', words: ['ساعه رجالي', 'ساعه يد رجالي', 'محفظه رجالي', 'محفظه', 'قلم فاخر', 'كبك', 'سبحه', 'نظاره شمسيه رجالي', 'wallet', 'cufflinks', 'men watch'] },
     ],
   },
   {
-    id: 'home', name: 'منزل ومطبخ', icon: '🍳',
+    id: 'women', name: 'المرأة', icon: '👩',
     groups: [
-      { id: 'cookware', name: 'أواني الطبخ', words: ['قدر=', 'طاوه', 'مقلاه', 'طقم طبخ', 'cookware', 'pan=', 'pot='] },
-      { id: 'tableware', name: 'صحون وأكواب', words: ['صحن', 'اكواب', 'كوب=', 'فناجين', 'ملاعق', 'طقم صحون', 'plate', 'mug', 'cup=', 'cutlery'], not: ['نودلز', 'شعيريه', 'اندومي'] },
-      { id: 'storage', name: 'تخزين وتنظيم', words: ['علب=', 'حافظه', 'منظم', 'سله=', 'container', 'organizer', 'storage'], not: ['فاصوليا', 'مقرمشات', 'بهارات', 'صلصه'] },
-      { id: 'furniture', name: 'أثاث وديكور', words: ['طاوله', 'كرسي', 'كنب', 'رف=', 'سجاد', 'ستاره', 'مخده', 'لحاف', 'table', 'chair', 'sofa', 'shelf', 'rug=', 'pillow'] },
-      { id: 'tools', name: 'أدوات وعدد', words: ['مفك', 'دريل', 'عده=', 'لمبه', 'بطاريه', 'tool=', 'drill', 'bulb', 'battery'] },
+      { id: 'wperfume', name: 'عطور نسائية', words: ['عطر', 'عطور', 'دهن عود', 'perfume', 'parfum', 'eau de', 'edp', 'edt', 'مسك'], not: ['للرجال', 'رجالي', 'men=', "men's", 'معطر', 'شامبو', 'غسول', 'صابون', 'منظف', 'مزيل', 'سائل', 'ملطف', 'بلسم', 'مطهر', 'معقم'] },
+      { id: 'wmakeup', name: 'مكياج', words: ['مكياج', 'احمر شفاه', 'روج=', 'ماسكارا', 'كحل', 'ايلاينر', 'كريم اساس', 'بودره وجه', 'ظلال', 'طلاء اظافر', 'مناكير', 'قلم حواجب', 'makeup', 'lipstick', 'mascara', 'eyeliner', 'foundation', 'concealer', 'blush', 'eyeshadow', 'nail polish'] },
+      { id: 'wskin', name: 'عناية بالبشرة والشعر', words: ['سيروم', 'واقي شمس', 'ماسك', 'مرطب للوجه', 'كريم للوجه', 'كريم وجه', 'زيت شعر', 'صبغه شعر', 'حنا=', 'حناء', 'serum', 'sunscreen', 'hair color', 'hair dye'], not: ['حلاقه', 'للرجال', 'رجالي'] },
+      { id: 'wclothes', name: 'عبايات وملابس نسائية', words: ['عبايه', 'عبايات', 'فستان', 'جلابيه', 'دراعه', 'بلوزه', 'تنوره', 'شيله', 'حجاب', 'ملابس نسائيه', 'للسيدات', 'abaya', 'dress', 'blouse', 'skirt', 'hijab'], not: ['عطر', 'شامبو', 'مزيل', 'كريم', 'غسول', 'perfume'] },
+      { id: 'wbags', name: 'شنط وإكسسوارات', words: ['شنطه يد', 'حقيبه يد', 'شنطه نسائي', 'حقيبه نسائي', 'اكسسوارات', 'خاتم', 'سوار', 'قلاده', 'اقراط', 'handbag', 'bracelet', 'necklace', 'earrings', 'ring='], not: ['حلاقه', 'شفرات'] },
+      { id: 'wcare', name: 'عناية نسائية', words: ['فوط صحيه', 'فوط=', 'اولويز', 'always', 'pads=', 'نسائي', 'للنساء', 'women', 'ماكينه ازاله', 'شمع ازاله', 'wax', 'epilator'], not: ['عطر', 'perfume', 'فستان', 'بلوزه', 'عبايه', 'حذاء', 'ساعه'] },
+      { id: 'wshoes', name: 'أحذية نسائية', words: ['حذاء نسائي', 'كعب عالي', 'صندل نسائي', 'women shoes', 'heels'] },
+    ],
+  },
+  {
+    id: 'kids', name: 'الطفل', icon: '🧒',
+    groups: [
+      { id: 'kdiapers', name: 'حفاضات ومناديل', words: ['حفاض', 'بامبرز', 'هجيز', 'مولفكس', 'diaper', 'pampers', 'huggies', 'molfix', 'مناديل مبلله', 'wipes'], not: ['كبار السن', 'adult'] },
+      { id: 'kmilk', name: 'حليب وأكل أطفال', words: ['حليب اطفال', 'حليب رضع', 'تركيبه', 'سيريلاك', 'نان=', 'سيميلاك', 'ابتاميل', 'بيبيلاك', 'اطعمه اطفال', 'هريس', 'cerelac', 'formula', 'similac', 'aptamil', 'puree'] },
+      { id: 'kcare', name: 'عناية الطفل', words: ['شامبو اطفال', 'زيت اطفال', 'لوشن اطفال', 'كريم حفاض', 'بودره اطفال', 'جونسون بيبي', 'سيباميد بيبي', 'موستيلا', 'baby shampoo', 'baby oil', 'baby lotion', 'diaper cream', 'mustela', "johnson's baby"] },
+      { id: 'kfeeding', name: 'رضاعات ولهايات', words: ['رضاعه', 'رضاعات', 'لهايه', 'معقم رضاعات', 'شفاط حليب', 'baby bottle', 'feeding bottle', 'pacifier', 'teether', 'sterilizer', 'breast pump', 'sippy'], not: ['حليب', 'تركيبه', 'formula', 'فوط'] },
+      { id: 'kgear', name: 'عربات وكراسي وأسرّة', words: ['عربه اطفال', 'عربيه اطفال', 'كرسي سياره', 'كرسي اطفال', 'سرير اطفال', 'مشايه', 'حامل اطفال', 'stroller', 'car seat', 'crib', 'walker', 'baby carrier', 'high chair', 'playpen'] },
+      { id: 'ktoys', name: 'ألعاب', words: ['لعبه', 'العاب', 'دميه', 'باربي=', 'ليغو', 'ليجو', 'بازل=', 'سياره تحكم', 'مكعبات بناء', 'toy', 'toys', 'lego', 'barbie', 'puzzle', 'doll', 'plush'], not: ['العاب فيديو', 'بلايستيشن', 'playstation', 'xbox', 'فرشاه', 'معجون', 'ترفيه'] },
+      { id: 'kclothes', name: 'ملابس أطفال', words: ['ملابس اطفال', 'ملابس بناتي', 'ملابس اولادي', 'بيجامه اطفال', 'طقم اطفال', 'ملابس مواليد', 'kids wear', 'baby clothes', 'onesie', 'romper'] },
+      { id: 'kschool', name: 'مدرسة وقرطاسية', words: ['شنطه مدرسيه', 'حقيبه مدرسيه', 'مقلمه', 'دفتر', 'دفاتر', 'الوان خشبيه', 'الوان شمعيه', 'تلوين', 'ممحاه', 'مبراه', 'school bag', 'crayons'], not: ['خدمه', 'سياره', 'حواجب'] },
+      { id: 'kbikes', name: 'دراجات وسكوترات أطفال', words: ['دراجه اطفال', 'دراجه توازن', 'دراجه ثلاثيه', 'سكوتر اطفال', 'kids bike', 'kids scooter', 'balance bike'] },
+    ],
+  },
+  {
+    id: 'beauty', name: 'عطور وتجميل', icon: '💄',
+    groups: [
+      { id: 'perfume', name: 'عطور وبخور', words: ['عطر', 'عطور', 'بخور', 'دهن عود', 'عود=', 'مسك', 'او دو', 'perfume', 'parfum', 'eau de', 'edp', 'edt', 'oud', 'bakhoor', 'musk'], not: ['معطر جو', 'معطر ملابس', 'منظف', 'شامبو', 'صابون', 'مزيل عرق', 'شامبو', 'غسول', 'صابون', 'منظف', 'مزيل', 'سائل', 'ملطف', 'بلسم', 'مطهر', 'معقم'] },
+      { id: 'makeup', name: 'مكياج', words: ['مكياج', 'احمر شفاه', 'روج=', 'ماسكارا', 'كحل', 'ايلاينر', 'كريم اساس', 'بودره وجه', 'بودره مضغوطه', 'ظلال', 'طلاء اظافر', 'مناكير', 'makeup', 'lipstick', 'mascara', 'eyeliner', 'foundation', 'concealer', 'blush', 'eyeshadow', 'nail polish'] },
+      { id: 'skin', name: 'عناية بالبشرة', words: ['كريم للوجه', 'كريم وجه', 'مرطب للوجه', 'مرطب للبشره', 'سيروم', 'واقي شمس', 'ماسك', 'مقشر للوجه', 'مقشر الجسم', 'مقشر للجسم', 'تونر', 'serum', 'moisturizer', 'sunscreen', 'spf', 'toner', 'face wash', 'cleanser'], not: ['حلاقه', 'فول', 'لوز', 'بندق', 'فستق'] },
+    ],
+  },
+  {
+    id: 'health', name: 'صحة وصيدلية', icon: '💊',
+    groups: [
+      { id: 'vitamins', name: 'فيتامينات ومكملات', words: ['فيتامين', 'مكمل', 'اوميجا', 'اوميغا', 'كولاجين', 'بروتين بودره', 'واي بروتين', 'vitamin', 'omega', 'collagen', 'supplement', 'whey', 'multivitamin'], not: ['جبن', 'حليب', 'عصير', 'كريم', 'منظف', 'غسول', 'بسكويت', 'حبوب', 'زبادي', 'مشروب', 'شامبو', 'لوشن', 'مرطب', 'سيروم', 'خبز', 'طحين', 'ارز', 'بيض', 'ماء', 'ماسك'] },
+      { id: 'firstaid', name: 'إسعافات وأجهزة طبية', words: ['ضماد', 'لاصق جروح', 'كمام', 'مقياس حراره', 'ميزان حراره', 'جهاز ضغط', 'جهاز سكر', 'شاش=', 'plaster', 'bandage', 'thermometer', 'face mask', 'blood pressure', 'glucometer'] },
+    ],
+  },
+  {
+    id: 'electronics', name: 'إلكترونيات', icon: '📱',
+    groups: [
+      { id: 'phones', name: 'جوالات وتابلت', words: ['ايفون', 'iphone', 'جالكسي', 'galaxy', 'جوال', 'هاتف', 'phone', 'ايباد', 'ipad', 'تابلت', 'tablet', 'شاومي', 'xiaomi', 'هواوي', 'huawei', 'ريدمي', 'redmi', 'اوبو', 'oppo', 'هونر', 'honor', 'smartphone'], not: ['كفر', 'شاحن', 'cover', 'case', 'حامل', 'holder', 'سماعه', 'كيبل', 'cable', 'لاصقه', 'protector', 'charger', 'شوكولا', 'حليب', 'فلوتس', 'كاميرا', 'مراقبه', 'دفايه', 'مروحه', 'مكنسه', 'حمايه', 'قلايه'] },
+      { id: 'computers', name: 'لابتوبات وكمبيوتر', words: ['لابتوب', 'laptop', 'كمبيوتر', 'computer', 'ماك بوك', 'macbook', 'نوت بوك', 'notebook pc', 'طابعه', 'printer', 'شاشه كمبيوتر', 'monitor', 'راوتر', 'router', 'هارد ديسك', 'فلاش ميموري', 'فلاش ميمورى', 'فلاشه', 'ssd', 'كيبورد', 'keyboard', 'ماوس', 'mouse'], not: ['كيك', 'كيكه'] },
+      { id: 'tv', name: 'تلفزيونات وصوتيات', words: ['تلفزيون', 'شاشه', 'tv=', 'television', 'ساوند بار', 'soundbar', 'مسرح منزلي', 'سماعه بلوتوث', 'مكبر صوت', 'speaker', 'رسيفر', 'projector', 'بروجكتر'], not: ['غلايه', 'شاشه حمايه', 'screen protector', 'قلايه', 'مقلاه', 'فرن'] },
+      { id: 'gaming', name: 'ألعاب فيديو', words: ['بلايستيشن', 'بلاي ستيشن', 'playstation', 'ps5', 'ps4', 'xbox', 'اكس بوكس', 'نينتندو', 'nintendo', 'جيمنج', 'gaming', 'يد تحكم', 'controller'] },
+      { id: 'camera', name: 'كاميرات', words: ['كاميرا', 'camera', 'كانون', 'canon', 'نيكون', 'nikon', 'جو برو', 'gopro', 'درون', 'drone'], not: ['حمايه عدسات', 'حمايه', 'protector'] },
+      { id: 'wearables', name: 'ساعات ذكية وسماعات', words: ['ساعه ذكيه', 'smart watch', 'smartwatch', 'ابل واتش', 'apple watch', 'سماعه', 'سماعات', 'headphone', 'earbuds', 'earphone', 'airpods', 'ايربودز'] },
+      { id: 'acc', name: 'شواحن وإكسسوارات', words: ['شاحن', 'كيبل', 'باور بانك', 'كفر', 'جراب', 'لاصقه شاشه', 'حامل جوال', 'charger', 'cable', 'power bank', 'case', 'cover', 'screen protector', 'adapter', 'محول'] },
+    ],
+  },
+  {
+    id: 'appliances', name: 'أجهزة منزلية', icon: '🔌',
+    groups: [
+      { id: 'kitchenapp', name: 'أجهزة مطبخ صغيرة', words: ['خلاط', 'قلايه', 'غلايه', 'ميكروويف', 'محمصه خبز', 'توستر', 'عجان', 'ماكينه قهوه', 'صانعه قهوه', 'عصاره', 'محضره طعام', 'فرن كهربائي', 'شوايه كهربائيه', 'blender', 'fryer', 'kettle', 'microwave', 'toaster', 'mixer', 'coffee maker', 'juicer', 'food processor'], not: ['علب', 'صحن', 'اكياس'] },
+      { id: 'large', name: 'ثلاجات وغسالات', words: ['ثلاجه', 'فريزر', 'غساله', 'نشافه', 'جلايه', 'طباخ', 'refrigerator', 'fridge', 'freezer', 'washing machine', 'dryer', 'dishwasher', 'cooker'], not: ['اكياس', 'كبسولات', 'منظف', 'اقراص', 'مسحوق', 'معطر', 'ملح', 'cleaner', 'tablets', 'بخاخ'] },
+      { id: 'climate', name: 'مكيفات ومراوح', words: ['مكيف', 'مروحه', 'دفايه', 'مبرد هواء', 'منقي هواء', 'مرطب هواء', 'air conditioner', 'fan=', 'heater', 'air purifier', 'humidifier', 'cooler'] },
+      { id: 'cleaningapp', name: 'مكانس ومكاوي', words: ['مكنسه', 'مكوي', 'مكواه', 'بخار', 'vacuum', 'iron=', 'steamer', 'روبوت تنظيف'] },
+      { id: 'personalapp', name: 'أجهزة عناية شخصية', words: ['استشوار', 'سشوار', 'مجفف شعر', 'مكواه شعر', 'ماكينه حلاقه', 'ماكينه ازاله', 'hair dryer', 'straightener', 'trimmer', 'shaver', 'epilator', 'فرشاه اسنان كهربائيه'] },
+    ],
+  },
+  {
+    id: 'household', name: 'منزل ومطبخ', icon: '🍳',
+    groups: [
+      { id: 'cookware', name: 'أواني الطبخ', words: ['قدر=', 'قدور', 'طاوه', 'مقلاه', 'طقم طبخ', 'صينيه', 'cookware', 'pan=', 'pot=', 'tray'], not: ['هوائيه', 'كهربائي'] },
+      { id: 'tableware', name: 'صحون وأكواب', words: ['صحن', 'صحون', 'اكواب', 'كوب=', 'فناجين', 'ملاعق', 'طقم صحون', 'دله', 'ترمس', 'plate', 'mug', 'cup=', 'cutlery', 'flask'], not: ['نودلز', 'شعيريه', 'اندومي', 'غسيل', 'منظف', 'سائل'] },
+      { id: 'storage', name: 'تخزين وتنظيم', words: ['علب=', 'حافظه', 'منظم', 'سله=', 'container', 'organizer', 'storage'], not: ['فاصوليا', 'مقرمشات', 'بهارات', 'صلصه', 'اكياس', 'فواكه='] },
+      { id: 'bedding', name: 'مفارش ومناشف', words: ['مفرش', 'شرشف', 'لحاف', 'بطانيه', 'مخده', 'وساده', 'منشفه', 'مناشف', 'فوطه حمام', 'bed sheet', 'duvet', 'blanket', 'pillow', 'towel'], not: ['منديل', 'مناديل', 'ورق', 'ورقه', 'tissue', 'paper', 'تنظيف'] },
+      { id: 'furniture', name: 'أثاث وديكور', words: ['طاوله', 'كرسي', 'كنب', 'رف=', 'سجاد', 'سجاده', 'ستاره', 'برواز', 'مرايه', 'مزهريه', 'table', 'chair', 'sofa', 'shelf', 'rug=', 'carpet', 'mirror', 'vase', 'decor'], not: ['موقد', 'مروحه', 'شعله', 'ملح', 'سكر', 'زيت'] },
+      { id: 'lighting', name: 'إضاءة وكهرباء', words: ['لمبه', 'اضاءه', 'ابجوره', 'ثريا', 'مصباح', 'كشاف', 'افياش', 'توصيله كهرباء', 'bulb', 'lamp', 'extension'], not: ['تلفزيون', 'شاشه', 'بعوض', 'حشرات'] },
+      { id: 'tools', name: 'عدد وأدوات', words: ['مفك', 'دريل', 'عده=', 'شنطه عده', 'مطرقه', 'منشار', 'بطاريه', 'شريط قياس', 'tool=', 'tools', 'drill', 'screwdriver', 'battery', 'batteries'], not: ['احتياطيه', 'power bank', 'مل امبير'] },
+      { id: 'garden', name: 'حديقة وشواء', words: ['حديقه', 'زرع', 'نباتات', 'خرطوم', 'شوايه', 'منقله', 'فحم', 'garden', 'plant', 'hose', 'bbq', 'grill', 'charcoal'], not: ['كهربائي', 'منظف', 'معجون', 'اسنان', 'مقلاه', 'قلايه', 'نكهه', 'صلصه', 'بهار', 'دجاج', 'لحم', 'شيبس'] },
+    ],
+  },
+  {
+    id: 'fashion', name: 'ملابس وأحذية', icon: '👕',
+    groups: [
+      { id: 'men', name: 'ملابس رجالية', words: ['دشداشه', 'ثوب رجالي', 'غتره', 'شماغ', 'بشت', 'قميص رجالي', 'بنطلون رجالي', 'تيشيرت رجالي', 'رجالي', 'للرجال', 'men=', "men's", 'mens='], not: ['عطر', 'ساعه', 'حذاء', 'جزمه', 'نعال', 'شنطه', 'محفظه', 'شامبو', 'مزيل', 'perfume', 'ماكينه', 'شفرات', 'حلاقه', 'جيليت', 'غسول', 'كريم', 'لوشن', 'بخاخ', 'فيتامين', 'edt', 'edp'] },
+      { id: 'women', name: 'ملابس نسائية', words: ['عبايه', 'فستان', 'جلابيه', 'بلوزه', 'تنوره', 'شيله', 'حجاب', 'نسائي', 'للنساء', 'women', "women's", 'dress', 'abaya', 'blouse', 'skirt'], not: ['عطر', 'ساعه', 'حذاء', 'جزمه', 'شنطه', 'حقيبه', 'perfume', 'شامبو', 'فوط', 'ماكينه', 'مزيل', 'عرق', 'طبي', 'شفرات', 'حلاقه', 'مرطب', 'كريم', 'غسول', 'لوشن', 'فيتامين', 'edt', 'edp'] },
+      { id: 'kids', name: 'ملابس أطفال', words: ['ملابس اطفال', 'ملابس بناتي', 'ملابس اولادي', 'بيجامه اطفال', 'طقم اطفال', 'kids wear', 'boys', 'girls', 'baby clothes', 'onesie', 'romper'], not: ['حذاء', 'لعبه'] },
+      { id: 'basics', name: 'ملابس داخلية ونوم', words: ['بيجامه', 'ملابس داخليه', 'فانيله', 'سروال', 'جوارب', 'pajama', 'underwear', 'socks', 'boxer', 'lingerie'], not: ['حفاض', 'diaper'] },
+      { id: 'shoes', name: 'أحذية', words: ['حذاء', 'احذيه', 'جزمه', 'نعال', 'صندل', 'shoe', 'shoes', 'sneaker', 'sandal', 'slipper', 'boots'], not: ['شوكولا', 'رف احذيه', 'منظم احذيه', 'مجفف', 'ملمع', 'معطر', 'مناديل', 'مطهر', 'كيس'] },
+      { id: 'bags', name: 'شنط ومحافظ', words: ['شنطه', 'حقيبه', 'محفظه', 'backpack', 'handbag', 'wallet', 'luggage'], not: ['شنطه عده', 'اكياس', 'شاي', 'تلفزيون', 'حقيبه تبريد', 'زجاجه', 'مياه'] },
+      { id: 'watches', name: 'ساعات ونظارات ومجوهرات', words: ['ساعه يد', 'ساعه رجالي', 'ساعه نسائي', 'نظاره', 'نظارات', 'خاتم', 'سوار', 'قلاده', 'اقراط', 'watch=', 'sunglasses', 'ring=', 'bracelet', 'necklace', 'earrings'], not: ['ساعه ذكيه', 'smart watch'] },
+    ],
+  },
+  {
+    id: 'toys', name: 'ألعاب ومستلزمات أطفال', icon: '🧸',
+    groups: [
+      { id: 'toys', name: 'ألعاب', words: ['لعبه', 'العاب', 'دميه', 'باربي=', 'ليغو', 'ليجو', 'بازل=', 'سياره تحكم', 'مكعبات بناء', 'toy', 'toys', 'lego', 'barbie', 'puzzle', 'doll', 'plush'], not: ['العاب فيديو', 'بلايستيشن', 'playstation', 'xbox', 'ترفيه', 'فرشاه', 'معجون'] },
+      { id: 'babygear', name: 'عربات وكراسي أطفال', words: ['عربه اطفال', 'عربيه اطفال', 'كرسي سياره', 'كرسي اطفال', 'سرير اطفال', 'مشايه', 'حامل اطفال', 'stroller', 'car seat', 'crib', 'walker', 'baby carrier', 'high chair', 'playpen'] },
+      { id: 'feeding', name: 'رضاعات وتغذية', words: ['رضاعه', 'رضاعات', 'لهايه', 'مصاصه اطفال', 'معقم رضاعات', 'شفاط حليب', 'baby bottle', 'feeding bottle', 'pacifier', 'teether', 'sterilizer', 'breast pump', 'sippy'], not: ['زجاجه مياه', 'ماء', 'water', 'حليب', 'تركيبه', 'مروحه', 'formula'] },
+    ],
+  },
+  {
+    id: 'sports', name: 'رياضة وكشتات', icon: '⚽',
+    groups: [
+      { id: 'fitness', name: 'لياقة وأجهزة رياضية', words: ['دامبل', 'اوزان=', 'جهاز مشي', 'سير مشي', 'دراجه ثابته', 'يوجا', 'يوغا', 'حبل نط', 'dumbbell', 'treadmill', 'yoga', 'kettlebell', 'fitness', 'gym='] },
+      { id: 'bikes', name: 'دراجات وسكوترات', words: ['دراجه', 'سيكل', 'سكوتر', 'سكيت', 'bike', 'bicycle', 'scooter', 'skate'] },
+      { id: 'camping', name: 'كشتات ورحلات', words: ['خيمه', 'كشته', 'تخييم', 'كرسي رحلات', 'فرشه', 'مخيم', 'tent', 'camping', 'cooler box', 'sleeping bag'] },
+      { id: 'balls', name: 'كرات ورياضات', words: ['كره قدم', 'كره سله', 'كره طائره', 'مضرب تنس', 'مضرب بادل', 'مضرب ريشه', 'تنس', 'بادل=', 'football', 'basketball', 'tennis', 'padel', 'racket'] },
+    ],
+  },
+  {
+    id: 'stationery', name: 'قرطاسية ومكتب', icon: '✏️',
+    groups: [
+      { id: 'school', name: 'أدوات مدرسية', words: ['قلم', 'اقلام', 'دفتر', 'دفاتر', 'مقلمه', 'ممحاه', 'مبراه', 'مسطره', 'الوان خشبيه', 'الوان شمعيه', 'الوان مائيه', 'تلوين', 'شنطه مدرسيه', 'pen=', 'pencil', 'notebook', 'eraser', 'crayons', 'markers', 'school bag'], not: ['خدمه', 'سياره', 'حواجب', 'شفاه'] },
+      { id: 'office', name: 'مستلزمات مكتب', words: ['ورق طباعه', 'ورق a4', 'a4', 'دباسه', 'ملف=', 'ملفات', 'حبر طابعه', 'شريط لاصق', 'stapler', 'folder', 'ink=', 'toner cartridge', 'tape='], not: ['لاصق جروح', 'حفاض'] },
+      { id: 'books', name: 'كتب', words: ['كتاب', 'كتب=', 'روايه', 'قصص', 'book=', 'books', 'novel'], not: ['كتاب طبخ'] },
+    ],
+  },
+  {
+    id: 'auto', name: 'سيارات', icon: '🚗',
+    groups: [
+      { id: 'carcare', name: 'زيوت وعناية سيارات', words: ['زيت محرك', 'زيت سياره', 'شامبو سيارات', 'ملمع سيارات', 'engine oil', 'motor oil', 'car wash', 'car shampoo'] },
+      { id: 'caracc', name: 'إكسسوارات سيارات', words: ['للسياره', 'للسيارات', 'سياره=', 'حامل جوال سياره', 'كاميرا سياره', 'شاحن سياره', 'اطار سياره', 'اطارات', 'كفرات', 'car charger', 'dash cam', 'tyre', 'tire', 'car='], not: ['سياره تحكم', 'لعبه', 'كرسي سياره', 'car seat', 'خدمه', 'فحص'] },
     ],
   },
   {
     id: 'pets', name: 'حيوانات أليفة', icon: '🐱',
     groups: [
       { id: 'cats', name: 'قطط', words: ['قطط', 'قطه', 'cat=', 'cat food', 'whiskas', 'ويسكاس', 'رمل قطط'] },
-      { id: 'dogs', name: 'كلاب وطيور', words: ['كلاب', 'كلب=', 'dog=', 'طيور', 'bird='] },
+      { id: 'dogs', name: 'كلاب وطيور وأسماك زينة', words: ['كلاب', 'كلب=', 'dog=', 'طيور', 'bird=', 'اسماك زينه', 'حوض سمك', 'aquarium'] },
     ],
   },
 ];
@@ -164,9 +274,8 @@ export function foodGuard(groups: Group[]): string | null {
   return groups.some((g) => FOOD_GROUPS.has(g)) ? notRegex(NOT_FOOD_WORDS) : null;
 }
 
-/** Shown now: food, drinks, cleaning and personal care. The rest come in later phases. */
-const LATER = new Set(['electronics', 'home', 'pets']);
-export const ACTIVE_DEPARTMENTS = DEPARTMENTS.filter((d) => !LATER.has(d.id));
+/** Every department is shown (Fawaz 2026-12-21: all categories, electronics and clothing included). */
+export const ACTIVE_DEPARTMENTS = DEPARTMENTS;
 
 export const findDepartment = (id: string) => ACTIVE_DEPARTMENTS.find((d) => d.id === id);
 
@@ -203,20 +312,14 @@ export function inGroup(normName: string, g: Group): boolean {
 const norm = (s: string) =>
   s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim();
 
-/** False for products of the later phases (electronics, home, pets) that fit no current department. */
-export function inScope(name: string): boolean {
-  const n = norm(name);
-  const later = DEPARTMENTS.filter((d) => LATER.has(d.id)).some((d) => d.groups.some((g) => inGroup(n, g)));
-  if (!later) return true;
-  return ACTIVE_DEPARTMENTS.some((d) => d.groups.some((g) => inGroup(n, g)));
+/** Every product is collected now: all categories are in scope. */
+export function inScope(_name: string): boolean {
+  return true;
 }
 
-const DEVICE = /(ماكينه|جهاز|واط|اداه|كهربائي|شاحن|الشحن|خلاط|مكواه|سخان|قلايه|غلايه)/;
-/** Stricter than inScope, for picked lists like hot deals: must fit a current department, no later one, and not be a device. */
+/** For picked lists (home shelves, savings): the product fits at least one department, so it shows somewhere. */
 export function strictlyInScope(name: string): boolean {
   const n = norm(name);
-  if (DEVICE.test(n)) return false;
-  if (DEPARTMENTS.filter((d) => LATER.has(d.id)).some((d) => d.groups.some((g) => inGroup(n, g)))) return false;
   return ACTIVE_DEPARTMENTS.some((d) => d.groups.some((g) => inGroup(n, g)));
 }
 

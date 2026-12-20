@@ -1,11 +1,9 @@
 // Sends collected items to the ingest_items RPC in chunks (or prints them when DRY_RUN is set).
 import type { Item } from './lib.ts';
-import { inScope } from '../../src/lib/taxonomy.ts';
 
 export async function sendItems(store: string, all: Item[]) {
-  // Current phase: food, drinks, cleaning and personal care only.
-  const items = all.filter((i) => inScope(i.name));
-  if (items.length < all.length) console.log(`${store}: skipped ${all.length - items.length} out-of-scope items`);
+  // All categories are collected (Fawaz 2026-12-21).
+  const items = all;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   const token = process.env.INGEST_TOKEN;

@@ -385,7 +385,6 @@ export async function storeProducts(storeId: string, limit = 90, groups?: Group[
   const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
   const order = new Map(ids.map((id, i) => [id, i]));
   const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
-    .filter((r) => strictlyInScope(r.name_ar) || storeId === 'nader')
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
     .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   // On a store's page every card shows THAT store's price, name and discount, never another store's.

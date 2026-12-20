@@ -5,7 +5,6 @@
 // Usage: node --experimental-strip-types scripts/collect/catalog.ts <cityhyper|drops>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { decodeEntities, politeGet, type Item } from './lib.ts';
-import { strictlyInScope } from '../../src/lib/taxonomy.ts';
 import { sendItems } from './send.ts';
 import { productFromLd } from './ld.ts';
 
@@ -19,12 +18,12 @@ type Source = {
 };
 
 const SOURCES: Record<string, Source> = {
-  // City Hypermarket: category is in the path; read groceries, fresh food and everyday care only.
+  // City Hypermarket: every Arabic product page (all departments since 2026-12-21).
   cityhyper: {
     store: 'cityhyper',
     sitemap: 'https://www.cityhyper.com/ar/sitemap.xml',
     maps: /\/sitemap\/products-/,
-    keep: (u) => /^https:\/\/www\.cityhyper\.com\/ar\//.test(u) && !/\/ar\/(home-living|electronics?|mobiles?|computers?|appliances?|[a-z-]*-appliances|toys?|fashion|clothing|apparel|stationery|sports?|automotive|garden|furniture|luggage|footwear|jewel[a-z]*|watches)\//.test(u),
+    keep: (u) => /^https:\/\/www\.cityhyper\.com\/ar\//.test(u),
   },
   // Drops: quick grocery delivery; product URLs carry no name, so every Arabic product page is read.
   drops: {
@@ -32,12 +31,12 @@ const SOURCES: Record<string, Source> = {
     sitemap: 'https://drops.me/sitemap.xml',
     keep: (u) => /\/ar-kw\/p\//.test(u),
   },
-  // Mumzworld (Kuwait, Arabic): mother and baby shop; only baby food, milk, diapers, wipes and baby care by URL words.
+  // Mumzworld (Kuwait, Arabic): mother and baby shop, every product (all departments since 2026-12-21).
   mumzworld: {
     store: 'mumzworld',
     sitemap: 'https://www.mumzworld.com/media/sitemaps/kw-ar/sitemap_index.xml',
     maps: /sitemap_product_/,
-    keep: (u) => /\/kw-ar\//.test(u) && /diaper|nappy|nappies|pants|wipes|formula|milk|cereal|puree|pouch|baby-food|snack|biscuit|rusk|shampoo|lotion|cream|wash|soap|powder|sanitizer|detergent|pampers|huggies|molfix|similac|aptamil|nan-|nido|bebelac|cerelac|johnson|sebamed|mustela/.test(u) && !/stroller|car-seat|crib|toy|bottle-warmer|steriliser|sterilizer|pump|monitor|carrier|playmat|trampoline|bag|dress|shoe|tshirt|t-shirt|pajama|bib|blanket/.test(u),
+    keep: (u) => /\/kw-ar\//.test(u),
   },
   // Lil'Baby (Kuwait): small baby shop, Arabic product pages.
   lilbaby: {
@@ -107,8 +106,8 @@ for (const url of urls) {
   const it = html && productFromLd(html, url);
   if (!it) {
     if (++noData <= 3) console.log(`no product data: ${url} (page ${html ? html.length + ' chars' : 'missing'}${html ? ', ld blocks ' + (html.match(/ld\+json/g)?.length ?? 0) : ''})`);
-  } else if (strictlyInScope(it.name)) batch.push(it);
+  } else batch.push(it);
   if (batch.length >= 200) await flush();
 }
 await flush();
-console.log(`${src.store}: read ${read} pages (${noData} without product data), sent ${kept} in-scope products`);
+console.log(`${src.store}: read ${read} pages (${noData} without product data), sent ${kept} products`);

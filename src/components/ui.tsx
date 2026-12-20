@@ -29,6 +29,20 @@ export const DEPT_ICON: Record<string, { icon: IconName; tint: string }> = {
   cleaning: { icon: 'spray-bottle', tint: '#7b61ff' },
   care: { icon: 'lotion', tint: '#e67e22' },
   baby: { icon: 'baby-bottle', tint: '#ef6fa0' },
+  men: { icon: 'face-man', tint: '#1e3a8a' },
+  women: { icon: 'face-woman', tint: '#c2185b' },
+  kids: { icon: 'human-child', tint: '#f59e0b' },
+  beauty: { icon: 'lipstick', tint: '#ad1457' },
+  health: { icon: 'pill', tint: '#2e7d32' },
+  electronics: { icon: 'cellphone', tint: '#1565c0' },
+  appliances: { icon: 'washing-machine', tint: '#455a64' },
+  household: { icon: 'sofa', tint: '#8d6e63' },
+  fashion: { icon: 'tshirt-crew', tint: '#6a1b9a' },
+  toys: { icon: 'teddy-bear', tint: '#f57c00' },
+  sports: { icon: 'soccer', tint: '#00897b' },
+  stationery: { icon: 'pencil', tint: '#5d4037' },
+  auto: { icon: 'car', tint: '#37474f' },
+  pets: { icon: 'paw', tint: '#795548' },
 };
 
 export function DeptIcon({ id, size = 22, boxed = true }: { id: string; size?: number; boxed?: boolean }) {

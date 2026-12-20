@@ -1,7 +1,6 @@
 // Adapters for the two Magento stores (Maqadhe, Sheeel). Both allow product and category
 // pages in robots.txt (checked again on every request by politeGet).
 import { decodeEntities, makeItem, mapCategory, politeGet, type Item } from './lib.ts';
-import { strictlyInScope } from '../../src/lib/taxonomy.ts';
 
 const attr = (s: string, re: RegExp) => s.match(re)?.[1];
 
@@ -98,7 +97,8 @@ export async function collectMaqadhe(maxPagesPerCategory = Number(process.env.MA
 // Current phase: the supermarket only (food, drinks, cleaning, personal and baby care).
 const SHEEEL_SECTIONS = ['hot-deals', 'food-cupboard', 'chocolate-snacks', 'water-beverages', 'fruits-vegetables', 'frozen', 'cleaning', 'cleaning-household', 'disposable', 'personal-care', 'baby-care', 'imported-for-you'].map((s) => `supermarket/${s}.html`);
 
-const NOT_GROCERY = /عطر|مطعم|صالون|جلسة|جلسه|وجبة|وجبه|تكفي|عيادة|عياده|فندق|منتجع|\bED[TP]\b|Parfum|\d+\s*W\b|Electric|Maker|كهربائي|ساعة|نظارة|Apple|شحن/i;
+// Services and vouchers are not products: everything else is collected (all categories since 2026-12-21).
+const NOT_GROCERY = /مطعم|صالون|جلسة|جلسه|وجبة|وجبه|تكفي|عيادة|عياده|فندق|منتجع|قسيمة|قسيمه|voucher/i;
 
 /** Product pages in Sheeel's Arabic sitemap whose name fits the current phase. */
 async function sheeelSitemap(): Promise<string[]> {
@@ -110,7 +110,7 @@ async function sheeelSitemap(): Promise<string[]> {
     if (!xml) continue;
     for (const m of xml.matchAll(/<url><loc>(https:\/\/www\.sheeel\.com\/ar\/[^<\/]+\.html)<\/loc>.*?<image:title>([^<]*)<\/image:title>/gs)) {
       const name = decodeEntities(m[2]);
-      if (strictlyInScope(name) && !NOT_GROCERY.test(name)) out.push(m[1]);
+      if (!NOT_GROCERY.test(name)) out.push(m[1]);
     }
   }
   return [...new Set(out)];
