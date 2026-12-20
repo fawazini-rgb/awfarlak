@@ -1,4 +1,5 @@
 import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
+import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -6,7 +7,7 @@ import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-g
 import { DealBanner, DeptIcon, Icon, SectionHead, storeTint } from '@/components/ui';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeProducts, storesWithProducts, type StoreCount, searchProducts, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
@@ -19,7 +20,7 @@ export default function HomeScreen() {
   const st = useMemo(() => styles(c), [c]);
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
-  const railW = wide ? 230 : 84;
+  const railW = wide ? 230 : 0; // phones get a category row and a bottom bar instead of the side rail
   const mainW = Math.min(width, PAGE_MAX) - railW - Spacing.two * 2;
 
   const params = useLocalSearchParams<{ dept?: string; group?: string; store?: string }>();
@@ -65,12 +66,12 @@ export default function HomeScreen() {
               </Pressable>
             )}
           </View>
-          <Link href="/add" asChild>
+          {wide && <Link href="/add" asChild>
             <Pressable style={st.topBtn} accessibilityLabel="أضف سعر">
               <Icon name="plus-circle-outline" size={20} color="#fff" />
-              {wide && <Text style={st.topBtnText}>أضف سعر</Text>}
+              <Text style={st.topBtnText}>أضف سعر</Text>
             </Pressable>
-          </Link>
+          </Link>}
           <Link href="/settings" asChild>
             <Pressable style={st.topBtn} accessibilityLabel="الإعدادات">
               <Icon name="cog-outline" size={20} color="#fff" />
@@ -78,8 +79,11 @@ export default function HomeScreen() {
           </Link>
         </View>
       </View>
+      {!wide && !searching && (
+        <CategoryChips dept={dept} hot={hot} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
+      )}
       <View style={st.page}>
-        <SideMenu wide={wide} width={railW} dept={dept} hot={hot} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />
+        {wide && <SideMenu wide={wide} width={railW} dept={dept} hot={hot} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
           {!searching && <StoreStrip selected={storeId} onPick={pickStore} />}
           {searching ? (
@@ -93,9 +97,86 @@ export default function HomeScreen() {
           ) : dept ? (
             <DepartmentView key={dept.id + (groupId ?? '')} dept={dept} groupId={groupId || undefined} width={mainW} onGroup={(g) => select(dept.id, g)} />
           ) : (
-            <HomeShelves onMore={(d) => select(d)} />
+            <HomeShelves onMore={(d) => select(d)} onSearch={setQ} />
           )}
         </View>
+      </View>
+      {!wide && <BottomBar home={!dept && !hot && !basics && !storeId && !searching} hot={hot} basics={basics} onSelect={(d) => { setQ(''); select(d); }} />}
+    </View>
+  );
+}
+
+/** Phones: departments as a sliding row under the search bar. */
+function CategoryChips({ dept, hot, basics, storeSelected, onSelect }: { dept?: Department; hot: boolean; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const items = [{ id: HOT, name: 'العروض النارية' }, { id: BASICS, name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, name: d.name }))];
+  const current = storeSelected ? undefined : hot ? HOT : basics ? BASICS : dept?.id;
+  return (
+    <View style={st.chipBar}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+        {items.map((it) => {
+          const on = current === it.id;
+          return (
+            <Pressable key={it.id} onPress={() => onSelect(on ? undefined : it.id)} style={[st.catChip, on && st.catChipOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={it.name}>
+              <DeptIcon id={it.id} size={15} />
+              <Text style={[st.catChipText, on && { color: c.onAccent }]} numberOfLines={1}>{it.name}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Phones: the main places, always one tap away. */
+function BottomBar({ home, hot, basics, onSelect }: { home: boolean; hot: boolean; basics: boolean; onSelect: (d?: string) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const tab = (on: boolean, icon: React.ComponentProps<typeof Icon>["name"], label: string, onPress: () => void) => (
+    <Pressable key={label} onPress={onPress} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
+      <View style={[st.tabIcon, on && { backgroundColor: c.soft }]}>
+        <Icon name={icon} size={22} color={on ? c.accent : c.textSecondary} />
+      </View>
+      <Text style={[st.tabText, on && { color: c.accent, fontWeight: '800' }]}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={st.bottomBar}>
+      {tab(home, 'home-variant', 'الرئيسية', () => onSelect())}
+      {tab(hot, 'fire', 'العروض', () => onSelect(HOT))}
+      {tab(basics, 'basket', 'الأساسية', () => onSelect(BASICS))}
+      {tab(false, 'plus-circle', 'أضف سعر', () => router.push('/add'))}
+    </View>
+  );
+}
+
+const QUICK = ['لبن', 'دجاج', 'رز', 'بيض', 'لحم مفروم', 'حليب', 'زيت', 'مناديل'];
+
+/** Home page welcome: what the site is, live numbers, and one-tap searches. */
+function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [stats, setStats] = useState<{ products: number; stores: number; updated: string | null } | null>(null);
+  useEffect(() => { siteStats().then(setStats).catch(() => {}); }, []);
+  const ago = stats?.updated ? Math.max(1, Math.round((Date.now() - new Date(stats.updated).getTime()) / 60000)) : null;
+  return (
+    <View style={st.welcome}>
+      <Text style={st.welcomeTitle}>قارن أسعار الكويت ووفّر 💰</Text>
+      <Text style={st.welcomeSub}>أسعار حقيقية من المحلات نفسها، والعروض الوهمية مخفية.</Text>
+      {stats && (
+        <View style={st.statRow}>
+          <View style={st.stat}><Text style={st.statNum}>{stats.products.toLocaleString('en')}</Text><Text style={st.statLabel}>منتج</Text></View>
+          <View style={st.stat}><Text style={st.statNum}>{stats.stores}</Text><Text style={st.statLabel}>محل وجمعية</Text></View>
+          {ago != null && <View style={st.stat}><Text style={st.statNum}>{ago < 60 ? `${ago} د` : `${Math.round(ago / 60)} س`}</Text><Text style={st.statLabel}>آخر تحديث</Text></View>}
+        </View>
+      )}
+      <View style={st.quickRow}>
+        {QUICK.map((w) => (
+          <Pressable key={w} onPress={() => onSearch(w)} style={st.quick} accessibilityRole="button" accessibilityLabel={`ابحث عن ${w}`}>
+            <Text style={st.quickText}>{w}</Text>
+          </Pressable>
+        ))}
       </View>
     </View>
   );
@@ -139,7 +220,7 @@ function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSe
   );
 }
 
-function HomeShelves({ onMore }: { onMore: (dept: string) => void }) {
+function HomeShelves({ onMore, onSearch }: { onMore: (dept: string) => void; onSearch: (q: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [savings, setSavings] = useState<BrowseRow[]>([]);
@@ -160,6 +241,7 @@ function HomeShelves({ onMore }: { onMore: (dept: string) => void }) {
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
+      <HomeHero onSearch={onSearch} />
       <DealBanner rows={deals} />
       <ProductShelf title="العروض النارية" icon={HOT} rows={deals} onMore={() => onMore(HOT)} />
       <ProductShelf title="أكبر فرق سعر بين المحلات" icon="basics" rows={savings} />
@@ -459,4 +541,22 @@ const styles = (c: Palette) =>
     text: { color: c.text, textAlign: 'center' },
     btn: { backgroundColor: c.text, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
     btnText: { color: c.background, fontWeight: '600' },
+    chipBar: { backgroundColor: c.background, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
+    catChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 999, backgroundColor: c.card },
+    catChipOn: { backgroundColor: c.accent },
+    catChipText: { color: c.text, fontSize: 13, fontWeight: '700' },
+    bottomBar: { flexDirection: 'row', backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 6, paddingBottom: 10 },
+    tab: { flex: 1, alignItems: 'center', gap: 2 },
+    tabIcon: { width: 48, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+    tabText: { color: c.textSecondary, fontSize: 11, fontWeight: '600' },
+    welcome: { backgroundColor: c.deep, borderRadius: 20, padding: Spacing.three, marginHorizontal: 5, marginBottom: Spacing.three, gap: 8 },
+    welcomeTitle: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'right' },
+    welcomeSub: { color: '#ffffffd9', fontSize: 14, textAlign: 'right', lineHeight: 21 },
+    statRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+    stat: { flex: 1, backgroundColor: '#ffffff1f', borderRadius: 14, paddingVertical: 10, alignItems: 'center' },
+    statNum: { color: c.sun, fontSize: 20, fontWeight: '900' },
+    statLabel: { color: '#ffffffcc', fontSize: 11 },
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+    quick: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+    quickText: { color: c.deep, fontSize: 13, fontWeight: '800' },
   });
