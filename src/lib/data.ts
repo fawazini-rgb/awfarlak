@@ -73,8 +73,10 @@ export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', data.map((d) => d.product_id));
   const order = new Map(data.map((d, i) => [d.product_id, i]));
   const rows: SearchRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[])
+    .filter((r) => strictlyInScope(r.name_ar))
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
-    .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+    .slice(0, limit);
   return withPrices(rows);
 }
 
@@ -218,14 +220,16 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
 /** Products sold by the most stores (the best to compare), for the opening screen. */
 export async function topProducts(limit = 60): Promise<BrowseRow[]> {
   if (!supabase) return PRODUCTS.slice(0, limit);
-  const { data: best, error } = await supabase.from('product_best').select('product_id').order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit);
+  const { data: best, error } = await supabase.from('product_best').select('product_id').order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit * 3);
   if (error) throw error;
   if (!best?.length) return [];
   const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best.map((b) => b.product_id));
   const order = new Map(best.map((b, i) => [b.product_id, i]));
   const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
+    .filter((r) => strictlyInScope(r.name_ar))
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
-    .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+    .slice(0, limit);
   return withPrices(rows);
 }
 
@@ -283,4 +287,36 @@ export async function hotDeals(limit = 60, minPct = 15): Promise<BrowseRow[]> {
     if (n < cap) { picked.push(r); per.set(r.deal!.store, n + 1); } else rest.push(r);
   }
   return [...picked, ...rest].slice(0, limit).sort((a, b) => b.deal!.pct - a.deal!.pct);
+}
+
+export type StoreCount = { id: string; nameAr: string; count: number };
+/** Stores that have products, with how many. Al-Nader always comes first (Fawaz's home market). */
+export async function storesWithProducts(): Promise<StoreCount[]> {
+  if (!supabase) return [];
+  const stores = await getStores();
+  const counts = await Promise.all(
+    stores.map(async (s) => {
+      const { count } = await supabase!.from('listings').select('id', { count: 'exact', head: true }).eq('store_id', s.id);
+      return { id: s.id, nameAr: s.nameAr, count: count ?? 0 };
+    }),
+  );
+  return counts
+    .filter((s) => s.count > 0 || s.id === 'nader')
+    .sort((a, b) => Number(b.id === 'nader') - Number(a.id === 'nader') || b.count - a.count);
+}
+
+/** Products one store sells, newest first. */
+export async function storeProducts(storeId: string, limit = 90): Promise<BrowseRow[]> {
+  if (!supabase) return [];
+  const { data: ls, error } = await supabase.from('listings').select('product_id').eq('store_id', storeId).order('id', { ascending: false }).limit(limit);
+  if (error) throw error;
+  const ids = [...new Set((ls ?? []).map((l) => l.product_id))];
+  if (!ids.length) return [];
+  const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
+    .filter((r) => strictlyInScope(r.name_ar) || storeId === 'nader')
+    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  return withPrices(rows);
 }

@@ -2,10 +2,10 @@ import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { ProductGrid, ProductShelf } from '@/components/product-grid';
+import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { biggestSavings, browseProducts, hotDeals, searchProducts, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, hotDeals, storeProducts, storesWithProducts, type StoreCount, searchProducts, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
@@ -20,11 +20,13 @@ export default function HomeScreen() {
   const railW = wide ? 230 : 84;
   const mainW = Math.min(width, PAGE_MAX) - railW - Spacing.two * 2;
 
-  const params = useLocalSearchParams<{ dept?: string; group?: string }>();
+  const params = useLocalSearchParams<{ dept?: string; group?: string; store?: string }>();
+  const storeId = params.store || undefined;
   const hot = params.dept === HOT;
   const dept = params.dept && !hot ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
-  const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '' });
+  const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '' });
+  const pickStore = (id?: string) => { setQ(''); router.setParams({ dept: '', group: '', store: id ?? '' }); };
 
   const [q, setQ] = useState('');
   const searching = q.trim().length > 0;
@@ -46,7 +48,7 @@ export default function HomeScreen() {
         }}
       />
       <View style={st.page}>
-        <SideMenu wide={wide} width={railW} dept={dept} hot={hot} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />
+        <SideMenu wide={wide} width={railW} dept={dept} hot={hot} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />
         <View style={st.main}>
           <View style={st.searchWrap}>
             <TextInput
@@ -64,8 +66,11 @@ export default function HomeScreen() {
               </Pressable>
             )}
           </View>
+          {!searching && <StoreStrip selected={storeId} onPick={pickStore} />}
           {searching ? (
             <SearchResults q={q} width={mainW} />
+          ) : storeId ? (
+            <StoreView key={storeId} storeId={storeId} width={mainW} />
           ) : hot ? (
             <HotDealsView width={mainW} />
           ) : dept ? (
@@ -79,7 +84,7 @@ export default function HomeScreen() {
   );
 }
 
-function SideMenu({ wide, width, dept, hot, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
+function SideMenu({ wide, width, dept, hot, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
@@ -87,7 +92,7 @@ function SideMenu({ wide, width, dept, hot, groupId, onSelect }: { wide: boolean
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
       {wide && <Text style={st.railTitle}>الأقسام</Text>}
       {items.map((it) => {
-        const on = (hot ? HOT : dept?.id ?? undefined) === it.id;
+        const on = !storeSelected && (hot ? HOT : dept?.id ?? undefined) === it.id;
         return (
           <View key={it.id ?? 'home'}>
             <Pressable
@@ -145,7 +150,7 @@ function HomeShelves({ onMore }: { onMore: (dept: string) => void }) {
       </View>
       <ProductShelf title="🔥 العروض النارية" rows={deals} onMore={() => onMore(HOT)} />
       <ProductShelf title="💰 أكبر فرق سعر بين المحلات" rows={savings} />
-      <ProductShelf title="⭐ الأكثر مقارنة" rows={top} />
+      <ProductShelf title="⭐ الأكثر مقارنة" rows={top.filter((r) => (r.storeCount ?? 0) > 1)} />
       {DEPARTMENTS.map((d) => (
         <ProductShelf key={d.id} title={`${d.icon} ${d.name}`} rows={shelves[d.id] ?? []} onMore={() => onMore(d.id)} />
       ))}
@@ -210,6 +215,80 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
       </View>
     );
   return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
+}
+
+let storeCache: StoreCount[] | null = null;
+/** Row of markets at the top of the site: Al-Nader first, then every store we have products from. */
+function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: string) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [stores, setStores] = useState(storeCache);
+  useEffect(() => {
+    if (storeCache) return;
+    storesWithProducts()
+      .then((s) => setStores((storeCache = s)))
+      .catch(() => {});
+  }, []);
+  if (!stores?.length) return null;
+  return (
+    <View style={st.storeStrip}>
+      <Text style={st.storeStripTitle}>الأسواق</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5 }}>
+        {stores.map((s) => {
+          const on = selected === s.id;
+          return (
+            <Pressable key={s.id} onPress={() => onPick(on ? undefined : s.id)} style={[st.storeTile, on && st.storeTileOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={s.nameAr}>
+              <View style={[st.storeBadge, on && { backgroundColor: c.onAccent }]}>
+                <Text style={[st.storeBadgeText, on && { color: c.accent }]}>{s.nameAr.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text>
+              </View>
+              <Text style={[st.storeName, on && { color: c.onAccent }]} numberOfLines={1}>{s.nameAr}</Text>
+              <Text style={[st.storeCount, on && { color: c.onAccent }]}>{s.count.toLocaleString('en')} منتج</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+function StoreView({ storeId, width }: { storeId: string; width: number }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [rows, setRows] = useState<BrowseRow[] | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const names = useStoreNames();
+  const name = names?.get(storeId) ?? '';
+  useEffect(() => {
+    let alive = true;
+    setRows(null);
+    setError(false);
+    storeProducts(storeId, 120)
+      .then((r) => alive && setRows(r))
+      .catch(() => alive && setError(true));
+    return () => {
+      alive = false;
+    };
+  }, [storeId, retry]);
+  const header = <Text style={[st.deptTitle, { marginBottom: Spacing.two }]}>🏪 {name}</Text>;
+  if (error)
+    return (
+      <View style={st.center}>
+        {header}
+        <Text style={st.text}>ما قدرنا نجيب منتجات السوق. تأكد من الإنترنت.</Text>
+        <Pressable onPress={() => setRetry((n) => n + 1)} style={st.btn}>
+          <Text style={st.btnText}>حاول مرة ثانية</Text>
+        </Pressable>
+      </View>
+    );
+  if (rows === null)
+    return (
+      <View>
+        {header}
+        <ActivityIndicator style={{ marginTop: Spacing.five }} />
+      </View>
+    );
+  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما عندنا منتجات من هالسوق للحين.</Text>} />;
 }
 
 function HotDealsView({ width }: { width: number }) {
@@ -305,6 +384,14 @@ const styles = (c: Palette) =>
     input: { backgroundColor: c.background, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, paddingLeft: 40, fontSize: 16, color: c.text, textAlign: 'right', minHeight: 48 },
     clear: { position: 'absolute', left: 4, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     clearText: { color: c.textSecondary, fontSize: 16 },
+    storeStrip: { marginBottom: Spacing.three },
+    storeStripTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right', marginHorizontal: 5, marginBottom: 6 },
+    storeTile: { width: 112, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.background },
+    storeTileOn: { backgroundColor: c.accent, borderColor: c.accent },
+    storeBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
+    storeBadgeText: { color: c.onAccent, fontSize: 18, fontWeight: '800' },
+    storeName: { color: c.text, fontSize: 13, fontWeight: '700', textAlign: 'center' },
+    storeCount: { color: c.textSecondary, fontSize: 11, textAlign: 'center' },
     hero: { backgroundColor: c.accent, borderRadius: 14, padding: Spacing.three, marginHorizontal: 5, marginBottom: Spacing.four, gap: 4 },
     heroTitle: { color: c.onAccent, fontSize: 20, fontWeight: '800', textAlign: 'right' },
     heroSub: { color: c.onAccent, fontSize: 13, textAlign: 'right', lineHeight: 20 },
