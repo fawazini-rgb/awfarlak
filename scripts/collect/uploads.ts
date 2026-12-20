@@ -16,7 +16,7 @@ const KEY = process.env.SUPABASE_ANON_KEY!;
 const H = { apikey: KEY, authorization: `Bearer ${KEY}` };
 const MAX_FILES = Number(process.env.UPLOADS_MAX ?? 60);
 
-type Store = { id: string; name_ar: string; name_en: string };
+export type Store = { id: string; name_ar: string; name_en: string };
 
 async function listFiles(prefix = ''): Promise<string[]> {
   const res = await fetch(`${URL_}/storage/v1/object/list/flyers`, {
@@ -65,7 +65,7 @@ async function load(path: string): Promise<Anthropic.ContentBlockParam | null> {
   return { type: 'image', source: { type: 'base64', media_type: media as 'image/jpeg', data: buf.toString('base64') } };
 }
 
-function schema(storeIds: string[]) {
+export function schema(storeIds: string[]) {
   return {
     type: 'object',
     properties: {
@@ -94,12 +94,12 @@ function schema(storeIds: string[]) {
   } as const;
 }
 
-const SYSTEM = `You read Kuwaiti supermarket and co-op flyers (photos, screenshots or PDFs).
+export const SYSTEM = `You read Kuwaiti supermarket and co-op flyers (photos, screenshots or PDFs).
 Return the store (pick its id from the list; "unknown" when you cannot tell), the offer end date if printed, and EVERY product with a readable price.
 Rules: prices are KWD; "950 فلس" or ".950" = 0.950. Arabic decimal comma "٢،٢٥" = 2.25. "6 × 1.5 لتر" = size 1.5 L, pack_count 6.
 "للكيلو / per kg" = size 1 kg. Never invent a product, size or price you cannot read. Skip products with no readable price.`;
 
-const toSize = (size: number, unit: string): { qty: number; unit: Item['unit'] } =>
+export const toSize = (size: number, unit: string): { qty: number; unit: Item['unit'] } =>
   unit === 'g' ? { qty: +(size / 1000).toFixed(4), unit: 'kg' } : unit === 'ml' ? { qty: +(size / 1000).toFixed(4), unit: 'L' }
   : unit === 'kg' || unit === 'L' ? { qty: size > 0 ? size : 1, unit } : { qty: 1, unit: 'pc' };
 

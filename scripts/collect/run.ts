@@ -5,6 +5,7 @@ import type { Item } from './lib.ts';
 import { collectD4D, D4D_STORES } from './d4d.ts';
 import { refineWithAI } from './ai.ts';
 import { collectUploads } from './uploads.ts';
+import { collectInstagram } from './instagram.ts';
 import { collectMaqadhe, collectSheeel } from './magento.ts';
 
 const SOURCES: Record<string, () => Promise<Item[]>> = {
@@ -66,6 +67,14 @@ if (which === 'all' || which === 'uploads') {
     for (const [store, items] of Object.entries(await collectUploads())) await send(store, items);
   } catch (e) {
     console.error('uploads failed:', (e as Error).message);
+    process.exitCode = 1;
+  }
+}
+if (which === 'all' || which === 'instagram') {
+  try {
+    for (const [store, items] of Object.entries(await collectInstagram())) await send(store, items);
+  } catch (e) {
+    console.error('instagram failed:', (e as Error).message);
     process.exitCode = 1;
   }
 }
