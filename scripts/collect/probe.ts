@@ -44,7 +44,7 @@ async function probe(url: string) {
         } catch { /* not Shopify */ }
       }
     }
-    if (/robots\.txt$|\.xml(\?.*)?$/.test(u.pathname)) {
+    if (/robots\.txt$|\.xml$|\/sitemaps?\//.test(u.pathname)) {
       const txt = await politeGet(url);
       if (!txt) return console.log('no file');
       const locs = [...txt.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
