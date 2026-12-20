@@ -1,6 +1,5 @@
 -- Join the same product across stores by its barcode (Fawaz 2026-12-20: more real comparisons).
 -- City Hyper and Drops publish barcodes on their product pages.
-
 create or replace function public.gtin_ok(raw text) returns text language plpgsql immutable as $$
 declare d text := regexp_replace(coalesce(raw, ''), '\D', '', 'g'); s int := 0; i int;
 begin
@@ -13,7 +12,6 @@ begin
   if (10 - s % 10) % 10 <> right(d, 1)::int then return null; end if;
   return d;
 end $$;
-
 create or replace function public.ingest_items(p_token text, p_store text, p_items jsonb)
 returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -26,7 +24,6 @@ begin
     raise exception 'bad token';
   end if;
   if not exists (select 1 from stores where id = p_store) then raise exception 'unknown store'; end if;
-
   for it in select * from jsonb_array_elements(p_items) loop
     v_price := nullif(it->>'price', '')::numeric;
     v_old := nullif(it->>'old_price', '')::numeric;
@@ -35,7 +32,6 @@ begin
        or (it->>'unit') not in ('kg','L','pc') or (v_until is not null and v_until < current_date) then
       n_skip := n_skip + 1; continue;
     end if;
-
     v_key := it->>'match_key';
     v_gtin := public.gtin_ok(it->>'gtin');
     v_product := null;
@@ -55,16 +51,13 @@ begin
               it->>'image')
       returning id into v_product;
     end if;
-
     insert into listings (store_id, product_id, qty, pack_count, url, external_id)
     values (p_store, v_product, (it->>'qty')::numeric, greatest(coalesce((it->>'pack_count')::int, 1), 1), it->>'url', it->>'external_id')
     on conflict (store_id, product_id, qty, pack_count) do update set url = excluded.url, external_id = coalesce(excluded.external_id, listings.external_id)
     returning id into v_listing;
-
     select id, price, was_price, in_stock into v_last from price_observations
      where listing_id = v_listing and status = 'live' and not shareholder_only
      order by observed_at desc limit 1;
-
     if v_last.id is not null and v_last.price = v_price and v_last.was_price is not distinct from v_old
        and v_last.in_stock = coalesce((it->>'in_stock')::boolean, true) then
       update price_observations set observed_at = now(), valid_until = coalesce(v_until, valid_until) where id = v_last.id;
@@ -75,14 +68,12 @@ begin
       n_ins := n_ins + 1;
     end if;
   end loop;
-
   insert into ingest_runs (store_id, items, inserted, refreshed, skipped)
   values (p_store, jsonb_array_length(p_items), n_ins, n_ref, n_skip);
   return jsonb_build_object('inserted', n_ins, 'refreshed', n_ref, 'skipped', n_skip);
 end $$;
 revoke all on function public.ingest_items from public;
 grant execute on function public.ingest_items to anon, authenticated;
-
 -- Drops uses the barcode as its product id: give those products their barcode now.
 update public.products p set gtin = g.gtin
 from (
