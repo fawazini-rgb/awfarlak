@@ -77,3 +77,11 @@ test('a price far below the others (single can joined to a carton) is hidden', a
   assert.deepEqual(dropOutliers([{ unitPrice: 0.003 }, { unitPrice: 0.105 }, { unitPrice: 0.1 }]).map((e) => e.unitPrice), [0.105, 0.1]);
   assert.deepEqual(dropOutliers([{ unitPrice: 0.09 }, { unitPrice: 2.7 }]).map((e) => e.unitPrice), [2.7]);
 });
+
+test('a pack with no count in its name is compared as the same pack (Sebamed wipes: Drops vs Mumzworld)', () => {
+  const drops = offer({ listingId: 1, store: store('drops'), price: 1.6, qty: 1, packCount: 1 });
+  const mumz = offer({ listingId: 2, store: store('mumzworld'), price: 1.45, qty: 1, packCount: 70 });
+  const list = compare([drops, mumz], 'grocery', DEFAULT_PREFS, now, 'pc');
+  assert.equal(list.length, 2);
+  assert.equal(list[0].store.id, 'mumzworld');
+});

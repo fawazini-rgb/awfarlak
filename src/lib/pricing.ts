@@ -72,9 +72,26 @@ export function dropOutliers<T extends { unitPrice: number }>(list: T[]): T[] {
   return list.filter((e) => e.unitPrice >= mid / 3 && e.unitPrice <= mid * 3);
 }
 
+/**
+ * Some stores (Drops) give no count in the name, so a pack of 70 wipes is stored as "1 piece".
+ * Compared per piece with a store that does give the count, the same pack then looks 70x dearer,
+ * and the honest offer gets hidden as an outlier. When a "1 piece" offer costs about the same as a
+ * counted pack (within 2x), it is the same pack: use that count.
+ */
+export function alignUnknownCounts(offers: Offer[], unit?: Unit): Offer[] {
+  if (unit && unit !== 'pc') return offers;
+  const counted = offers.filter((o) => o.qty === 1 && o.packCount > 1);
+  if (!counted.length) return offers;
+  return offers.map((o) => {
+    if (!(o.qty === 1 && o.packCount === 1)) return o;
+    const match = counted.find((c) => o.price <= c.price * 2 && o.price >= c.price / 2);
+    return match ? { ...o, packCount: match.packCount } : o;
+  });
+}
+
 /** Sort: in stock, fresh, cheapest unit price, then the user's own area first. */
 export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated[] {
-  return dropOutliers(offers.map((o) => evaluate(o, cls, prefs, now, unit)))
+  return dropOutliers(alignUnknownCounts(offers, unit).map((o) => evaluate(o, cls, prefs, now, unit)))
     .filter((e) => e.age !== 'gone' || prefs.showStale)
     .sort(
       (a, b) =>
