@@ -296,7 +296,7 @@ const WORLD_GROUPS: Record<World, Record<string, string[] | 'all'>> = {
     cleaning: 'all', care: 'all', baby: 'all', health: 'all', beauty: 'all',
     men: ['mperfume', 'mshave', 'mcare'], women: ['wperfume', 'wmakeup', 'wskin', 'wcare'], kids: ['kdiapers', 'kmilk', 'kcare', 'kfeeding'], pets: 'all',
   },
-  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'] },
+  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'], fashion: ['men', 'women', 'kids', 'basics', 'shoes'] },
 };
 export const WORLDS: { id: World; name: string; icon: string }[] = [
   { id: 'basics', name: 'الاستهلاكي', icon: 'cart' },
@@ -315,6 +315,8 @@ const DEVICE_GPT: Record<string, number[]> = {
   'appliances/kitchenapp': [730],
   'appliances/climate': [1626],
   'appliances/cleaningapp': [619],
+  // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
+  'fashion/men': [1604], 'fashion/women': [1604], 'fashion/kids': [1604], 'fashion/basics': [1604], 'fashion/shoes': [187],
 };
 const worldDepts = (w: World): Department[] =>
   Object.entries(WORLD_GROUPS[w]).flatMap(([id, gs]) => {
@@ -336,7 +338,7 @@ export const groupKey = (g: Group) => GROUP_KEY.get(g) ?? g.id;
 const SHOWN_TAGS = new Set(ACTIVE_DEPARTMENTS.flatMap((d) => d.groups.map(groupKey)));
 const DEVICE_TAGS = new Set(WORLD_DEPARTMENTS.devices.flatMap((d) => d.groups.map(groupKey)));
 /** Google categories hidden for now: accessories, clothing, furniture, toys, decor, books, games software, tools… */
-const HIDDEN_GPT = new Set([166, 8, 111, 264, 2082, 2027, 1270, 436, 632, 696, 3348, 2901, 5181, 783, 922, 2092, 988, 1239, 888]);
+const HIDDEN_GPT = new Set([167, 184, 6552, 6551, 188, 1933, 8, 111, 264, 2082, 2027, 1270, 436, 632, 696, 3348, 2901, 5181, 783, 922, 2092, 988, 1239, 888]);
 /**
  * Hidden for now: a product filed under a hidden Google category, or (not filed yet) whose every group tag
  * is a hidden group. Products with neither stay.
