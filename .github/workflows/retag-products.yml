@@ -1,6 +1,10 @@
 name: Tag products with their groups
 on:
   workflow_dispatch:
+    inputs:
+      only_compare:
+        description: Only rebuild the store comparison
+        default: 'false'
 jobs:
   retag:
     runs-on: ubuntu-latest
@@ -10,8 +14,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --experimental-strip-types --no-warnings scripts/maint/retag.ts
+      - if: github.event.inputs.only_compare != 'true'
+        run: node --experimental-strip-types --no-warnings scripts/maint/retag.ts
         env:
           SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      - name: Rebuild the store comparison
+        if: always()
+        env:
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts

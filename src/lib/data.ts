@@ -45,15 +45,19 @@ export type SearchRow = Product & {
 };
 
 type CompareRow = { product_id: number; store_count: number; min_unit: number; min_price?: number; cheapest_store?: string; saving_pct?: number; best_unit_price?: number };
-let compareView: 'product_compare' | 'product_best' = 'product_compare';
+let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = 'product_compare_fast';
 
-/** Adds current prices to products. Uses product_compare (0007) and falls back to product_best. */
+/** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
 async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
   if (!supabase || !rows.length) return rows;
   const ids = rows.map((r) => r.id);
   const view = compareView;
   let res = await supabase.from(view).select('*').in('product_id', ids);
-  if (res.error && view === 'product_compare') {
+  if (res.error && view === 'product_compare_fast') {
+    compareView = 'product_compare';
+    res = await supabase.from('product_compare').select('*').in('product_id', ids);
+  }
+  if (res.error && compareView === 'product_compare') {
     compareView = 'product_best';
     res = await supabase.from('product_best').select('*').in('product_id', ids);
   }
@@ -112,7 +116,7 @@ export function dealsFirst<T extends SearchRow>(rows: T[]): T[] {
 /** Products cheaper in one store than another by the widest margin. Empty before 0007 is applied. */
 export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.from('product_compare').select('product_id').gte('store_count', 2).lte('saving_pct', 67).order('saving_pct', { ascending: false }).limit(limit);
+  const { data, error } = await supabase.from(compareView === 'product_best' ? 'product_compare' : compareView).select('product_id').gte('store_count', 2).lte('saving_pct', 67).order('saving_pct', { ascending: false }).limit(limit);
   if (error || !data?.length) return [];
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', data.map((d) => d.product_id));
   const order = new Map(data.map((d, i) => [d.product_id, i]));
