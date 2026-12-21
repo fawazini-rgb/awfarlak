@@ -352,6 +352,13 @@ const DEVICE_TAGS = new Set(WORLD_DEPARTMENTS.devices.flatMap((d) => d.groups.ma
  * Everything else filed by Google (decor, kitchenware, party goods, phone and camera accessories, games,
  * monitors, books...) stays in the database but is hidden.
  */
+/** Google categories of the consumer world (food, drinks, health, personal care, baby, cleaning, paper, pets). */
+export const CONSUMER_GPT = [
+  413, 422, 491, 2915, // beverages, food, health care, personal care
+  4678, 5252, 548, 561, 6952, // baby bathing, health, diapering, feeding, potty
+  2374, 623, 2530, 627, 728, 4516, // bin bags, cleaning, paper, laundry, pest control, waste
+  4990, 4993, 3367, 4999, 5002, 3530, 5011, 5024, // pet food, treats, cat litter
+];
 const SHOWN_GPT = new Set([
   413, 422, 491, 2915, // beverages, food, health care, personal care
   4678, 5252, 548, 561, 6952, // baby bathing, health, diapering, feeding, potty
@@ -367,6 +374,15 @@ export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
 /** In the non-consumer world: filed under a device, clothing, shoes, perfume or toy Google category. */
 const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), 479]);
 export const inDeviceWorld = (gptPath?: number[] | null) => !!gptPath?.some((id) => DEVICE_WORLD_GPT.has(id));
+/** Non-consumer Google categories (devices, clothing, shoes, perfume, toys): kept out of every consumer list. */
+export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT];
+/**
+ * In the consumer world (Fawaz 2026-12-21: "جميع المنتجات الغير استهلاكية الغيها من قسم الاستهلاكي"): filed under a
+ * consumer Google category and under no non-consumer one (perfume sits under personal care in Google's tree).
+ * Products not filed yet wait for the classifier: word tags put toys, shoes and phones in food groups.
+ */
+export const inConsumerWorld = (gptPath?: number[] | null) =>
+  !!gptPath?.some((id) => CONSUMER_GPT.includes(id)) && !inDeviceWorld(gptPath);
 /** Services and vouchers (massage, facials, salon visits "لدى ..."), not products: never shown. */
 const SERVICE_RE = /(^|\s)(لدى|مساج|جلسة|جلسات|هيدرافيشل|صالون|سبا)(\s|$)|\b(spa|salon)\b|حمام مغربي|لمدة \d+ دقيقة/i;
 export const isService = (name: string) => SERVICE_RE.test(name);
