@@ -191,6 +191,16 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
+    id: 'gaming', name: 'ألعاب الفيديو', icon: '🎮',
+    groups: [
+      { id: 'consoles', name: 'أجهزة ألعاب', words: ['بلايستيشن 5', 'بلايستيشن 4', 'بلاي ستيشن', 'playstation 5', 'ps5 console', 'xbox series', 'اكس بوكس سيريس', 'نينتندو سويتش', 'nintendo switch', 'steam deck', 'rog ally', 'جهاز العاب'], not: ['لعبه', 'game=', 'كفر', 'case', 'حقيبه', 'bag', 'شاحن', 'charger', 'ستاند', 'stand'] },
+      { id: 'games', name: 'ألعاب (أقراص ورقمية)', words: ['لعبه ps5', 'لعبه ps4', 'لعبه بلايستيشن', 'لعبه نينتندو', 'لعبه اكس بوكس', 'ps5 game', 'ps4 game', 'switch game', 'xbox game', 'fifa', 'ea sports fc', 'call of duty', 'gta', 'minecraft', 'mario', 'zelda', 'pokemon'] },
+      { id: 'controllers', name: 'يدات وإكسسوارات', words: ['يد تحكم', 'ذراع تحكم', 'جويستيك', 'controller', 'dualsense', 'joy-con', 'جوي كون', 'gamepad', 'ستاند شحن', 'charging station'] },
+      { id: 'gearpc', name: 'سماعات وكيبوردات وكراسي جيمنج', words: ['جيمنج', 'gaming', 'كرسي العاب', 'كرسي قيمنق', 'قيمنق', 'razer', 'logitech g', 'steelseries', 'hyperx', 'corsair'] },
+      { id: 'cards', name: 'بطاقات وشحن', words: ['بطاقه بلايستيشن', 'بطاقه ستيم', 'psn card', 'playstation store', 'steam card', 'xbox gift', 'nintendo eshop', 'gift card', 'بطاقه شحن'] },
+    ],
+  },
+  {
     id: 'appliances', name: 'أجهزة منزلية', icon: '🔌',
     groups: [
       { id: 'kitchenapp', name: 'أجهزة مطبخ صغيرة', words: ['خلاط', 'قلايه', 'غلايه', 'ميكروويف', 'محمصه خبز', 'توستر', 'عجان', 'ماكينه قهوه', 'صانعه قهوه', 'عصاره', 'محضره طعام', 'فرن كهربائي', 'شوايه كهربائيه', 'blender', 'fryer', 'kettle', 'microwave', 'toaster', 'mixer', 'coffee maker', 'juicer', 'food processor'], not: ['علب', 'صحن', 'اكياس'] },
