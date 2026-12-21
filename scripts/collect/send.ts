@@ -3,7 +3,8 @@ import type { Item } from './lib.ts';
 
 export async function sendItems(store: string, all: Item[]) {
   // All categories are collected (Fawaz 2026-12-21).
-  const items = all;
+  // A size that rounds to 0 (e.g. "0.0004 kg") breaks the whole batch in the database: count it as one piece instead.
+  const items = all.filter((i) => i.price > 0).map((i) => (i.qty > 0 && Number(i.qty.toFixed(3)) > 0 && i.pack_count >= 1 ? i : { ...i, qty: 1, unit: 'pc' as const, pack_count: Math.max(1, Math.round(i.pack_count) || 1) }));
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_ANON_KEY;
   const token = process.env.INGEST_TOKEN;
