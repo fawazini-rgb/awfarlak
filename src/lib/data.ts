@@ -1,6 +1,7 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
 import { ACTIVE_DEPARTMENTS, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -34,6 +35,9 @@ export type SearchRow = Product & {
   discountPrice?: number;
   discountWas?: number;
   discountStore?: string;
+  /** Search results: size key for filters ("…|1.8Lx2") and the stores that sell it. */
+  matchKey?: string | null;
+  stores?: string[];
   /** Set on a store's own page: that store's current price for this product. */
   atStore?: { store: string; price: number; was: number | null; inStock: boolean };
   /** Set on "hot deals": the discounted listing behind this card. */
@@ -62,11 +66,11 @@ async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
     res = await supabase.from('product_best').select('*').in('product_id', ids);
   }
   const by = new Map(((res.data ?? []) as CompareRow[]).map((b) => [b.product_id, b]));
-  const disc = await discounts(ids);
+  const { out: disc, stores } = await discounts(ids);
   return rows.map((r) => {
     const b = by.get(r.id);
     const d = disc.get(r.id);
-    const extra = d ? { discountPct: d.pct, discountPrice: d.price, discountWas: d.was, discountStore: d.store } : {};
+    const extra = { ...(d ? { discountPct: d.pct, discountPrice: d.price, discountWas: d.was, discountStore: d.store } : {}), stores: stores.get(r.id) ?? [] };
     if (!b) return { ...r, ...extra };
     return {
       ...r,
@@ -81,14 +85,20 @@ async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
 }
 
 /** Real discounts (5-85%) per product, from each listing's latest price; fake deals (not below the 30-day average) left out. */
-async function discounts(productIds: number[]): Promise<Map<number, { pct: number; price: number; was: number; store: string }>> {
+async function discounts(productIds: number[]): Promise<{ out: Map<number, { pct: number; price: number; was: number; store: string }>; stores: Map<number, string[]> }> {
   const out = new Map<number, { pct: number; price: number; was: number; store: string }>();
-  if (!supabase || !productIds.length) return out;
+  const stores = new Map<number, string[]>();
+  if (!supabase || !productIds.length) return { out, stores };
   const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
   const { data: ls } = await supabase.from('listings').select('id,product_id,store_id').in('product_id', productIds);
   const lid = new Map((ls ?? []).map((l) => [l.id, l.product_id as number]));
   const lstore = new Map((ls ?? []).map((l) => [l.id, l.store_id as string]));
-  if (!lid.size) return out;
+  for (const l of ls ?? []) {
+    const a = stores.get(l.product_id as number) ?? [];
+    if (!a.includes(l.store_id)) a.push(l.store_id);
+    stores.set(l.product_id as number, a);
+  }
+  if (!lid.size) return { out, stores };
   const ids = [...lid.keys()];
   const [{ data: ps }, { data: avgs }] = await Promise.all([
     supabase.from('latest_prices').select('listing_id,price,was_price,in_stock').in('listing_id', ids).not('was_price', 'is', null).eq('shareholder_only', false).gte('observed_at', since),
@@ -104,7 +114,7 @@ async function discounts(productIds: number[]): Promise<Map<number, { pct: numbe
     const pid = lid.get(p.listing_id)!;
     if ((out.get(pid)?.pct ?? 0) < pct) out.set(pid, { pct, price, was, store: lstore.get(p.listing_id) ?? '' });
   }
-  return out;
+  return { out, stores };
 }
 
 /** Fawaz's order everywhere: discounted products first (biggest discount first), then the cheapest. */
@@ -137,7 +147,7 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
   const dict = await loadDialect();
   const words = expandQuery(q, dict);
   const run = async (col: 'search_norm' | 'search_text') => {
-    let query = supabase!.from('products').select(`${PRODUCT_COLS},image_url`).limit(40);
+    let query = supabase!.from('products').select(`${PRODUCT_COLS},image_url,match_key`).limit(300);
     if (category) query = query.eq('category', category);
     for (const w of words) query = query.ilike(col, `%${w}%`);
     return query;
@@ -145,7 +155,12 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
   let { data, error } = await run('search_norm');
   if (error) ({ data, error } = await run('search_text')); // before 0005_search.sql is applied
   if (error) throw error;
-  let rows: SearchRow[] = (data as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  type Hit = DbProduct & { image_url?: string | null; match_key?: string | null };
+  let rows: SearchRow[] = (data as Hit[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url, matchKey: r.match_key }));
+  // "تايد" should not find "بيبتايد": keep names where each word starts a word, when that leaves anything.
+  const strict = rows.filter((r) => wordStartMatch(`${r.nameAr} ${r.nameEn ?? ''}`, words));
+  if (strict.length) rows = strict;
+  rows = rows.slice(0, 200);
   // Nothing found: allow one typo by searching the first letters, then filter on the client.
   if (!rows.length && words.some((w) => w.length > 3)) {
     let query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).limit(200);

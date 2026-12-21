@@ -7,6 +7,7 @@ import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-g
 import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { applyPicks, SearchFilters, type Picks } from '@/components/search-filters';
 import { biggestSavings, browseProducts, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
@@ -586,9 +587,12 @@ function SearchResults({ q, width }: { q: string; width: number }) {
       clearTimeout(t);
     };
   }, [q]);
+  const [picks, setPicks] = useState<Picks>({ sort: 'deals' });
+  useEffect(() => setPicks({ sort: 'deals' }), [q]);
+  const shown = useMemo(() => (rows ? applyPicks(rows, picks) : []), [rows, picks]);
   if (error) return <Text style={[st.text, { marginTop: Spacing.five }]}>ما قدرنا نجيب النتائج. تأكد من الإنترنت.</Text>;
   if (rows === null) return <ActivityIndicator style={{ marginTop: Spacing.five }} />;
-  return <ProductGrid rows={rows} width={width} empty={<Text style={[st.hint, { textAlign: 'center', marginTop: Spacing.five }]}>ما لقينا شي. جرّب اسم ثاني أو باركود.</Text>} />;
+  return <ProductGrid rows={shown} width={width} header={rows.length > 1 ? <SearchFilters rows={rows} picks={picks} onChange={setPicks} shown={shown.length} /> : undefined} empty={<Text style={[st.hint, { textAlign: 'center', marginTop: Spacing.five }]}>ما لقينا شي. جرّب اسم ثاني أو باركود.</Text>} />;
 }
 
 const styles = (c: Palette) =>

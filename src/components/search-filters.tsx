@@ -1,0 +1,103 @@
+// Filter bar above search results: sort, brand, type, size and store, built from the results themselves.
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { BrowseRow } from '@/lib/data';
+import { brandOf, facet, formOf, sizeOf, type Facet } from '@/lib/filters';
+import type { Palette } from '@/constants/theme';
+import { usePalette } from '@/hooks/use-palette';
+import { useStoreNames } from './product-grid';
+
+export type Sort = 'deals' | 'cheap' | 'stores';
+export type Picks = { sort: Sort; brand?: string; form?: string; size?: string; store?: string };
+
+export function useFacets(rows: BrowseRow[] | null) {
+  const names = useStoreNames();
+  return useMemo(() => {
+    const r = rows ?? [];
+    const brands = facet(r, (x) => { const b = brandOf(x.nameAr); return b ? { key: b, label: b } : null; }, 2, 12);
+    const forms = facet(r, (x) => { const f = formOf(x.nameAr); return f ? { key: f, label: f } : null; }, 1, 9);
+    const sizes = facet(r, (x) => sizeOf(x.matchKey), 1, 16);
+    const storeCount = new Map<string, number>();
+    for (const x of r) for (const s of x.stores ?? []) storeCount.set(s, (storeCount.get(s) ?? 0) + 1);
+    const stores: Facet[] = [...storeCount].sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ key: k, label: names?.get(k) ?? k, count: n }));
+    return { brands, forms, sizes, stores };
+  }, [rows, names]);
+}
+
+export function applyPicks(rows: BrowseRow[], p: Picks): BrowseRow[] {
+  const price = (x: BrowseRow) => x.minPrice ?? Infinity;
+  const out = rows.filter((x) =>
+    (!p.brand || brandOf(x.nameAr) === p.brand) &&
+    (!p.form || formOf(x.nameAr) === p.form) &&
+    (!p.size || sizeOf(x.matchKey)?.key === p.size) &&
+    (!p.store || (x.stores ?? []).includes(p.store)));
+  if (p.sort === 'cheap') return [...out].sort((a, b) => price(a) - price(b));
+  if (p.sort === 'stores') return [...out].sort((a, b) => (b.storeCount ?? 0) - (a.storeCount ?? 0) || price(a) - price(b));
+  return out;
+}
+
+const SORTS: [Sort, string][] = [['deals', 'العروض أولاً'], ['cheap', 'الأرخص'], ['stores', 'الأكثر متاجر']];
+
+export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRow[]; picks: Picks; onChange: (p: Picks) => void; shown: number }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const f = useFacets(rows);
+  const row = (title: string, list: Facet[], key: 'brand' | 'form' | 'size' | 'store') =>
+    list.length > 1 || picks[key] ? (
+      <View style={st.line} key={key}>
+        <Text style={st.title}>{title}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
+          {list.map((x) => {
+            const on = picks[key] === x.key;
+            return (
+              <Pressable key={x.key} onPress={() => onChange({ ...picks, [key]: on ? undefined : x.key })} style={[st.chip, on && st.on]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                <Text style={[st.text, on && st.onText]}>{x.label} <Text style={[st.count, on && st.onText]}>{x.count}</Text></Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    ) : null;
+  const any = picks.brand || picks.form || picks.size || picks.store;
+  return (
+    <View style={st.box}>
+      <View style={st.line}>
+        <Text style={st.title}>الترتيب</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
+          {SORTS.map(([k, label]) => (
+            <Pressable key={k} onPress={() => onChange({ ...picks, sort: k })} style={[st.chip, picks.sort === k && st.on]} accessibilityRole="button" accessibilityState={{ selected: picks.sort === k }}>
+              <Text style={[st.text, picks.sort === k && st.onText]}>{label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+      {row('الماركة', f.brands, 'brand')}
+      {row('النوع', f.forms, 'form')}
+      {row('الحجم', f.sizes, 'size')}
+      {row('المتجر', f.stores, 'store')}
+      <View style={st.foot}>
+        <Text style={st.count}>{shown} من {rows.length} منتج</Text>
+        {any ? (
+          <Pressable onPress={() => onChange({ sort: picks.sort })} accessibilityRole="button">
+            <Text style={st.clear}>مسح الفلاتر ✕</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = (c: Palette) =>
+  StyleSheet.create({
+    box: { gap: 6, marginBottom: 10, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: c.line },
+    line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    title: { color: c.text, fontWeight: '700', fontSize: 13, width: 56 },
+    chips: { gap: 6, paddingVertical: 2 },
+    chip: { borderWidth: 1, borderColor: c.line, backgroundColor: c.background, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
+    on: { backgroundColor: c.accent, borderColor: c.accent },
+    text: { color: c.text, fontSize: 13 },
+    onText: { color: c.onAccent, fontWeight: '700' },
+    count: { color: c.textSecondary, fontSize: 12 },
+    foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    clear: { color: c.accent, fontWeight: '700', fontSize: 13 },
+  });
