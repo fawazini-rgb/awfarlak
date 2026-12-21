@@ -381,6 +381,8 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
 /** Hot deals (العروض النارية): real discounts of 15% or more seen in the last 7 days, from any source
  * (store sites, flyers, Instagram posts). Fake deals (price not below the 30-day average) are left out. */
 /** Real discounts; kind 'food' = food and drinks, 'other' = every other discount (cleaning, care, diapers, kitchen tools...). */
+/** Deals sit big on the home page, so only products already filed under a Google category are used: a new store's
+ * items wait for the classifier (Astore's sunglasses showed as food deals before they were filed). */
 export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' = 'food'): Promise<BrowseRow[]> {
   if (!supabase) return [];
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
@@ -392,7 +394,7 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
       const deal = new Map((ds as CardRow[]).map((d) => [d.product_id, d]));
       const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...deal.keys()]);
       const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[])
-        .filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar) && !inDeviceWorld(r.gpt_path)))
+        .filter((r) => !!r.gpt_path?.length && (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar) && !inDeviceWorld(r.gpt_path)))
         .map((r) => {
           const d = deal.get(r.id)!;
           return { ...toProduct(r), imageUrl: r.image_url, deal: { price: Number(d.deal_price), wasPrice: Number(d.deal_was), pct: d.deal_pct!, store: d.deal_store!, observedAt: d.deal_at! } };
@@ -434,7 +436,7 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
   }
   if (!best.size) return [];
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...best.keys()]);
-  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar) && !inDeviceWorld(r.gpt_path))).map((r) => {
+  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => !!r.gpt_path?.length && (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar) && !inDeviceWorld(r.gpt_path))).map((r) => {
     const d = best.get(r.id)!;
     return { ...toProduct(r), imageUrl: r.image_url, deal: { price: d.price, wasPrice: d.was_price, pct: d.pct, store: d.store, observedAt: d.observed_at } };
   });
