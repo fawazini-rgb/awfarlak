@@ -178,8 +178,6 @@ function kuwaitTime(iso: string): string {
   return `${when} ${h % 12 || 12}:${m} ${h < 12 ? 'ص' : 'م'}`;
 }
 
-const QUICK = ['لبن', 'دجاج', 'رز', 'بيض', 'لحم مفروم', 'حليب', 'زيت', 'مناديل'];
-
 /** The two worlds, always at the top: everyday goods and food, or the main devices. */
 function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPick: (w: World) => void }) {
   const c = usePalette();
@@ -214,7 +212,7 @@ function DevicesHero() {
 }
 
 /** Home page welcome: what the site is, live numbers, and one-tap searches. */
-function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
+function HomeHero(_: { onSearch: (q: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [stats, setStats] = useState<{ products: number; stores: number; updated: string | null } | null>(null);
@@ -232,13 +230,6 @@ function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
         </View>
       )}
       {stats?.updated && <Text style={st.welcomeSub}>آخر تحديث للأسعار: {kuwaitTime(stats.updated)} (بتوقيت الكويت)</Text>}
-      <View style={st.quickRow}>
-        {QUICK.map((w) => (
-          <Pressable key={w} onPress={() => onSearch(w)} style={st.quick} accessibilityRole="button" accessibilityLabel={`ابحث عن ${w}`}>
-            <Text style={st.quickText}>{w}</Text>
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 }
