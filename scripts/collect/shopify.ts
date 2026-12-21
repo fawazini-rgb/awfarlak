@@ -44,7 +44,8 @@ export async function collectShopify(origin: string, idPrefix: string, maxPages 
     const tags = Array.isArray(p.tags) ? p.tags.join(' ') : p.tags ?? '';
     items.push(makeItem({
       name,
-      url: `${origin}/ar/products/${p.handle}`,
+      // Arabic page only when the store has one; otherwise the buy link would land on a missing page.
+      url: `${origin}${ar.size ? '/ar' : ''}/products/${p.handle}`,
       price,
       old_price: was && was > price ? was : null,
       category: mapCategory(`${p.product_type ?? ''} ${tags} ${p.title}`),
@@ -62,3 +63,7 @@ export const collectMakani = () => collectShopify('https://makanifoods.com', 'ma
 export const collectBlink = () => collectShopify('https://www.blink.com.kw', 'blink');
 // Level Up (level-up.gg): Kuwaiti gaming store, Shopify; added at Fawaz's request 2026-12-21.
 export const collectLevelUp = () => collectShopify('https://level-up.gg', 'levelup');
+// Phone shops, added at Fawaz's request 2026-12-21 (robots.txt allows; Shopify catalogues).
+export const collectMobile2000 = () => collectShopify('https://mobile2000.com', 'mobile2000');
+export const collectTelefonati = () => collectShopify('https://www.telefonati.com', 'telefonati');
+export const collectAstore = () => collectShopify('https://astorekw.com', 'astore');

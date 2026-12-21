@@ -18,6 +18,9 @@ const WEB: Record<string, string> = Object.fromEntries(Object.entries({
   xcite: 'https://www.xcite.com/ar-KW',
   best: 'https://best.com.kw/ar',
   levelup: 'https://level-up.gg/ar',
+  mobile2000: 'https://mobile2000.com/',
+  telefonati: 'https://www.telefonati.com/',
+  astore: 'https://astorekw.com/',
 }).filter(([k]) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)));
 const OLD: Record<string, string> = {
   cityhyper: 'https://www.cityhyper.com/ar/',

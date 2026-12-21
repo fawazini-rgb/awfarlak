@@ -1,11 +1,11 @@
 // Price collector. Usage:
-//   SUPABASE_URL=... SUPABASE_ANON_KEY=... INGEST_TOKEN=... node --experimental-strip-types scripts/collect/run.ts [maqadhe|sheeel|makani|blink|levelup|uploads|instagram|all]
+//   SUPABASE_URL=... SUPABASE_ANON_KEY=... INGEST_TOKEN=... node --experimental-strip-types scripts/collect/run.ts [maqadhe|sheeel|makani|blink|levelup|mobile2000|telefonati|astore|uploads|instagram|all]
 // DRY_RUN=1 prints what would be sent.
 import type { Item } from './lib.ts';
 import { collectUploads } from './uploads.ts';
 import { collectInstagram } from './instagram.ts';
 import { collectMaqadhe, collectSheeel } from './magento.ts';
-import { collectBlink, collectLevelUp, collectMakani } from './shopify.ts';
+import { collectAstore, collectBlink, collectLevelUp, collectMakani, collectMobile2000, collectTelefonati } from './shopify.ts';
 
 const SOURCES: Record<string, () => Promise<Item[]>> = {
   maqadhe: () => collectMaqadhe(),
@@ -13,6 +13,9 @@ const SOURCES: Record<string, () => Promise<Item[]>> = {
   makani: () => collectMakani(),
   blink: () => collectBlink(),
   levelup: () => collectLevelUp(),
+  mobile2000: () => collectMobile2000(),
+  telefonati: () => collectTelefonati(),
+  astore: () => collectAstore(),
 };
 
 import { sendItems as send } from './send.ts';

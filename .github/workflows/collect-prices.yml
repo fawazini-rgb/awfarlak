@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       store:
-        description: 'maqadhe, sheeel, makani, blink, levelup, uploads, instagram or all'
+        description: 'maqadhe, sheeel, makani, blink, levelup, mobile2000, telefonati, astore, uploads, instagram or all'
         default: 'all'
 
 concurrency: collect-prices
