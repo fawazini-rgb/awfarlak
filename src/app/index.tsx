@@ -7,12 +7,13 @@ import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-g
 import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { biggestSavings, browseProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
 const HOT = 'hot'; // "العروض النارية" page id in the URL (?dept=hot): food and drinks
+const COOPS = 'coops'; // "الأسواق المركزية": every co-op with its products and offers (Fawaz 2026-12-21)
 const HOT2 = 'hot2'; // "العروض النارية الأخرى": cleaning, care, diapers
 const WIDE = 760; // from here the side menu shows names and groups; below it is an icon rail
 
@@ -29,7 +30,8 @@ export default function HomeScreen() {
   const hot = params.dept === HOT || params.dept === HOT2;
   const hotOther = params.dept === HOT2;
   const basics = params.dept === BASICS;
-  const dept = params.dept && !hot && !basics ? findDepartment(params.dept) : undefined;
+  const coops = params.dept === COOPS;
+  const dept = params.dept && !hot && !basics && !coops ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
   const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '' });
   const pickStore = (id?: string) => { setQ(''); router.setParams({ dept: '', group: '', store: id ?? '' }); };
@@ -82,16 +84,18 @@ export default function HomeScreen() {
         </View>
       </View>
       {!wide && !searching && (
-        <CategoryChips dept={dept} hot={hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
+        <CategoryChips dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
       )}
       <View style={st.page}>
-        {wide && <SideMenu wide={wide} width={railW} dept={dept} hot={hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
+        {wide && <SideMenu wide={wide} width={railW} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
           {!searching && <StoreStrip selected={storeId} onPick={pickStore} />}
           {searching ? (
             <SearchResults q={q} width={mainW} />
           ) : storeId ? (
             <StoreView key={storeId} storeId={storeId} width={mainW} />
+          ) : coops ? (
+            <CoopsView width={mainW} onPick={pickStore} />
           ) : basics ? (
             <BasicsView />
           ) : hot ? (
@@ -103,7 +107,7 @@ export default function HomeScreen() {
           )}
         </View>
       </View>
-      {!wide && <BottomBar home={!dept && !hot && !basics && !storeId && !searching} hot={hot} basics={basics} onSelect={(d) => { setQ(''); select(d); }} />}
+      {!wide && <BottomBar home={!dept && !hot && !basics && !coops && !storeId && !searching} hot={hot} basics={basics} onSelect={(d) => { setQ(''); select(d); }} />}
     </View>
   );
 }
@@ -112,7 +116,7 @@ export default function HomeScreen() {
 function CategoryChips({ dept, hot, basics, storeSelected, onSelect }: { dept?: Department; hot: string; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items = [{ id: HOT, name: 'العروض النارية' }, { id: HOT2, name: 'العروض النارية الأخرى' }, { id: BASICS, name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, name: d.name }))];
+  const items = [{ id: HOT, name: 'العروض النارية' }, { id: HOT2, name: 'العروض النارية الأخرى' }, { id: BASICS, name: 'السلع الأساسية' }, { id: COOPS, name: 'الأسواق المركزية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, name: d.name }))];
   const current = storeSelected ? undefined : hot ? hot : basics ? BASICS : dept?.id;
   return (
     <View style={st.chipBar}>
@@ -187,7 +191,7 @@ function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
 function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: HOT2, icon: '🔥', name: 'العروض النارية الأخرى' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
+  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: HOT2, icon: '🔥', name: 'العروض النارية الأخرى' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, { id: COOPS, icon: '🏬', name: 'الأسواق المركزية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
       {wide && <Text style={st.railTitle}>الأقسام</Text>}
@@ -490,6 +494,59 @@ function HotDealsView({ width, other = false }: { width: number; other?: boolean
       </View>
     );
   return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه عروض نارية الحين.</Text>} />;
+}
+
+function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [stores, setStores] = useState<StoreCount[] | null>(null);
+  const [rows, setRows] = useState<BrowseRow[] | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setError(false);
+    coopStores().then((s) => alive && setStores(s)).catch(() => alive && setError(true));
+    coopProducts().then((r) => alive && setRows(r)).catch(() => alive && setError(true));
+    return () => {
+      alive = false;
+    };
+  }, [retry]);
+  const header = (
+    <View>
+      <View style={st.titleRow}><DeptIcon id={COOPS} size={20} /><Text style={st.deptTitle}>الأسواق المركزية</Text></View>
+      <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>الجمعيات التعاونية بأسعارها وعروضها. اضغط على أي جمعية تشوف كل منتجاتها وأقسامها. السعر المعروض سعر الرف العادي، مو سعر المساهمين.</Text>
+      {stores && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5, paddingBottom: Spacing.two }}>
+          {stores.map((s) => (
+            <Pressable key={s.id} onPress={() => s.count > 0 && onPick(s.id)} style={[st.storeTile, s.count === 0 && { opacity: 0.55 }]} accessibilityRole="button" accessibilityLabel={s.nameAr}>
+              <StoreLogo id={s.id} name={s.nameAr} size={44} />
+              <Text style={st.storeName} numberOfLines={1}>{s.nameAr}</Text>
+              <Text style={st.storeCount}>{s.count > 0 ? `${s.count.toLocaleString('en')} منتج` : 'قريباً'}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+  if (error)
+    return (
+      <View style={st.center}>
+        {header}
+        <Text style={st.text}>ما قدرنا نجيب الجمعيات. تأكد من الإنترنت.</Text>
+        <Pressable onPress={() => setRetry((n) => n + 1)} style={st.btn}>
+          <Text style={st.btnText}>حاول مرة ثانية</Text>
+        </Pressable>
+      </View>
+    );
+  if (rows === null)
+    return (
+      <View>
+        {header}
+        <ActivityIndicator style={{ marginTop: Spacing.five }} />
+      </View>
+    );
+  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات للجمعيات بعد.</Text>} />;
 }
 
 function SearchResults({ q, width }: { q: string; width: number }) {

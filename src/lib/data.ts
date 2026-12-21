@@ -352,6 +352,26 @@ export async function storesWithProducts(): Promise<StoreCount[]> {
     .sort((a, b) => b.count - a.count);
 }
 
+/** Co-ops ("الأسواق المركزية"), the ones with products first. */
+export async function coopStores(): Promise<StoreCount[]> {
+  if (!supabase) return [];
+  const coops = (await getStores()).filter((s) => s.isCoop);
+  const counts = await Promise.all(
+    coops.map(async (s) => {
+      const { count } = await supabase!.from('listings').select('id', { count: 'exact', head: true }).eq('store_id', s.id);
+      return { id: s.id, nameAr: s.nameAr, count: count ?? 0 };
+    }),
+  );
+  return counts.sort((a, b) => b.count - a.count);
+}
+
+/** Products and offers of every co-op, each card with its own co-op's price; biggest discounts first. */
+export async function coopProducts(perStore = 60): Promise<BrowseRow[]> {
+  const coops = (await coopStores()).filter((s) => s.count > 0);
+  const lists = await Promise.all(coops.map((s) => storeProducts(s.id, perStore).catch(() => [] as BrowseRow[])));
+  return lists.flat().sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0));
+}
+
 /** How many of a store's products fall in each department (only departments with products). */
 export async function storeDepartmentCounts(storeId: string): Promise<Record<string, number>> {
   if (!supabase) return {};
