@@ -299,8 +299,8 @@ const WORLD_GROUPS: Record<World, Record<string, string[] | 'all'>> = {
   devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'] },
 };
 export const WORLDS: { id: World; name: string; icon: string }[] = [
-  { id: 'basics', name: 'البقالة والأساسيات', icon: 'cart' },
-  { id: 'devices', name: 'الأجهزة', icon: 'cellphone' },
+  { id: 'basics', name: 'الاستهلاكي', icon: 'cart' },
+  { id: 'devices', name: 'غير الاستهلاكي', icon: 'cellphone' },
 ];
 /**
  * Devices are found by their Google category, not by words: words mix up "جالكسي" ice cream with Galaxy
