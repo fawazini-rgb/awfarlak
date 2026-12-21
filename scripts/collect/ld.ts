@@ -2,10 +2,28 @@
 import { decodeEntities, makeItem, mapCategory, normalizeGtin, type Item } from './lib.ts';
 
 /** schema.org Product on a page: name, price, stock, image, sku. */
+/**
+ * JSON-LD that a Next.js page (Ana Ninja) only sends inside its streamed data (self.__next_f), not as a
+ * <script> tag: the chunks are JS strings, and the LD sits in them as an escaped "__html" string.
+ */
+export function nextFlightLd(html: string): string[] {
+  let flight = '';
+  for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
+    try { flight += JSON.parse(m[1]); } catch { /* a chunk that is not a plain string */ }
+  }
+  const out: string[] = [];
+  for (const m of flight.matchAll(/"__html":("\{\\"@context(?:[^"\\]|\\.)*")/g)) {
+    try { out.push(JSON.parse(m[1])); } catch { /* skip */ }
+  }
+  return out;
+}
+
 export function productFromLd(html: string, url: string): Item | null {
-  for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+  const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  if (html.includes('self.__next_f')) blocks.push(...nextFlightLd(html));
+  for (const block of blocks) {
     let data: any;
-    try { data = JSON.parse(m[1]); } catch { continue; }
+    try { data = JSON.parse(block); } catch { continue; }
     const stack = [data];
     while (stack.length) {
       const x = stack.pop();

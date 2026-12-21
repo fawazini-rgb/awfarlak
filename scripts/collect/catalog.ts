@@ -4,7 +4,7 @@
 // a state file (actions/cache) so a run picks up where the last one stopped.
 // Usage: node --experimental-strip-types scripts/collect/catalog.ts <cityhyper|drops>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { decodeEntities, politeGet, type Item } from './lib.ts';
+import { declaredSitemapGet, decodeEntities, politeGet, type Item } from './lib.ts';
 import { sendItems } from './send.ts';
 import { productFromLd } from './ld.ts';
 
@@ -17,6 +17,8 @@ type Source = {
   keep: (url: string) => boolean;
   /** Optional rewrite of a sitemap URL, e.g. to its Arabic page. */
   map?: (url: string) => string;
+  /** The site whose robots.txt names this sitemap, when the sitemap sits on another host (a CDN). */
+  declaredBy?: string;
 };
 
 const SOURCES: Record<string, Source> = {
@@ -62,6 +64,16 @@ const SOURCES: Record<string, Source> = {
     keep: (u) => /best\.com\.kw\/ar\//.test(u) && !/\?/.test(u),
   },
   // Lil'Baby (Kuwait): small baby shop, Arabic product pages.
+  // Ana Ninja (Kuwait, Arabic), added at Fawaz's request on 2026-12-22. Its robots.txt (ananinja.com) names a gzipped
+  // sitemap on its CDN; Kuwait Arabic category maps list the product pages. Restaurants, beauty and pharmacy
+  // pages are disallowed there and stay unread (politeGet checks every page).
+  ananinja: {
+    store: 'ananinja',
+    sitemap: 'https://web-assets.ananinja.com/sitemaps/sitemap.xml.gz',
+    maps: /\/sitemaps\/kw\/ar\/category\//,
+    keep: (u) => /^https:\/\/ananinja\.com\/kw\/ar\/product\//.test(u),
+    declaredBy: 'https://ananinja.com',
+  },
   lilbaby: {
     store: 'lilbaby',
     sitemap: 'https://lil-baby.com/sitemap-products-ar.xml',
@@ -72,14 +84,15 @@ const SOURCES: Record<string, Source> = {
 const STATE_DIR = process.env.CATALOG_STATE_DIR ?? '/tmp/catalog-state';
 const MINUTES = Number(process.env.CATALOG_MINUTES ?? 100);
 
-async function sitemapUrls(index: string, maps?: RegExp): Promise<string[]> {
-  const top = await politeGet(index);
+async function sitemapUrls(index: string, maps?: RegExp, declaredBy?: string): Promise<string[]> {
+  const get = (u: string) => (declaredBy ? declaredSitemapGet(u, declaredBy, index) : politeGet(u));
+  const top = await get(index);
   if (!top) return [];
   const locs = [...top.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decodeEntities(m[1]));
   if (!/<sitemapindex/.test(top)) return locs;
   const out: string[] = [];
   for (const map of locs.filter((l) => !maps || maps.test(l))) {
-    const xml = await politeGet(map);
+    const xml = await get(map);
     if (xml) for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) out.push(decodeEntities(m[1]));
   }
   return out;
@@ -104,7 +117,7 @@ const seen: Record<string, number> = existsSync(stateFile) ? JSON.parse(readFile
 // A dry run reads but must not mark pages as done.
 const save = () => { if (!process.env.DRY_RUN) writeFileSync(stateFile, JSON.stringify(seen)); };
 
-const all = [...new Set(await sitemapUrls(src.sitemap, src.maps))];
+const all = [...new Set(await sitemapUrls(src.sitemap, src.maps, src.declaredBy))];
 const bySection = new Map<string, number>();
 for (const u of all) { const k = new URL(u).pathname.split('/').filter(Boolean).slice(0, 2).join('/'); bySection.set(k, (bySection.get(k) ?? 0) + 1); }
 console.log('sections:', [...bySection].filter(([, n]) => n > 50).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => `${k} ${n}`).join(' | '));

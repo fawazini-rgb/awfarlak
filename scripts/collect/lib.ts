@@ -105,6 +105,31 @@ export async function politeGet(url: string): Promise<string | null> {
   return res.text();
 }
 
+/**
+ * A sitemap a site's own robots.txt names (its "Sitemap:" line), kept on another host such as a CDN whose
+ * robots.txt is not readable (Ana Ninja: web-assets.ananinja.com answers 403). The site publishes it for
+ * crawlers, so it is read, slowly; the product pages it lists still go through politeGet and the site's
+ * robots.txt. Gzipped sitemaps (.xml.gz) are unpacked.
+ */
+export async function declaredSitemapGet(url: string, declaredBy: string, index: string): Promise<string | null> {
+  const robots = await fetch(declaredBy + '/robots.txt', { headers: { 'user-agent': USER_AGENT } }).then((r) => (r.ok ? r.text() : ''));
+  if (!robots.split(/\r?\n/).some((l) => /^sitemap:/i.test(l.trim()) && l.split(/:(.*)/s)[1].trim() === index)) {
+    console.log(`${declaredBy}/robots.txt does not name ${index}: not read`);
+    return null;
+  }
+  const wait = last + DELAY_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  last = Date.now();
+  const res = await fetch(url, { headers: { 'user-agent': USER_AGENT } });
+  if (!res.ok) { console.log(`HTTP ${res.status} at ${url}`); return null; }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf[0] === 0x1f && buf[1] === 0x8b) {
+    const { gunzipSync } = await import('node:zlib');
+    return gunzipSync(buf).toString('utf8');
+  }
+  return buf.toString('utf8');
+}
+
 // ───────────── Text helpers ─────────────
 export function decodeEntities(s: string): string {
   return s
