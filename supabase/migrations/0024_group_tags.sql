@@ -147,18 +147,23 @@ begin
 end $$;
 drop trigger if exists products_tags on public.products;
 create trigger products_tags before insert or update of name_ar, name_en, brand on public.products for each row execute function public.products_set_tags();
-update public.products set tags = public.product_tags(search_norm) where id >= 0 and id < 20000;
-update public.products set tags = public.product_tags(search_norm) where id >= 20000 and id < 40000;
-update public.products set tags = public.product_tags(search_norm) where id >= 40000 and id < 60000;
-update public.products set tags = public.product_tags(search_norm) where id >= 60000 and id < 80000;
-update public.products set tags = public.product_tags(search_norm) where id >= 80000 and id < 100000;
-update public.products set tags = public.product_tags(search_norm) where id >= 100000 and id < 120000;
-update public.products set tags = public.product_tags(search_norm) where id >= 120000 and id < 140000;
-update public.products set tags = public.product_tags(search_norm) where id >= 140000 and id < 160000;
-update public.products set tags = public.product_tags(search_norm) where id >= 160000 and id < 180000;
-update public.products set tags = public.product_tags(search_norm) where id >= 180000 and id < 200000;
+-- Existing products are tagged in small chunks by the collector (retag-products workflow), not here:
+-- one big update ran into the SQL editor's time limit.
+create or replace function public.retag_products(p_token text, p_from bigint, p_to bigint)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not exists (select 1 from ingest_secrets where name = 'collector'
+                 and token_hash = encode(digest(p_token, 'sha256'), 'hex')) then
+    raise exception 'bad token';
+  end if;
+  update products set tags = product_tags(search_norm) where id >= p_from and id < p_to;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.retag_products(text, bigint, bigint) from public;
+grant execute on function public.retag_products(text, bigint, bigint) to anon;
 create index if not exists products_tags_gin on public.products using gin (tags);
-analyze public.products;
 -- The collector and the site both use the anon role: give busy moments more time before a query is cancelled.
 alter role anon set statement_timeout = '20s';
 notify pgrst, 'reload config';

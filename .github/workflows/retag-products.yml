@@ -1,0 +1,17 @@
+name: Tag products with their groups
+on:
+  workflow_dispatch:
+jobs:
+  retag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/maint/retag.ts
+        env:
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
