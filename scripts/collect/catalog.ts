@@ -54,6 +54,13 @@ const SOURCES: Record<string, Source> = {
     sitemap: 'https://www.xcite.com/sitemaps/sitemap-pdps.xml',
     keep: (u) => /^https:\/\/www\.xcite\.com\/ar-KW\/.+\/p$/.test(u),
   },
+  // Best Al-Yousifi (Kuwait): electronics and appliances. robots.txt invites AI assistants to read products.
+  best: {
+    store: 'best',
+    sitemap: 'https://best.com.kw/sitemap.xml',
+    maps: /sitemap-products-ar\.xml/,
+    keep: (u) => /best\.com\.kw\/ar\//.test(u) && !/\?/.test(u),
+  },
   // Lil'Baby (Kuwait): small baby shop, Arabic product pages.
   lilbaby: {
     store: 'lilbaby',
