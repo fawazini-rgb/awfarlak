@@ -15,13 +15,24 @@ export async function sendItems(store: string, all: Item[]) {
   }
   // Dedupe by match key (same product listed in two categories).
   const unique = [...new Map(items.map((i) => [i.match_key + '|' + i.qty + '|' + i.pack_count, i])).values()];
-  for (let i = 0; i < unique.length; i += 200) {
+  // A busy database can time out on a big batch: retry it in halves (down to 25 items) before counting it as failed.
+  const post = async (batch: Item[]): Promise<void> => {
     const res = await fetch(`${url}/rest/v1/rpc/ingest_items`, {
       method: 'POST',
       headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ p_token: token, p_store: store, p_items: unique.slice(i, i + 200) }),
+      body: JSON.stringify({ p_token: token, p_store: store, p_items: batch }),
     });
-    console.log(store, res.status, await res.text());
+    const text = await res.text();
+    if (res.status >= 500 && batch.length > 25) {
+      console.log(store, res.status, `retrying ${batch.length} items in halves`);
+      await new Promise((r) => setTimeout(r, 3000));
+      const half = Math.ceil(batch.length / 2);
+      await post(batch.slice(0, half));
+      await post(batch.slice(half));
+      return;
+    }
+    console.log(store, res.status, text);
     if (!res.ok) process.exitCode = 1;
-  }
+  };
+  for (let i = 0; i < unique.length; i += 200) await post(unique.slice(i, i + 200));
 }
