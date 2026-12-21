@@ -60,3 +60,5 @@ export async function collectShopify(origin: string, idPrefix: string, maxPages 
 export const collectMakani = () => collectShopify('https://makanifoods.com', 'makani');
 // Blink (blink.com.kw): electronics and gaming, Shopify; added under the all-categories rule (Fawaz 2026-12-21).
 export const collectBlink = () => collectShopify('https://www.blink.com.kw', 'blink');
+// Level Up (level-up.gg): Kuwaiti gaming store, Shopify; added at Fawaz's request 2026-12-21.
+export const collectLevelUp = () => collectShopify('https://level-up.gg', 'levelup');
