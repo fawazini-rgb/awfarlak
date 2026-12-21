@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, 
 
 import type { Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useLang } from '@/lib/i18n';
 import type { BrowseRow } from '@/lib/data';
 import { kwd } from '@/lib/pricing';
 
@@ -70,6 +71,7 @@ export const storeTint = (id: string) => STORE_TINTS[[...id].reduce((n, ch) => n
 /** Section title with an optional "see all" pill. */
 export function SectionHead({ title, icon, onMore }: { title: string; icon?: string; onMore?: () => void }) {
   const c = usePalette();
+  const { tr } = useLang();
   const st = useMemo(() => styles(c), [c]);
   return (
     <View style={st.head}>
@@ -79,7 +81,7 @@ export function SectionHead({ title, icon, onMore }: { title: string; icon?: str
       </View>
       {onMore && (
         <Pressable onPress={onMore} style={st.more} hitSlop={8}>
-          <Text style={st.moreText}>عرض الكل</Text>
+          <Text style={st.moreText}>{tr('عرض الكل', 'See all')}</Text>
           <Icon name="chevron-left" size={16} color={c.link} />
         </Pressable>
       )}
@@ -90,6 +92,7 @@ export function SectionHead({ title, icon, onMore }: { title: string; icon?: str
 /** Sliding banner of the best real discounts, changes every 4 seconds. */
 export function DealBanner({ rows }: { rows: BrowseRow[] }) {
   const c = usePalette();
+  const { tr } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [w, setW] = useState(0);
   const [i, setI] = useState(0);
@@ -118,13 +121,13 @@ export function DealBanner({ rows }: { rows: BrowseRow[] }) {
             <Pressable key={r.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(r.id) } })}
               style={[st.slide, small && st.slideSmall, { width: w || 320, backgroundColor: bgs[k % bgs.length] }]} accessibilityLabel={r.nameAr}>
               <View style={st.slideText}>
-                <View style={st.slidePct}><Text style={st.slidePctText}>خصم {pct}٪</Text></View>
+                <View style={st.slidePct}><Text style={st.slidePctText}>{tr(`خصم ${pct}٪`, `-${pct}%`)}</Text></View>
                 <Text style={[st.slideName, small && { fontSize: 15, lineHeight: 22 }]} numberOfLines={small ? 3 : 2}>{r.nameAr}</Text>
                 <View style={st.slidePrices}>
                   <Text style={[st.slidePrice, small && { fontSize: 20 }]}>{kwd(price)}</Text>
                   {was ? <Text style={st.slideWas}>{was.toFixed(3)}</Text> : null}
                 </View>
-                <View style={st.slideBtn}><Text style={st.slideBtnText}>شوف العرض</Text></View>
+                <View style={st.slideBtn}><Text style={st.slideBtnText}>{tr('شوف العرض', 'See deal')}</Text></View>
               </View>
               <View style={[st.slideImgBox, small && st.slideImgSmall]}>
                 {r.imageUrl ? <Image source={{ uri: r.imageUrl }} style={st.slideImg} contentFit="contain" /> : <Icon name="tag-heart" size={64} color={c.accent} />}
@@ -144,7 +147,7 @@ const styles = (c: Palette) =>
   StyleSheet.create({
     head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingHorizontal: 5 },
     headTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    headText: { color: c.text, fontSize: 20, fontWeight: '700', textAlign: 'right' },
+    headText: { color: c.text, fontSize: 20, fontWeight: '700', textAlign: 'auto' },
     more: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 6 },
     moreText: { color: c.link, fontSize: 14, fontWeight: '500' },
     banner: { borderRadius: 12, overflow: 'hidden', marginHorizontal: 5, marginBottom: 24 },
@@ -154,7 +157,7 @@ const styles = (c: Palette) =>
     slideText: { flex: 1, gap: 8, alignItems: 'flex-start' },
     slidePct: { backgroundColor: c.deal, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 4 },
     slidePctText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
-    slideName: { color: '#ffffff', fontSize: 20, fontWeight: '800', textAlign: 'right', lineHeight: 28 },
+    slideName: { color: '#ffffff', fontSize: 20, fontWeight: '800', textAlign: 'auto', lineHeight: 28 },
     slidePrices: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
     slidePrice: { color: '#ffffff', fontSize: 26, fontWeight: '900' },
     slideWas: { color: '#ffffffb0', fontSize: 15, textDecorationLine: 'line-through' },

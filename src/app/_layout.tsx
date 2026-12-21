@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { I18nManager, Platform, useColorScheme } from 'react-native';
 
 import { AuthProvider } from '@/lib/auth';
+import { LangProvider } from '@/lib/i18n';
 import { PrefsProvider } from '@/lib/prefs';
 
 // Arabic first: right-to-left everywhere. On iOS/Android this takes effect after the first reload.
@@ -9,14 +10,11 @@ if (Platform.OS !== 'web' && !I18nManager.isRTL) {
   I18nManager.allowRTL(true);
   I18nManager.forceRTL(true);
 }
-if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  document.documentElement.dir = 'rtl';
-  document.documentElement.lang = 'ar';
-}
 
 export default function RootLayout() {
   const scheme = useColorScheme();
   return (
+    <LangProvider>
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
       <PrefsProvider>
@@ -29,5 +27,6 @@ export default function RootLayout() {
       </PrefsProvider>
       </AuthProvider>
     </ThemeProvider>
+    </LangProvider>
   );
 }

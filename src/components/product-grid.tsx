@@ -5,6 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 
 import { MaxContentWidth, Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useLang } from '@/lib/i18n';
 import { getStores, type BrowseRow } from '@/lib/data';
 import { kwd, perContainer, UNIT_AR } from '@/lib/pricing';
 import { Icon, SectionHead, StoreLogo } from '@/components/ui';
@@ -39,6 +40,7 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const names = useStoreNames();
+  const { tr } = useLang();
   const favs = useFavorites();
   const fav = favs.includes(item.id);
   const n = item.storeCount ?? 0;
@@ -64,14 +66,14 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
             {deal ? (
               <View style={st.ribbon}><Text style={st.ribbonText}>-{deal.pct}%</Text></View>
             ) : saving != null ? (
-              <View style={[st.ribbon, st.ribbonSave]}><Text style={[st.ribbonText, { color: c.onSel }]}>وفّر {saving}%</Text></View>
+              <View style={[st.ribbon, st.ribbonSave]}><Text style={[st.ribbonText, { color: c.onSel }]}>{tr(`وفّر ${saving}%`, `Save ${saving}%`)}</Text></View>
             ) : null}
             <Pressable onPress={(e) => { e.preventDefault?.(); e.stopPropagation?.(); toggleFavorite(item.id); }} style={st.heart} accessibilityRole="button" accessibilityLabel={fav ? 'شيل من المفضلة' : 'أضف للمفضلة'} hitSlop={6}>
               <Icon name={fav ? 'heart' : 'heart-outline'} size={20} color={fav ? c.deal : c.text} />
             </Pressable>
           </View>
           <View style={st.body}>
-            {many ? <View style={st.lowBadge}><Text style={st.lowText}>أرخص سعر</Text></View> : null}
+            {many ? <View style={st.lowBadge}><Text style={st.lowText}>{tr('أرخص سعر', 'Lowest price')}</Text></View> : null}
             <Text style={st.name} numberOfLines={2}>{item.nameAr}</Text>
             {price != null ? (
               <View style={st.priceRow}>
@@ -79,16 +81,16 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
                 {deal?.wasPrice ? <Text style={st.was}>{deal.wasPrice.toFixed(3)}</Text> : null}
               </View>
             ) : (
-              <Text style={st.per}>ما فيه سعر حالي</Text>
+              <Text style={st.per}>{tr('ما فيه سعر حالي', 'No current price')}</Text>
             )}
             {perLine ? <Text style={st.per} numberOfLines={1}>{perLine}</Text> : null}
             <View style={st.storesRow}>
               {logos.map((id) => <StoreLogo key={id} id={id} name={names?.get(id) ?? id} size={18} />)}
-              <Text style={st.storeText} numberOfLines={1}>{many ? `متوفر في ${n} متاجر` : store ?? ''}</Text>
+              <Text style={st.storeText} numberOfLines={1}>{many ? tr(`متوفر في ${n} متاجر`, `In ${n} stores`) : store ?? ''}</Text>
             </View>
-            {item.atStore && !item.atStore.inStock ? <Text style={[st.per, { color: c.warn }]}>غير متوفر حالياً</Text> : null}
+            {item.atStore && !item.atStore.inStock ? <Text style={[st.per, { color: c.warn }]}>{tr('غير متوفر حالياً', 'Out of stock')}</Text> : null}
             <View style={st.cta}>
-              <Text style={st.ctaText}>{many ? 'قارن الأسعار' : 'شوف السعر'}</Text>
+              <Text style={st.ctaText}>{many ? tr('قارن الأسعار', 'Compare prices') : tr('شوف السعر', 'See price')}</Text>
             </View>
           </View>
         </View>
@@ -163,13 +165,13 @@ const styles = (c: Palette) =>
     body: { flex: 1, padding: 10, gap: 5 },
     lowBadge: { alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: Radius.badge, paddingHorizontal: 8, paddingVertical: 2 },
     lowText: { color: c.link, fontSize: 12, fontWeight: '700' },
-    name: { color: c.text, fontSize: 14, lineHeight: 20, minHeight: 40, textAlign: 'right', fontWeight: '500' },
+    name: { color: c.text, fontSize: 14, lineHeight: 20, minHeight: 40, textAlign: 'auto', fontWeight: '500' },
     priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
-    price: { color: c.text, fontSize: 18, fontWeight: '700', textAlign: 'right' },
+    price: { color: c.text, fontSize: 18, fontWeight: '700', textAlign: 'auto' },
     was: { color: c.textSecondary, fontSize: 12.5, textDecorationLine: 'line-through' },
     storesRow: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 22 },
-    storeText: { flex: 1, color: c.textSecondary, fontSize: 12, textAlign: 'right' },
-    per: { color: c.textSecondary, fontSize: 11.5, textAlign: 'right' },
+    storeText: { flex: 1, color: c.textSecondary, fontSize: 12, textAlign: 'auto' },
+    per: { color: c.textSecondary, fontSize: 11.5, textAlign: 'auto' },
     cta: { marginTop: 'auto', borderRadius: Radius.button, minHeight: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent },
     ctaText: { color: c.onAccent, fontSize: 14, fontWeight: '500' },
     shelf: { marginBottom: 28 },

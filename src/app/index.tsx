@@ -6,7 +6,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
 import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { BrandLogo } from '@/components/brand';
-import { useFavorites } from '@/lib/favorites';
+import { toggleAlert, useFavorites, useWatches } from '@/lib/favorites';
+import { useAuth } from '@/lib/auth';
+import { nameIn, useLang } from '@/lib/i18n';
+import { kwd } from '@/lib/pricing';
+import { Image } from 'expo-image';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
@@ -25,6 +29,7 @@ const _OLD_WIDE = 760; // from here the side menu shows names and groups; below 
 
 export default function HomeScreen() {
   const c = usePalette();
+  const { tr, lang, setLang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const { width } = useWindowDimensions();
   const wide = width >= WIDE;
@@ -56,7 +61,7 @@ export default function HomeScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={st.top}>
         <View style={st.topInner}>
-          <Pressable onPress={() => { setQ(''); select(); }} style={st.brand} accessibilityRole="link" accessibilityLabel="أوفر لكم، الرئيسية">
+          <Pressable onPress={() => { setQ(''); select(); }} style={st.brand} accessibilityRole="link" accessibilityLabel={tr("أوفر لكم، الرئيسية", "Awfrlkom home")}>
             <BrandLogo height={wide ? 36 : 30} />
           </Pressable>
           <View style={[st.searchWrap, !wide && st.searchPhone]}>
@@ -64,7 +69,7 @@ export default function HomeScreen() {
             <TextInput
               value={q}
               onChangeText={setQ}
-              placeholder="ابحث وقارن: رز، دياي، حليب، آيفون، باركود"
+              placeholder={tr("ابحث وقارن: رز، دياي، حليب، آيفون، باركود", "Search and compare: rice, diapers, milk, iPhone, barcode")}
               placeholderTextColor={c.textSecondary}
               style={st.input}
               returnKeyType="search"
@@ -76,15 +81,18 @@ export default function HomeScreen() {
               </Pressable>
             )}
           </View>
+          <Pressable onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={st.topBtn} accessibilityRole="button" accessibilityLabel="Language">
+            <Text style={st.topBtnText}>{lang === 'ar' ? 'English' : 'عربي'}</Text>
+          </Pressable>
           {wide && (
             <View style={st.topLinks}>
-              <Pressable onPress={() => { setQ(''); select(HOT); }} style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>العروض</Text></Pressable>
+              <Pressable onPress={() => { setQ(''); select(HOT); }} style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>{tr('العروض', 'Deals')}</Text></Pressable>
               <Pressable onPress={() => { setQ(''); select(FAVS); }} style={st.topBtn} accessibilityRole="link">
-                <Text style={st.topBtnText}>المفضلة</Text>
+                <Text style={st.topBtnText}>{tr('تنبيهاتي', 'My alerts')}</Text>
                 {favs.length > 0 && <Text style={st.count}>{favs.length}</Text>}
               </Pressable>
               <Link href="/settings" asChild>
-                <Pressable style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>حسابي</Text></Pressable>
+                <Pressable style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>{tr('حسابي', 'Account')}</Text></Pressable>
               </Link>
             </View>
           )}
@@ -127,9 +135,10 @@ export default function HomeScreen() {
 /** Phones: departments as a sliding row under the search bar. */
 function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { world: World; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
-  const specials = world === 'basics' ? [{ id: HOT, name: 'العروض النارية' }, { id: HOT2, name: 'العروض النارية الأخرى' }, { id: BASICS, name: 'السلع الأساسية' }, { id: COOPS, name: 'الأسواق المركزية' }] : [];
-  const items = [...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, name: d.name }))];
+  const specials = world === 'basics' ? [{ id: HOT, name: tr('العروض النارية', 'Hot deals') }, { id: HOT2, name: tr('العروض النارية الأخرى', 'More deals') }, { id: BASICS, name: tr('السلع الأساسية', 'Daily essentials') }, { id: COOPS, name: tr('الأسواق المركزية', 'Co-ops') }] : [];
+  const items = [...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, name: nameIn(lang, d.id, d.name) }))];
   const current = storeSelected ? undefined : hot ? hot : basics ? BASICS : dept?.id;
   return (
     <View style={st.chipBar}>
@@ -151,6 +160,7 @@ function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { 
 /** Phones: the main places, always one tap away (design v5: home, categories, deals, favourites, account). */
 function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolean; cats: boolean; hot: boolean; favs: boolean; favCount: number; onSelect: (d?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const tab = (on: boolean, icon: React.ComponentProps<typeof Icon>["name"], label: string, onPress: () => void, badge = 0) => (
     <Pressable key={label} onPress={onPress} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
@@ -164,11 +174,11 @@ function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolea
   );
   return (
     <View style={st.bottomBar}>
-      {tab(home, 'home-variant-outline', 'الرئيسية', () => onSelect())}
-      {tab(cats, 'view-grid-outline', 'الأقسام', () => onSelect(CATS))}
-      {tab(hot, 'tag-outline', 'العروض', () => onSelect(HOT))}
-      {tab(favs, 'heart-outline', 'المفضلة', () => onSelect(FAVS), favCount)}
-      {tab(false, 'account-outline', 'حسابي', () => router.push('/settings'))}
+      {tab(home, 'home-variant-outline', tr('الرئيسية', 'Home'), () => onSelect())}
+      {tab(cats, 'view-grid-outline', tr('الأقسام', 'Categories'), () => onSelect(CATS))}
+      {tab(hot, 'tag-outline', tr('العروض', 'Deals'), () => onSelect(HOT))}
+      {tab(favs, 'bell-outline', tr('تنبيهاتي', 'Alerts'), () => onSelect(FAVS), favCount)}
+      {tab(false, 'account-outline', tr('حسابي', 'Account'), () => router.push('/settings'))}
     </View>
   );
 }
@@ -176,6 +186,7 @@ function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolea
 /** «الأقسام» on phones: both worlds' departments on the right, the chosen one's groups as tiles on the left. */
 function CategoriesView({ onPick }: { onPick: (dept: string, group?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const all = [...WORLD_DEPARTMENTS.basics, ...WORLD_DEPARTMENTS.devices];
   const [on, setOn] = useState(all[0]?.id);
@@ -185,10 +196,10 @@ function CategoriesView({ onPick }: { onPick: (dept: string, group?: string) => 
       <ScrollView style={st.catsList} showsVerticalScrollIndicator={false}>
         {WORLDS.map((w) => (
           <View key={w.id}>
-            <Text style={st.catsWorld}>{w.name}</Text>
+            <Text style={st.catsWorld}>{nameIn(lang, w.id, w.name)}</Text>
             {WORLD_DEPARTMENTS[w.id].map((x) => (
               <Pressable key={x.id} onPress={() => setOn(x.id)} style={[st.catsItem, x.id === d.id && st.catsItemOn]} accessibilityRole="tab" accessibilityState={{ selected: x.id === d.id }}>
-                <Text style={[st.catsItemText, x.id === d.id && { fontWeight: '700' }]}>{x.name}</Text>
+                <Text style={[st.catsItemText, x.id === d.id && { fontWeight: '700' }]}>{nameIn(lang, x.id, x.name)}</Text>
               </Pressable>
             ))}
           </View>
@@ -196,13 +207,13 @@ function CategoriesView({ onPick }: { onPick: (dept: string, group?: string) => 
       </ScrollView>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={st.catsTiles}>
         <View style={st.catsHead}>
-          <Text style={st.catsTitle}>{d.name}</Text>
-          <Pressable onPress={() => onPick(d.id)} hitSlop={8}><Text style={st.link}>عرض الكل</Text></Pressable>
+          <Text style={st.catsTitle}>{nameIn(lang, d.id, d.name)}</Text>
+          <Pressable onPress={() => onPick(d.id)} hitSlop={8}><Text style={st.link}>{tr('عرض الكل', 'See all')}</Text></Pressable>
         </View>
         {d.groups.map((g) => (
           <Pressable key={g.id} onPress={() => onPick(d.id, g.id)} style={st.catsTile} accessibilityRole="link">
             <View style={st.catsTileIcon}><DeptIcon id={d.id} size={22} /></View>
-            <Text style={st.catsTileText} numberOfLines={2}>{g.name}</Text>
+            <Text style={st.catsTileText} numberOfLines={2}>{nameIn(lang, g.id, g.name)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -210,10 +221,14 @@ function CategoriesView({ onPick }: { onPick: (dept: string, group?: string) => 
   );
 }
 
-/** «المفضلة»: products saved with the heart, kept on this device. */
-function FavoritesView({ ids, width }: { ids: number[]; width: number }) {
+/** «المفضلة والتنبيهات»: saved products, each with its price-drop alert switch (design v5 /alerts). */
+function FavoritesView({ ids }: { ids: number[]; width: number }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
+  const names = useStoreNames();
+  const watches = useWatches();
+  const { session } = useAuth();
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const key = ids.join(',');
   useEffect(() => {
@@ -221,14 +236,35 @@ function FavoritesView({ ids, width }: { ids: number[]; width: number }) {
     productsByIds(ids).then((r) => alive && setRows(r)).catch(() => alive && setRows([]));
     return () => { alive = false; };
   }, [key]);
-  const header = (
-    <View style={{ marginBottom: Spacing.two }}>
-      <View style={st.titleRow}><Icon name="heart" size={20} color={c.deal} /><Text style={st.deptTitle}>المفضلة</Text></View>
-      <Text style={[st.hint, { marginHorizontal: 5 }]}>المنتجات اللي حفظتها بالقلب، محفوظة على جهازك. تنبيه نزول السعر جاي قريب.</Text>
-    </View>
+  return (
+    <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five, paddingHorizontal: 5, gap: 10 }}>
+      <View style={st.titleRow}><Icon name="bell-outline" size={22} color={c.text} /><Text style={st.deptTitle}>{tr('المفضلة والتنبيهات', 'My alerts & favourites')}</Text></View>
+      <Text style={st.hint}>{tr('فعّل التنبيه على أي منتج، ونعلمك أول ما ينزل سعره عن سعر اليوم.', 'Turn on an alert for any product and we tell you as soon as it drops below today’s price.')}</Text>
+      {!session && <Text style={[st.hint, st.note]}>{tr('محفوظة على جهازك. سجّل دخولك من «حسابي» عشان تنحفظ في حسابك وتشوفها من أي جهاز.', 'Saved on this device. Sign in from Account to keep them on all your devices.')}</Text>}
+      {rows === null ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : !rows.length ? (
+        <View style={st.emptyBox}><Icon name="heart-outline" size={56} color={c.sel} /><Text style={st.hint}>{tr('ما عندك منتجات محفوظة. اضغط القلب على أي منتج.', 'Nothing saved yet. Tap the heart on any product.')}</Text></View>
+      ) : rows.map((r) => {
+        const w = watches[r.id];
+        const now = r.minPrice ?? undefined;
+        const drop = w?.target != null && now != null && now < w.target - 0.0005 ? w.target - now : 0;
+        return (
+          <View key={r.id} style={st.alertRow}>
+            <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(r.id) } })} style={st.alertMain} accessibilityRole="link">
+              <View style={st.alertThumb}>{r.imageUrl ? <Image source={{ uri: r.imageUrl }} style={{ width: '82%', height: '82%' }} contentFit="contain" /> : <Icon name="basket-outline" size={28} color={c.sel} />}</View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={st.alertName} numberOfLines={2}>{r.nameAr}</Text>
+                <Text style={st.hint}>{now != null ? kwd(now) : tr('ما فيه سعر حالي', 'No current price')}{r.cheapestStore && names?.get(r.cheapestStore) ? ` · ${names.get(r.cheapestStore)}` : ''}</Text>
+                {drop > 0 ? <Text style={st.dropBadge}>{tr(`↓ نزل ${drop.toFixed(3)} د.ك`, `↓ Down KWD ${drop.toFixed(3)}`)}</Text> : null}
+              </View>
+            </Pressable>
+            <Pressable onPress={() => toggleAlert(r.id, now)} style={[st.sw, w?.alert && st.swOn]} accessibilityRole="switch" accessibilityState={{ checked: !!w?.alert }} accessibilityLabel="تنبيه نزول السعر">
+              <View style={[st.knob, w?.alert && st.knobOn]} />
+            </Pressable>
+          </View>
+        );
+      })}
+    </ScrollView>
   );
-  if (rows === null) return <View>{header}<ActivityIndicator style={{ marginTop: Spacing.five }} /></View>;
-  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center', marginTop: Spacing.four }]}>ما عندك منتجات محفوظة. اضغط القلب على أي منتج.</Text>} />;
 }
 
 /** "اليوم 5:04 م" / "أمس 11:17 م" / "الأحد 3:17 ص", Kuwait time. */
@@ -249,6 +285,7 @@ function kuwaitTime(iso: string): string {
 /** The two worlds, always at the top: everyday goods and food, or the main devices. */
 function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPick: (w: World) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   return (
     <View style={st.worldBar}>
@@ -258,7 +295,7 @@ function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPic
           return (
             <Pressable key={w.id} onPress={() => (on && home ? undefined : onPick(w.id))} style={[st.worldTab, on && st.worldTabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={w.name}>
               <Icon name={w.icon as React.ComponentProps<typeof Icon>['name']} size={20} color={c.text} />
-              <Text style={[st.worldText, on && { fontWeight: '700' }]}>{w.name}</Text>
+              <Text style={[st.worldText, on && { fontWeight: '700' }]}>{nameIn(lang, w.id, w.name)}</Text>
             </Pressable>
           );
         })}
@@ -270,10 +307,11 @@ function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPic
 /** Devices world welcome: the same model compared across the electronics stores. */
 function DevicesHero() {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   return (
     <View style={st.welcome}>
-      <Text style={st.welcomeTitle}>قارن الأجهزة والملابس والعطور 📱</Text>
+      <Text style={st.welcomeTitle}>{tr('قارن الأجهزة والملابس والعطور 📱', 'Compare devices, clothing and perfume 📱')}</Text>
       <Text style={st.welcomeSub}>نفس الموديل بين محلات الكويت: جوالات، لابتوبات، تلفزيونات، بلايستيشن، أجهزة البيت، ملابس وأحذية وعطور.</Text>
     </View>
   );
@@ -282,18 +320,19 @@ function DevicesHero() {
 /** Home page welcome: what the site is, live numbers, and one-tap searches. */
 function HomeHero(_: { onSearch: (q: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [stats, setStats] = useState<{ products: number; stores: number; updated: string | null } | null>(null);
   useEffect(() => { siteStats().then(setStats).catch(() => {}); }, []);
   const ago = stats?.updated ? Math.max(1, Math.round((Date.now() - new Date(stats.updated).getTime()) / 60000)) : null;
   return (
     <View style={st.welcome}>
-      <Text style={st.welcomeTitle}>قارن أسعار الكويت ووفّر 💰</Text>
-      <Text style={st.welcomeSub}>أسعار حقيقية من المحلات نفسها، والعروض الوهمية مخفية.</Text>
+      <Text style={st.welcomeTitle}>{tr('قارن أسعار الكويت ووفّر 💰', 'Compare Kuwait prices and save 💰')}</Text>
+      <Text style={st.welcomeSub}>{tr('أسعار حقيقية من المحلات نفسها، والعروض الوهمية مخفية.', 'Real prices from the stores themselves. Fake deals are hidden.')}</Text>
       {stats && (
         <View style={st.statRow}>
-          <View style={st.stat}><Text style={st.statNum}>{stats.products.toLocaleString('en')}</Text><Text style={st.statLabel}>منتج</Text></View>
-          <View style={st.stat}><Text style={st.statNum}>{stats.stores}</Text><Text style={st.statLabel}>محل وجمعية</Text></View>
+          <View style={st.stat}><Text style={st.statNum}>{stats.products.toLocaleString('en')}</Text><Text style={st.statLabel}>{tr('منتج', 'products')}</Text></View>
+          <View style={st.stat}><Text style={st.statNum}>{stats.stores}</Text><Text style={st.statLabel}>{tr('محل وجمعية', 'stores & co-ops')}</Text></View>
           {ago != null && <View style={st.stat}><Text style={st.statNum}>{ago < 60 ? `${ago} د` : `${Math.round(ago / 60)} س`}</Text><Text style={st.statLabel}>آخر تحديث</Text></View>}
         </View>
       )}
@@ -304,12 +343,13 @@ function HomeHero(_: { onSearch: (q: string) => void }) {
 
 function SideMenu({ world, wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { world: World; wide: boolean; width: number; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
-  const specials = world === 'basics' ? [{ id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: HOT2, icon: '🔥', name: 'العروض النارية الأخرى' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, { id: COOPS, icon: '🏬', name: 'الأسواق المركزية' }] : [];
-  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, ...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
+  const specials = world === 'basics' ? [{ id: HOT, icon: '🔥', name: tr('العروض النارية', 'Hot deals') }, { id: HOT2, icon: '🔥', name: tr('العروض النارية الأخرى', 'More deals') }, { id: BASICS, icon: '🧺', name: tr('السلع الأساسية', 'Daily essentials') }, { id: COOPS, icon: '🏬', name: tr('الأسواق المركزية', 'Co-ops') }] : [];
+  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: tr('الرئيسية', 'Home') }, ...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, icon: d.icon, name: nameIn(lang, d.id, d.name), d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
-      {wide && <Text style={st.railTitle}>الأقسام</Text>}
+      {wide && <Text style={st.railTitle}>{tr('الأقسام', 'Categories')}</Text>}
       {items.map((it) => {
         const on = !storeSelected && (hot ? hot : basics ? BASICS : dept?.id ?? undefined) === it.id;
         return (
@@ -329,7 +369,7 @@ function SideMenu({ world, wide, width, dept, hot, basics, storeSelected, groupI
               <View style={st.subList}>
                 {it.d.groups.map((g) => (
                   <Pressable key={g.id} onPress={() => onSelect(it.id, g.id)} style={st.subItem}>
-                    <Text style={[st.subName, groupId === g.id && st.subNameOn]}>{g.name}</Text>
+                    <Text style={[st.subName, groupId === g.id && st.subNameOn]}>{nameIn(lang, g.id, g.name)}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -345,6 +385,7 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
   const DEPARTMENTS = WORLD_DEPARTMENTS[world];
   const devices = world === 'devices';
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [savings, setSavings] = useState<BrowseRow[]>([]);
   const [deals, setDeals] = useState<BrowseRow[]>([]);
@@ -376,17 +417,17 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
       {devices ? <DevicesHero /> : <HomeHero onSearch={onSearch} />}
       {!devices && <DealBanner rows={deals} />}
-      <ProductShelf title="العروض النارية" icon={HOT} rows={deals} onMore={() => onMore(HOT)} />
-      <ProductShelf title="العروض النارية الأخرى" icon={HOT} rows={otherDeals} onMore={() => onMore(HOT2)} />
-      <ProductShelf title="أكبر فرق سعر بين المحلات" icon="basics" rows={savings} />
+      <ProductShelf title={tr("العروض النارية", "Hot deals")} icon={HOT} rows={deals} onMore={() => onMore(HOT)} />
+      <ProductShelf title={tr("العروض النارية الأخرى", "More deals")} icon={HOT} rows={otherDeals} onMore={() => onMore(HOT2)} />
+      <ProductShelf title={tr("أكبر فرق سعر بين المحلات", "Biggest price gaps between stores")} icon="basics" rows={savings} />
       {top === null && !deals.length && <ActivityIndicator style={{ marginVertical: Spacing.four }} />}
-      <ProductShelf title="الأكثر مقارنة" icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} />
+      <ProductShelf title={tr("الأكثر مقارنة", "Most compared")} icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} />
       {devices
         ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => (
-            <ProductShelf key={`${d.id}/${g.id}`} title={g.name} icon={d.id} rows={shelves[`${d.id}/${g.id}`] ?? []} onMore={() => onMore(d.id)} />
+            <ProductShelf key={`${d.id}/${g.id}`} title={nameIn(lang, g.id, g.name)} icon={d.id} rows={shelves[`${d.id}/${g.id}`] ?? []} onMore={() => onMore(d.id)} />
           )))
         : DEPARTMENTS.map((d) => (
-            <ProductShelf key={d.id} title={d.name} icon={d.id} rows={shelves[d.id] ?? []} onMore={() => onMore(d.id)} />
+            <ProductShelf key={d.id} title={nameIn(lang, d.id, d.name)} icon={d.id} rows={shelves[d.id] ?? []} onMore={() => onMore(d.id)} />
           ))}
       {usingSampleData && <Text style={st.hint}>الأسعار والمنتجات هنا أمثلة تجريبية، مو أسعار حقيقية.</Text>}
     </ScrollView>
@@ -395,6 +436,7 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
 
 function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; groupId?: string; width: number; onGroup: (g?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -415,9 +457,9 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
 
   const header = (
     <View>
-      <View style={st.titleRow}><DeptIcon id={dept.id} size={20} /><Text style={st.deptTitle}>{dept.name}</Text></View>
+      <View style={st.titleRow}><DeptIcon id={dept.id} size={20} /><Text style={st.deptTitle}>{nameIn(lang, dept.id, dept.name)}</Text></View>
       <View style={st.chips}>
-        {[{ id: undefined as string | undefined, name: 'الكل' }, ...dept.groups].map((g) => {
+        {[{ id: undefined as string | undefined, name: tr('الكل', 'All') }, ...dept.groups.map((g) => ({ ...g, name: nameIn(lang, g.id, g.name) }))].map((g) => {
           const on = groupId === g.id;
           return (
             <Pressable key={g.id ?? 'all'} onPress={() => onGroup(g.id)} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: on }}>
@@ -453,6 +495,7 @@ let storeCache: StoreCount[] | null = null;
 /** Row of markets at the top of the site: Al-Nader first, then every store we have products from. */
 function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [stores, setStores] = useState(storeCache);
   useEffect(() => {
@@ -464,7 +507,7 @@ function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: str
   if (!stores?.length) return null;
   return (
     <View style={st.storeStrip}>
-      <Text style={st.storeStripTitle}>الأسواق</Text>
+      <Text style={st.storeStripTitle}>{tr('الأسواق', 'Stores')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5 }}>
         {stores.map((s) => {
           const on = selected === s.id;
@@ -472,7 +515,7 @@ function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: str
             <Pressable key={s.id} onPress={() => onPick(on ? undefined : s.id)} style={[st.storeTile, on && st.storeTileOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={s.nameAr}>
               <StoreLogo id={s.id} name={s.nameAr} size={44} />
               <Text style={[st.storeName, on && { color: c.onSel }]} numberOfLines={1}>{s.nameAr}</Text>
-              <Text style={[st.storeCount, on && { color: c.onSel }]}>{s.count.toLocaleString('en')} منتج</Text>
+              <Text style={[st.storeCount, on && { color: c.onSel }]}>{tr(`${s.count.toLocaleString('en')} منتج`, `${s.count.toLocaleString('en')} products`)}</Text>
             </Pressable>
           );
         })}
@@ -483,6 +526,7 @@ function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: str
 
 function StoreView({ storeId, width }: { storeId: string; width: number }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -558,6 +602,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
 /** Daily essentials: one shelf per item, cheapest real price first. */
 function BasicsView() {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<Record<string, BrowseRow[]>>({});
   const [done, setDone] = useState(0);
@@ -584,6 +629,7 @@ function BasicsView() {
 
 function HotDealsView({ width, other = false }: { width: number; other?: boolean }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -602,7 +648,7 @@ function HotDealsView({ width, other = false }: { width: number; other?: boolean
   const header = (
     <View>
       <View style={st.titleRow}><DeptIcon id={HOT} size={20} /><Text style={st.deptTitle}>{other ? 'العروض النارية الأخرى' : 'العروض النارية'}</Text></View>
-      <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>
+      <Text style={[st.hint, { textAlign: 'auto', marginBottom: Spacing.two }]}>
         {other ? 'كل الخصومات غير الأكل: منظفات، عناية، حفاضات، أدوات وغيرها. ' : 'أكل ومشروبات بس. '}خصومات حقيقية ١٥٪ وأكثر من المواقع والنشرات وحسابات المحلات، آخر ٧ أيام. العروض الوهمية مخفية.
       </Text>
     </View>
@@ -629,6 +675,7 @@ function HotDealsView({ width, other = false }: { width: number; other?: boolean
 
 function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => void }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [stores, setStores] = useState<StoreCount[] | null>(null);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
@@ -646,7 +693,7 @@ function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => 
   const header = (
     <View>
       <View style={st.titleRow}><DeptIcon id={COOPS} size={20} /><Text style={st.deptTitle}>الأسواق المركزية</Text></View>
-      <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>الجمعيات التعاونية بأسعارها وعروضها. اضغط على أي جمعية تشوف كل منتجاتها وأقسامها. السعر المعروض سعر الرف العادي، مو سعر المساهمين.</Text>
+      <Text style={[st.hint, { textAlign: 'auto', marginBottom: Spacing.two }]}>الجمعيات التعاونية بأسعارها وعروضها. اضغط على أي جمعية تشوف كل منتجاتها وأقسامها. السعر المعروض سعر الرف العادي، مو سعر المساهمين.</Text>
       {stores && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5, paddingBottom: Spacing.two }}>
           {stores.map((s) => (
@@ -682,6 +729,7 @@ function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => 
 
 function SearchResults({ q, width }: { q: string; width: number }) {
   const c = usePalette();
+  const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -718,14 +766,25 @@ const styles = (c: Palette) =>
     topInner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
     brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     logo: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-    brandName: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'right', lineHeight: 26 },
-    brandSub: { color: '#ffffffd0', fontSize: 12, textAlign: 'right' },
+    brandName: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'auto', lineHeight: 26 },
+    brandSub: { color: '#ffffffd0', fontSize: 12, textAlign: 'auto' },
     topLinks: { flexDirection: 'row', gap: 4 },
     topBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8, paddingHorizontal: 10, height: 40 },
     topBtnText: { color: '#CFEFEA', fontSize: 15 },
     count: { backgroundColor: '#F4615A', color: '#fff', borderRadius: 99, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, overflow: 'hidden' },
     searchPhone: { flexBasis: '100%', order: 3 } as object,
     link: { color: c.link, fontSize: 14, fontWeight: '500' },
+    note: { backgroundColor: c.soft, borderRadius: Radius.button, padding: 10, color: c.text },
+    emptyBox: { alignItems: 'center', gap: 8, paddingVertical: 40 },
+    alertRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.background, borderWidth: 1, borderColor: c.line, borderRadius: Radius.card, padding: 12 },
+    alertMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    alertThumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    alertName: { color: c.text, fontSize: 15, fontWeight: '500', textAlign: 'auto' },
+    dropBadge: { alignSelf: 'flex-start', backgroundColor: c.deal50, color: c.dealInk, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, fontSize: 13, fontWeight: '700', overflow: 'hidden' },
+    sw: { width: 52, height: 30, borderRadius: 15, backgroundColor: c.line, padding: 3, justifyContent: 'center' },
+    swOn: { backgroundColor: '#239A8D' },
+    knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#fff', alignSelf: 'flex-end' },
+    knobOn: { alignSelf: 'flex-start' },
     catsBox: { flexDirection: 'row', backgroundColor: c.background, borderRadius: Radius.card, borderWidth: 1, borderColor: c.line, overflow: 'hidden', minHeight: 480, marginHorizontal: 5 },
     catsList: { width: 124, flexGrow: 0, backgroundColor: '#EEF3F5' },
     catsWorld: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'center', paddingTop: 12, paddingBottom: 4 },
@@ -746,25 +805,25 @@ const styles = (c: Palette) =>
     catName: { color: c.text, fontSize: 12, fontWeight: '700', textAlign: 'center', lineHeight: 16 },
     headerLink: { color: c.text, fontSize: 15, paddingHorizontal: Spacing.two },
     rail: { flexGrow: 0, backgroundColor: c.background, borderLeftWidth: 1, borderLeftColor: c.line },
-    railTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right', paddingHorizontal: 16, paddingVertical: 8 },
+    railTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'auto', paddingHorizontal: 16, paddingVertical: 8 },
     railItem: { alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, gap: 3, borderRightWidth: 3, borderRightColor: 'transparent' },
     railItemWide: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderRightWidth: 3, borderRightColor: 'transparent' },
     railOn: { backgroundColor: c.soft, borderRightColor: c.sel },
     railIcon: { fontSize: 24 },
     railIconWide: { fontSize: 20, width: 26, textAlign: 'center' },
     railName: { color: c.text, fontSize: 11, textAlign: 'center', lineHeight: 15 },
-    railNameWide: { color: c.text, fontSize: 14, textAlign: 'right', flex: 1 },
+    railNameWide: { color: c.text, fontSize: 14, textAlign: 'auto', flex: 1 },
     railNameOn: { fontWeight: '700' },
     subList: { paddingRight: 50, paddingBottom: 6, backgroundColor: c.card },
     subItem: { paddingVertical: 7 },
-    subName: { color: c.textSecondary, fontSize: 13, textAlign: 'right' },
+    subName: { color: c.textSecondary, fontSize: 13, textAlign: 'auto' },
     subNameOn: { color: c.link, fontWeight: '700' },
     searchWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.background, borderRadius: Radius.button, paddingHorizontal: 14, height: 46 },
-    input: { flex: 1, minWidth: 0, width: '100%', fontSize: 16, color: c.text, textAlign: 'right', height: 46, outlineStyle: 'none' } as object,
+    input: { flex: 1, minWidth: 0, width: '100%', fontSize: 16, color: c.text, textAlign: 'auto', height: 46, outlineStyle: 'none' } as object,
     clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
     clearText: { color: c.textSecondary, fontSize: 16 },
     storeStrip: { marginBottom: Spacing.three },
-    storeStripTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right', marginHorizontal: 5, marginBottom: 6 },
+    storeStripTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'auto', marginHorizontal: 5, marginBottom: 6 },
     storeTile: { width: 120, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: Radius.card, backgroundColor: c.background, borderWidth: 1, borderColor: c.line },
     storeTileOn: { backgroundColor: c.sel, borderColor: c.sel },
     storeBadge: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
@@ -772,14 +831,14 @@ const styles = (c: Palette) =>
     storeName: { color: c.text, fontSize: 13, fontWeight: '700', textAlign: 'center' },
     storeCount: { color: c.textSecondary, fontSize: 11, textAlign: 'center' },
     hero: { backgroundColor: c.accent, borderRadius: 14, padding: Spacing.three, marginHorizontal: 5, marginBottom: Spacing.four, gap: 4 },
-    heroTitle: { color: c.onAccent, fontSize: 20, fontWeight: '800', textAlign: 'right' },
-    heroSub: { color: c.onAccent, fontSize: 13, textAlign: 'right', lineHeight: 20 },
-    deptTitle: { color: c.text, fontSize: 26, fontWeight: '700', textAlign: 'right' },
+    heroTitle: { color: c.onAccent, fontSize: 20, fontWeight: '800', textAlign: 'auto' },
+    heroSub: { color: c.onAccent, fontSize: 13, textAlign: 'auto', lineHeight: 20 },
+    deptTitle: { color: c.text, fontSize: 26, fontWeight: '700', textAlign: 'auto' },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: Spacing.three, paddingHorizontal: 5 },
     chip: { borderWidth: 1, borderColor: c.line, backgroundColor: c.background, borderRadius: Radius.chip, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
     chipOn: { backgroundColor: c.sel, borderColor: c.sel },
     chipText: { color: c.text, fontSize: 14 },
-    hint: { color: c.textSecondary, fontSize: 13, marginVertical: Spacing.two, textAlign: 'right' },
+    hint: { color: c.textSecondary, fontSize: 13, marginVertical: Spacing.two, textAlign: 'auto' },
     center: { alignItems: 'center', gap: Spacing.three },
     text: { color: c.text, textAlign: 'center' },
     btn: { backgroundColor: c.accent, borderRadius: Radius.button, paddingHorizontal: 16, paddingVertical: 12 },
@@ -793,8 +852,8 @@ const styles = (c: Palette) =>
     tabIcon: { width: 48, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
     tabText: { color: c.textSecondary, fontSize: 12 },
     welcome: { backgroundColor: '#0B2545', borderRadius: Radius.card, padding: Spacing.four, marginHorizontal: 5, marginBottom: Spacing.three, gap: 8 },
-    welcomeTitle: { color: '#fff', fontSize: 28, fontWeight: '700', textAlign: 'right', lineHeight: 34 },
-    welcomeSub: { color: '#CFEFEA', fontSize: 14, textAlign: 'right', lineHeight: 21 },
+    welcomeTitle: { color: '#fff', fontSize: 28, fontWeight: '700', textAlign: 'auto', lineHeight: 34 },
+    welcomeSub: { color: '#CFEFEA', fontSize: 14, textAlign: 'auto', lineHeight: 21 },
     statRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
     stat: { flex: 1, backgroundColor: '#ffffff14', borderRadius: Radius.button, paddingVertical: 10, alignItems: 'center' },
     statNum: { color: '#7DD3C8', fontSize: 20, fontWeight: '700' },

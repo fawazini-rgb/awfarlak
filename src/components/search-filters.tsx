@@ -6,6 +6,7 @@ import type { BrowseRow } from '@/lib/data';
 import { brandOf, facet, formOf, sizeOf, type Facet } from '@/lib/filters';
 import type { Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useLang } from '@/lib/i18n';
 import { ProductGrid, useStoreNames } from './product-grid';
 
 export type Sort = 'deals' | 'cheap' | 'stores';
@@ -37,12 +38,13 @@ export function applyPicks(rows: BrowseRow[], p: Picks): BrowseRow[] {
   return out;
 }
 
-const SORTS: [Sort, string][] = [['deals', 'العروض أولاً'], ['cheap', 'الأرخص'], ['stores', 'الأكثر متاجر']];
+const SORTS: [Sort, string, string][] = [['deals', 'العروض أولاً', 'Deals first'], ['cheap', 'الأرخص', 'Cheapest'], ['stores', 'الأكثر متاجر', 'Most stores']];
 
 export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRow[]; picks: Picks; onChange: (p: Picks) => void; shown: number }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const f = useFacets(rows);
+  const { tr } = useLang();
   const row = (title: string, list: Facet[], key: 'brand' | 'form' | 'size' | 'store') =>
     list.length > 1 || picks[key] ? (
       <View style={st.line} key={key}>
@@ -63,24 +65,24 @@ export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRo
   return (
     <View style={st.box}>
       <View style={st.line}>
-        <Text style={st.title}>الترتيب</Text>
+        <Text style={st.title}>{tr('الترتيب', 'Sort')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.chips}>
-          {SORTS.map(([k, label]) => (
+          {SORTS.map(([k, ar, en]) => (
             <Pressable key={k} onPress={() => onChange({ ...picks, sort: k })} style={[st.chip, picks.sort === k && st.on]} accessibilityRole="button" accessibilityState={{ selected: picks.sort === k }}>
-              <Text style={[st.text, picks.sort === k && st.onText]}>{label}</Text>
+              <Text style={[st.text, picks.sort === k && st.onText]}>{tr(ar, en)}</Text>
             </Pressable>
           ))}
         </ScrollView>
       </View>
-      {row('الماركة', f.brands, 'brand')}
-      {row('النوع', f.forms, 'form')}
-      {row('الحجم', f.sizes, 'size')}
-      {row('المتجر', f.stores, 'store')}
+      {row(tr('الماركة', 'Brand'), f.brands, 'brand')}
+      {row(tr('النوع', 'Type'), f.forms, 'form')}
+      {row(tr('الحجم', 'Size'), f.sizes, 'size')}
+      {row(tr('المتجر', 'Store'), f.stores, 'store')}
       <View style={st.foot}>
-        <Text style={st.count}>{shown} من {rows.length} منتج</Text>
+        <Text style={st.count}>{tr(`${shown} من ${rows.length} منتج`, `${shown} of ${rows.length} products`)}</Text>
         {any ? (
           <Pressable onPress={() => onChange({ sort: picks.sort })} accessibilityRole="button">
-            <Text style={st.clear}>مسح الفلاتر ✕</Text>
+            <Text style={st.clear}>{tr('مسح الفلاتر ✕', 'Clear filters ✕')}</Text>
           </Pressable>
         ) : null}
       </View>
