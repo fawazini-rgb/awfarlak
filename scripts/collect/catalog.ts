@@ -111,7 +111,8 @@ for (const url of urls) {
   if (Date.now() > deadline) break;
   let html: string | null = null;
   try { html = await politeGet(url); } catch (e) { console.log((e as Error).message); break; }
-  seen[url] = Date.now();
+  // An empty or failed page is not marked as read, so it is tried again first next run.
+  if (html) seen[url] = Date.now();
   read++;
   const it = html && productFromLd(html, url);
   if (!it) {
