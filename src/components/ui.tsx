@@ -174,6 +174,12 @@ const STORE_LOGOS: Record<string, number> = {
   ramez: require('../../assets/stores/ramez.png'),
   grand: require('../../assets/stores/grand.png'),
   oncost: require('../../assets/stores/oncost.png'),
+  'nader': require('../../assets/stores/nader.png'),
+  'gulfmart': require('../../assets/stores/gulfmart.png'),
+  'coop-jahra': require('../../assets/stores/coop-jahra.png'),
+  'coop-naseem': require('../../assets/stores/coop-naseem.png'),
+  'aish': require('../../assets/stores/aish.png'),
+  'coop-saad': require('../../assets/stores/coop-saad.png'),
 };
 export const hasStoreLogo = (id: string) => id in STORE_LOGOS;
 
