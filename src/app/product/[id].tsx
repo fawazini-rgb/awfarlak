@@ -2,10 +2,11 @@ import { Image } from 'expo-image';
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon, StoreLogo } from '@/components/ui';
-import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
+import { Radius, Spacing, type Palette } from '@/constants/theme';
+import { toggleFavorite, useFavorites } from '@/lib/favorites';
 import { usePalette } from '@/hooks/use-palette';
 import { getOffers, getProduct, logOutbound, usingSampleData } from '@/lib/data';
 import { agoText, compare, isLive, kwd, perContainer, perLabel, qtyText, type Evaluated } from '@/lib/pricing';
@@ -29,6 +30,9 @@ export default function ProductScreen() {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const { prefs } = usePrefs();
+  const { width } = useWindowDimensions();
+  const wide = width > 900;
+  const favs = useFavorites();
   const [product, setProduct] = useState<(Product & { imageUrl?: string | null }) | null | undefined>();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState(false);
@@ -67,48 +71,47 @@ export default function ProductScreen() {
     <ScrollView style={st.screen} contentContainerStyle={st.inner}>
       <Stack.Screen options={{ title: 'مقارنة الأسعار' }} />
 
-      <View style={st.head}>
-        <View style={st.imgBox}>
-          {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={st.img} contentFit="contain" transition={150} /> : <Icon name="basket-outline" size={44} color={c.line} />}
+      <View style={[st.top, wide && st.topWide]}>
+        <View style={[st.gal, wide && st.galWide]}>
+          {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={st.img} contentFit="contain" transition={150} /> : <Icon name="basket-outline" size={64} color={c.sel} />}
+          {best?.wasPrice ? <View style={st.disc}><Text style={st.discText}>-{Math.round((1 - best.paid / best.wasPrice) * 100)}%</Text></View> : null}
         </View>
-        <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flex: 1, gap: 8 }}>
+          {best ? <View style={st.lowBadge}><Text style={st.lowText}>أرخص سعر: {best.store.nameAr}</Text></View> : null}
           <Text style={st.name}>{product.nameAr}</Text>
-          <View style={st.pillRow}>
-            <View style={st.pill}><Icon name="storefront-outline" size={13} color={c.accent} /><Text style={st.pillText}>{live.length} {live.length === 1 ? 'محل' : 'محلات'}</Text></View>
-            {savePct >= 3 && <View style={[st.pill, { backgroundColor: c.sun }]}><Text style={[st.pillText, { color: '#1a1a1a' }]}>وفّر حتى {savePct}٪</Text></View>}
+          {best ? (
+            <>
+              <View style={st.bigRow}>
+                <Text style={[st.big, best.wasPrice ? { color: c.deal } : null]}>{kwd(best.paid)}</Text>
+                {best.wasPrice ? <Text style={st.bigWas}>{kwd(best.wasPrice)}</Text> : null}
+              </View>
+              <Text style={st.sub}>
+                {container ? 'للعلبة' : `${kwd(best.unitPrice)} ${per}`}
+                {best.delivery ? ' · شامل التوصيل' : ''}
+                {` · متوفر في ${live.length} ${live.length === 1 ? 'متجر' : 'متاجر'}`}
+                {save > 0.0005 ? ` · توفّر ${kwd(save)} مقارنة بأغلى متجر` : ''}
+              </Text>
+            </>
+          ) : (
+            <Text style={st.sub}>ما فيه أسعار حديثة لهالمنتج</Text>
+          )}
+          <View style={st.acts}>
+            {best?.url ? (
+              <Pressable onPress={() => open(best)} style={st.primary} accessibilityRole="link" accessibilityLabel={`زيارة ${best.store.nameAr}`}>
+                <Text style={st.primaryText}>{best.url.includes('instagram.com') ? 'شوف العرض ↗' : `اشترِ من ${best.store.nameAr} ↗`}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => toggleFavorite(product.id)} style={st.secondary} accessibilityRole="button">
+              <Text style={st.secondaryText}>{favs.includes(product.id) ? '♥ في المفضلة' : '♡ أضف للمفضلة'}</Text>
+            </Pressable>
           </View>
         </View>
       </View>
 
-      {best ? (
-        <View style={st.hero}>
-          <Text style={st.heroSmall}>الأرخص الحين عند</Text>
-          <Text style={st.heroStore}>{best.store.nameAr}</Text>
-          <View style={st.heroRow}>
-            <Text style={st.heroNum}>{kwd(best.paid)}</Text>
-            {best.wasPrice ? <Text style={st.heroWas}>{kwd(best.wasPrice)}</Text> : null}
-          </View>
-          <Text style={st.heroSmall}>
-            {container ? 'للعلبة' : `${kwd(best.unitPrice)} ${per}`}
-            {best.delivery ? ' · شامل التوصيل' : ''}
-            {save > 0.0005 ? ` · أرخص من ${dearest!.store.nameAr} بـ ${kwd(save)}` : ''}
-          </Text>
-          {best.url ? (
-            <Pressable onPress={() => open(best)} style={st.heroBuy} accessibilityRole="link" accessibilityLabel={`اشتر من ${best.store.nameAr}`}>
-              <Icon name="cart-outline" size={18} color={c.deep} />
-              <Text style={st.heroBuyText}>{best.url.includes('instagram.com') ? 'شوف العرض' : `اشترِ من ${best.store.nameAr}`}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : (
-        <View style={st.hero}>
-          <Text style={st.heroSmall}>ما فيه أسعار حديثة لهالمنتج</Text>
-        </View>
-      )}
-
-      <Text style={st.section}>كل الأسعار</Text>
-      {live.length < 3 && <Text style={st.warnLine}>أقل من ٣ محلات عندنا لهالمنتج للحين، ونضيف محلات جديدة كل يوم.</Text>}
-
+      <View style={st.box}>
+        <Text style={st.section}>الأسعار في {rows.length} {rows.length === 1 ? 'متجر' : 'متاجر'}</Text>
+        <Text style={st.sub}>رتبناها من الأرخص. الشراء يتم من موقع المتجر نفسه.</Text>
+        {live.length < 3 && <Text style={st.warnLine}>أقل من ٣ محلات عندنا لهالمنتج للحين، ونضيف محلات جديدة كل يوم.</Text>}
       {rows.map((e) => {
         const isBest = e === best;
         return (
@@ -118,12 +121,12 @@ export default function ProductScreen() {
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={st.store} numberOfLines={1}>{e.store.nameAr}</Text>
-                  {isBest && <Text style={st.bestTag}>الأرخص</Text>}
+                  {isBest && <Text style={st.bestTag}>أرخص</Text>}
                 </View>
                 <Text style={st.sub} numberOfLines={1}>{KIND[e.store.kind] ?? e.store.kind} · {sourceText(e)} · {agoText(e.hoursAgo)}</Text>
               </View>
               <View style={{ alignItems: 'flex-start' }}>
-                <Text style={[st.price, isBest && { color: c.accent }]}>{kwd(e.paid)}</Text>
+                <Text style={[st.price, isBest && { color: c.deal }]}>{kwd(e.paid)}</Text>
                 {e.wasPrice ? <Text style={st.was}>{kwd(e.wasPrice)}</Text> : null}
               </View>
             </View>
@@ -143,8 +146,8 @@ export default function ProductScreen() {
                 {e.unitPriceNoDeal ? <Tag c={c} label={`بدون العرض ${kwd(e.unitPriceNoDeal)}`} /> : null}
               </View>
               {e.url ? (
-                <Pressable onPress={() => open(e)} style={[st.buy, isBest && { backgroundColor: c.accent }]} accessibilityRole="link" accessibilityLabel={`اشتر من ${e.store.nameAr}`}>
-                  <Text style={st.buyText}>{e.url.includes('instagram.com') ? 'العرض' : 'اشترِ'}</Text>
+                <Pressable onPress={() => open(e)} style={st.buy} accessibilityRole="link" accessibilityLabel={`زيارة ${e.store.nameAr}`}>
+                  <Text style={st.buyText}>{e.url.includes('instagram.com') ? 'العرض ↗' : wide ? 'زيارة المتجر ↗' : '↗'}</Text>
                 </Pressable>
               ) : (
                 <Text style={st.sub}>بالمحل</Text>
@@ -153,6 +156,7 @@ export default function ProductScreen() {
           </View>
         );
       })}
+      </View>
       <Link href={{ pathname: '/add', params: { code: product.gtin ?? product.modelNo ?? '' } }} style={st.addLink}>
         شفت سعر ثاني؟ أضفه
       </Link>
@@ -181,43 +185,47 @@ function Fact({ st, label, value }: { st: ReturnType<typeof styles>; label: stri
 const styles = (c: Palette) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.card },
-    inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: 12, paddingBottom: Spacing.five },
+    inner: { width: '100%', maxWidth: 1100, alignSelf: 'center', padding: Spacing.three, gap: 12, paddingBottom: Spacing.five },
     pad: { padding: Spacing.four },
     text: { color: c.text, textAlign: 'center' },
-    head: { flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: c.background, borderRadius: 20, padding: 12 },
-    imgBox: { width: 104, height: 104, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1, borderColor: c.line },
-    img: { width: '88%', height: '88%' },
-    name: { color: c.text, fontSize: 17, fontWeight: '800', textAlign: 'right', lineHeight: 25 },
-    pillRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-    pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-    pillText: { color: c.accent, fontSize: 12, fontWeight: '800' },
-    hero: { backgroundColor: c.accent, borderRadius: 20, padding: Spacing.three, gap: 4 },
-    heroSmall: { color: '#ffffffe0', fontSize: 13.5, textAlign: 'right', lineHeight: 20 },
-    heroStore: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'right' },
-    heroRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-    heroNum: { color: '#fff', fontSize: 38, fontWeight: '900', textAlign: 'right' },
-    heroWas: { color: '#ffffffb0', fontSize: 16, textDecorationLine: 'line-through' },
-    heroBuy: { marginTop: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.sun, borderRadius: 14, paddingVertical: 12 },
-    heroBuyText: { color: c.deep, fontSize: 16, fontWeight: '900' },
-    section: { color: c.text, fontSize: 18, fontWeight: '900', textAlign: 'right', marginTop: 4 },
+    top: { gap: 16 },
+    topWide: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+    gal: { backgroundColor: c.soft, borderRadius: Radius.card, aspectRatio: 1.4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    galWide: { width: '40%', aspectRatio: 1 },
+    img: { width: '80%', height: '80%' },
+    disc: { position: 'absolute', top: 14, right: 14, backgroundColor: c.deal, borderRadius: Radius.badge, paddingHorizontal: 10, paddingVertical: 3 },
+    discText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+    lowBadge: { alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: Radius.badge, paddingHorizontal: 10, paddingVertical: 3 },
+    lowText: { color: c.link, fontSize: 13, fontWeight: '700' },
+    name: { color: c.text, fontSize: 26, fontWeight: '700', textAlign: 'right', lineHeight: 34 },
+    bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' },
+    big: { color: c.text, fontSize: 34, fontWeight: '700' },
+    bigWas: { color: c.textSecondary, fontSize: 16, textDecorationLine: 'line-through' },
+    acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
+    primary: { backgroundColor: c.accent, borderRadius: Radius.button, minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
+    primaryText: { color: c.onAccent, fontSize: 15, fontWeight: '500' },
+    secondary: { backgroundColor: c.background, borderColor: c.sel, borderWidth: 2, borderRadius: Radius.button, minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
+    secondaryText: { color: c.text, fontSize: 15, fontWeight: '500' },
+    box: { backgroundColor: c.background, borderRadius: Radius.card, borderWidth: 1, borderColor: c.line, padding: 16, gap: 8 },
+    section: { color: c.text, fontSize: 18, fontWeight: '700', textAlign: 'right' },
     warnLine: { color: c.textSecondary, fontSize: 13, textAlign: 'right' },
-    row: { backgroundColor: c.background, borderRadius: 18, padding: 12, gap: 10, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-    rowBest: { borderWidth: 2, borderColor: c.accent },
+    row: { paddingVertical: 12, gap: 10, borderTopWidth: 1, borderTopColor: c.line },
+    rowBest: {},
     rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     badge: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
     badgeText: { color: '#fff', fontSize: 18, fontWeight: '900' },
-    store: { color: c.text, fontSize: 16, fontWeight: '800', textAlign: 'right', flexShrink: 1 },
-    bestTag: { backgroundColor: c.accent, color: '#fff', fontSize: 11, fontWeight: '900', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+    store: { color: c.text, fontSize: 16, fontWeight: '500', textAlign: 'right', flexShrink: 1 },
+    bestTag: { backgroundColor: c.soft, color: c.link, fontSize: 12, fontWeight: '700', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
     sub: { color: c.textSecondary, fontSize: 12, textAlign: 'right' },
-    price: { color: c.text, fontSize: 19, fontWeight: '900' },
+    price: { color: c.text, fontSize: 18, fontWeight: '700' },
     was: { color: c.textSecondary, fontSize: 12, textDecorationLine: 'line-through' },
     facts: { flexDirection: 'row', gap: 8 },
-    fact: { flex: 1, backgroundColor: c.card, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10 },
+    fact: { flex: 1, backgroundColor: c.card, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10 },
     factLabel: { color: c.textSecondary, fontSize: 11, textAlign: 'right' },
-    factValue: { color: c.text, fontSize: 13.5, fontWeight: '800', textAlign: 'right' },
+    factValue: { color: c.text, fontSize: 13.5, fontWeight: '500', textAlign: 'right' },
     rowBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 },
-    buy: { backgroundColor: c.text, borderRadius: 12, paddingHorizontal: 18, minHeight: 38, justifyContent: 'center' },
-    buyText: { color: '#fff', fontWeight: '800' },
+    buy: { backgroundColor: c.background, borderColor: c.sel, borderWidth: 2, borderRadius: Radius.button, paddingHorizontal: 14, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+    buyText: { color: c.text, fontWeight: '500', fontSize: 15 },
     addLink: { color: c.text, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: Spacing.three, fontSize: 15 },
   });

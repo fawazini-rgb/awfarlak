@@ -20,7 +20,7 @@ export default function RootLayout() {
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
       <PrefsProvider>
-        <Stack screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: '#e8352b' }, headerTintColor: '#ffffff', headerTitleStyle: { fontWeight: '800' } }}>
+        <Stack screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: '#0B2545' }, headerTintColor: '#ffffff', headerTitleStyle: { fontWeight: '700' } }}>
           <Stack.Screen name="index" options={{ title: 'أوفر لكم' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />
           <Stack.Screen name="settings" options={{ title: 'الإعدادات' }} />

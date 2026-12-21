@@ -5,10 +5,12 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
 import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
-import { Spacing, type Palette } from '@/constants/theme';
+import { BrandLogo } from '@/components/brand';
+import { useFavorites } from '@/lib/favorites';
+import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
-import { biggestSavings, browseProducts, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS, findDepartment, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
@@ -16,7 +18,10 @@ const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
 const HOT = 'hot'; // "العروض النارية" page id in the URL (?dept=hot): food and drinks
 const COOPS = 'coops'; // "الأسواق المركزية": every co-op with its products and offers (Fawaz 2026-12-21)
 const HOT2 = 'hot2'; // "العروض النارية الأخرى": cleaning, care, diapers
-const WIDE = 760; // from here the side menu shows names and groups; below it is an icon rail
+const CATS = 'cats'; // phones: «الأقسام» tab, departments and their groups
+const FAVS = 'favs'; // «المفضلة»: products saved on this device
+const WIDE = 900; // design v5: side menu above 900 px, bottom tabs below
+const _OLD_WIDE = 760; // from here the side menu shows names and groups; below it is an icon rail
 
 export default function HomeScreen() {
   const c = usePalette();
@@ -32,7 +37,10 @@ export default function HomeScreen() {
   const hotOther = params.dept === HOT2;
   const basics = params.dept === BASICS;
   const coops = params.dept === COOPS;
-  const dept = params.dept && !hot && !basics && !coops ? findDepartment(params.dept) : undefined;
+  const cats = params.dept === CATS;
+  const favsPage = params.dept === FAVS;
+  const favs = useFavorites();
+  const dept = params.dept && !hot && !basics && !coops && !cats && !favsPage ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
   // Two worlds (Fawaz 2026-12-21): everyday goods and food first, main devices second.
   const world: World = dept ? worldOf(dept.id) : params.world === 'devices' ? 'devices' : 'basics';
@@ -49,20 +57,14 @@ export default function HomeScreen() {
       <View style={st.top}>
         <View style={st.topInner}>
           <Pressable onPress={() => { setQ(''); select(); }} style={st.brand} accessibilityRole="link" accessibilityLabel="أوفر لكم، الرئيسية">
-            <View style={st.logo}><Icon name="tag-heart" size={22} color={c.accent} /></View>
-            {wide && (
-              <View>
-                <Text style={st.brandName}>أوفر لكم</Text>
-                <Text style={st.brandSub}>قارن ووفّر في الكويت</Text>
-              </View>
-            )}
+            <BrandLogo height={wide ? 36 : 30} />
           </Pressable>
-          <View style={st.searchWrap}>
+          <View style={[st.searchWrap, !wide && st.searchPhone]}>
             <Icon name="magnify" size={22} color={c.textSecondary} />
             <TextInput
               value={q}
               onChangeText={setQ}
-              placeholder="ابحث وقارن: رز، دياي، حليب، باركود"
+              placeholder="ابحث وقارن: رز، دياي، حليب، آيفون، باركود"
               placeholderTextColor={c.textSecondary}
               style={st.input}
               returnKeyType="search"
@@ -74,31 +76,36 @@ export default function HomeScreen() {
               </Pressable>
             )}
           </View>
-          {wide && <Link href="/add" asChild>
-            <Pressable style={st.topBtn} accessibilityLabel="أضف سعر">
-              <Icon name="plus-circle-outline" size={20} color="#fff" />
-              <Text style={st.topBtnText}>أضف سعر</Text>
-            </Pressable>
-          </Link>}
-          <Link href="/settings" asChild>
-            <Pressable style={st.topBtn} accessibilityLabel="الإعدادات">
-              <Icon name="cog-outline" size={20} color="#fff" />
-            </Pressable>
-          </Link>
+          {wide && (
+            <View style={st.topLinks}>
+              <Pressable onPress={() => { setQ(''); select(HOT); }} style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>العروض</Text></Pressable>
+              <Pressable onPress={() => { setQ(''); select(FAVS); }} style={st.topBtn} accessibilityRole="link">
+                <Text style={st.topBtnText}>المفضلة</Text>
+                {favs.length > 0 && <Text style={st.count}>{favs.length}</Text>}
+              </Pressable>
+              <Link href="/settings" asChild>
+                <Pressable style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>حسابي</Text></Pressable>
+              </Link>
+            </View>
+          )}
         </View>
       </View>
-      {!searching && <WorldTabs world={world} home={!dept && !hot && !basics && !coops && !storeId} onPick={pickWorld} />}
-      {!wide && !searching && (
+      {!searching && !cats && !favsPage && <WorldTabs world={world} home={!dept && !hot && !basics && !coops && !storeId} onPick={pickWorld} />}
+      {!wide && !searching && !cats && !favsPage && (
         <CategoryChips world={world} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
       )}
       <View style={st.page}>
         {wide && <SideMenu world={world} wide={wide} width={railW} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
-          {!searching && world === 'basics' && <StoreStrip selected={storeId} onPick={pickStore} />}
+          {!searching && !cats && !favsPage && world === 'basics' && <StoreStrip selected={storeId} onPick={pickStore} />}
           {searching ? (
             <SearchResults q={q} width={mainW} />
           ) : storeId ? (
             <StoreView key={storeId} storeId={storeId} width={mainW} />
+          ) : cats ? (
+            <CategoriesView onPick={(d, g) => select(d, g)} />
+          ) : favsPage ? (
+            <FavoritesView ids={favs} width={mainW} />
           ) : coops ? (
             <CoopsView width={mainW} onPick={pickStore} />
           ) : basics ? (
@@ -112,7 +119,7 @@ export default function HomeScreen() {
           )}
         </View>
       </View>
-      {!wide && <BottomBar home={!dept && !hot && !basics && !coops && !storeId && !searching} hot={hot} basics={basics} onSelect={(d) => { setQ(''); select(d); }} />}
+      {!wide && <BottomBar home={!dept && !hot && !basics && !coops && !cats && !favsPage && !storeId && !searching} cats={cats || !!dept} hot={hot} favs={favsPage} favCount={favs.length} onSelect={(d) => { setQ(''); select(d); }} />}
     </View>
   );
 }
@@ -132,7 +139,7 @@ function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { 
           return (
             <Pressable key={it.id} onPress={() => onSelect(on ? undefined : it.id)} style={[st.catChip, on && st.catChipOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={it.name}>
               <DeptIcon id={it.id} size={15} />
-              <Text style={[st.catChipText, on && { color: c.onAccent }]} numberOfLines={1}>{it.name}</Text>
+              <Text style={[st.catChipText, on && { color: c.onSel }]} numberOfLines={1}>{it.name}</Text>
             </Pressable>
           );
         })}
@@ -141,26 +148,87 @@ function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { 
   );
 }
 
-/** Phones: the main places, always one tap away. */
-function BottomBar({ home, hot, basics, onSelect }: { home: boolean; hot: boolean; basics: boolean; onSelect: (d?: string) => void }) {
+/** Phones: the main places, always one tap away (design v5: home, categories, deals, favourites, account). */
+function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolean; cats: boolean; hot: boolean; favs: boolean; favCount: number; onSelect: (d?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const tab = (on: boolean, icon: React.ComponentProps<typeof Icon>["name"], label: string, onPress: () => void) => (
+  const tab = (on: boolean, icon: React.ComponentProps<typeof Icon>["name"], label: string, onPress: () => void, badge = 0) => (
     <Pressable key={label} onPress={onPress} style={st.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
-      <View style={[st.tabIcon, on && { backgroundColor: c.soft }]}>
-        <Icon name={icon} size={22} color={on ? c.accent : c.textSecondary} />
+      <View style={st.tabIcon}>
+        <Icon name={icon} size={24} color={on ? c.text : c.textSecondary} />
+        {badge > 0 && <Text style={[st.count, st.tabCount]}>{badge}</Text>}
       </View>
-      <Text style={[st.tabText, on && { color: c.accent, fontWeight: '800' }]}>{label}</Text>
+      <Text style={[st.tabText, on && { color: c.text, fontWeight: '700' }]}>{label}</Text>
+      {on && <View style={st.tabLine} />}
     </Pressable>
   );
   return (
     <View style={st.bottomBar}>
-      {tab(home, 'home-variant', 'الرئيسية', () => onSelect())}
-      {tab(hot, 'fire', 'العروض', () => onSelect(HOT))}
-      {tab(basics, 'basket', 'الأساسية', () => onSelect(BASICS))}
-      {tab(false, 'plus-circle', 'أضف سعر', () => router.push('/add'))}
+      {tab(home, 'home-variant-outline', 'الرئيسية', () => onSelect())}
+      {tab(cats, 'view-grid-outline', 'الأقسام', () => onSelect(CATS))}
+      {tab(hot, 'tag-outline', 'العروض', () => onSelect(HOT))}
+      {tab(favs, 'heart-outline', 'المفضلة', () => onSelect(FAVS), favCount)}
+      {tab(false, 'account-outline', 'حسابي', () => router.push('/settings'))}
     </View>
   );
+}
+
+/** «الأقسام» on phones: both worlds' departments on the right, the chosen one's groups as tiles on the left. */
+function CategoriesView({ onPick }: { onPick: (dept: string, group?: string) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const all = [...WORLD_DEPARTMENTS.basics, ...WORLD_DEPARTMENTS.devices];
+  const [on, setOn] = useState(all[0]?.id);
+  const d = all.find((x) => x.id === on) ?? all[0];
+  return (
+    <View style={st.catsBox}>
+      <ScrollView style={st.catsList} showsVerticalScrollIndicator={false}>
+        {WORLDS.map((w) => (
+          <View key={w.id}>
+            <Text style={st.catsWorld}>{w.name}</Text>
+            {WORLD_DEPARTMENTS[w.id].map((x) => (
+              <Pressable key={x.id} onPress={() => setOn(x.id)} style={[st.catsItem, x.id === d.id && st.catsItemOn]} accessibilityRole="tab" accessibilityState={{ selected: x.id === d.id }}>
+                <Text style={[st.catsItemText, x.id === d.id && { fontWeight: '700' }]}>{x.name}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      </ScrollView>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={st.catsTiles}>
+        <View style={st.catsHead}>
+          <Text style={st.catsTitle}>{d.name}</Text>
+          <Pressable onPress={() => onPick(d.id)} hitSlop={8}><Text style={st.link}>عرض الكل</Text></Pressable>
+        </View>
+        {d.groups.map((g) => (
+          <Pressable key={g.id} onPress={() => onPick(d.id, g.id)} style={st.catsTile} accessibilityRole="link">
+            <View style={st.catsTileIcon}><DeptIcon id={d.id} size={22} /></View>
+            <Text style={st.catsTileText} numberOfLines={2}>{g.name}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** «المفضلة»: products saved with the heart, kept on this device. */
+function FavoritesView({ ids, width }: { ids: number[]; width: number }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [rows, setRows] = useState<BrowseRow[] | null>(null);
+  const key = ids.join(',');
+  useEffect(() => {
+    let alive = true;
+    productsByIds(ids).then((r) => alive && setRows(r)).catch(() => alive && setRows([]));
+    return () => { alive = false; };
+  }, [key]);
+  const header = (
+    <View style={{ marginBottom: Spacing.two }}>
+      <View style={st.titleRow}><Icon name="heart" size={20} color={c.deal} /><Text style={st.deptTitle}>المفضلة</Text></View>
+      <Text style={[st.hint, { marginHorizontal: 5 }]}>المنتجات اللي حفظتها بالقلب، محفوظة على جهازك. تنبيه نزول السعر جاي قريب.</Text>
+    </View>
+  );
+  if (rows === null) return <View>{header}<ActivityIndicator style={{ marginTop: Spacing.five }} /></View>;
+  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center', marginTop: Spacing.four }]}>ما عندك منتجات محفوظة. اضغط القلب على أي منتج.</Text>} />;
 }
 
 /** "اليوم 5:04 م" / "أمس 11:17 م" / "الأحد 3:17 ص", Kuwait time. */
@@ -189,8 +257,8 @@ function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPic
           const on = w.id === world;
           return (
             <Pressable key={w.id} onPress={() => (on && home ? undefined : onPick(w.id))} style={[st.worldTab, on && st.worldTabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={w.name}>
-              <Icon name={w.icon as React.ComponentProps<typeof Icon>['name']} size={20} color={on ? c.onAccent : c.accent} />
-              <Text style={[st.worldText, on && { color: c.onAccent }]}>{w.name}</Text>
+              <Icon name={w.icon as React.ComponentProps<typeof Icon>['name']} size={20} color={c.text} />
+              <Text style={[st.worldText, on && { fontWeight: '700' }]}>{w.name}</Text>
             </Pressable>
           );
         })}
@@ -353,7 +421,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
           const on = groupId === g.id;
           return (
             <Pressable key={g.id ?? 'all'} onPress={() => onGroup(g.id)} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: on }}>
-              <Text style={[st.chipText, on && { color: c.onAccent, fontWeight: '700' }]}>{g.name}</Text>
+              <Text style={[st.chipText, on && { color: c.onSel, fontWeight: '700' }]}>{g.name}</Text>
             </Pressable>
           );
         })}
@@ -403,8 +471,8 @@ function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: str
           return (
             <Pressable key={s.id} onPress={() => onPick(on ? undefined : s.id)} style={[st.storeTile, on && st.storeTileOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={s.nameAr}>
               <StoreLogo id={s.id} name={s.nameAr} size={44} />
-              <Text style={[st.storeName, on && { color: c.onAccent }]} numberOfLines={1}>{s.nameAr}</Text>
-              <Text style={[st.storeCount, on && { color: c.onAccent }]}>{s.count.toLocaleString('en')} منتج</Text>
+              <Text style={[st.storeName, on && { color: c.onSel }]} numberOfLines={1}>{s.nameAr}</Text>
+              <Text style={[st.storeCount, on && { color: c.onSel }]}>{s.count.toLocaleString('en')} منتج</Text>
             </Pressable>
           );
         })}
@@ -441,9 +509,9 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
     };
   }, [storeId, deptId, groupId, retry]);
   const chip = (label: string, on: boolean, onPress: () => void, key: string, icon?: string) => (
-    <Pressable key={key} onPress={onPress} style={[st.storeChip, on && { backgroundColor: c.accent, borderColor: c.accent }]}>
+    <Pressable key={key} onPress={onPress} style={[st.storeChip, on && { backgroundColor: c.sel, borderColor: c.sel }]}>
       {icon ? <DeptIcon id={icon} size={14} /> : null}
-      <Text style={[st.storeChipText, on && { color: '#fff' }]}>{label}</Text>
+      <Text style={[st.storeChipText, on && { color: c.onSel }]}>{label}</Text>
     </Pressable>
   );
   const depts = ACTIVE_DEPARTMENTS.filter((d) => counts?.[d.id]);
@@ -641,19 +709,37 @@ const styles = (c: Palette) =>
     screen: { flex: 1, backgroundColor: c.card },
     worldBar: { backgroundColor: c.background, borderBottomWidth: 1, borderBottomColor: c.line, paddingVertical: 8, paddingHorizontal: 12 },
     worldInner: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
-    worldTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1.5, borderColor: c.accent, paddingVertical: 10, minHeight: 44 },
-    worldTabOn: { backgroundColor: c.accent },
-    worldText: { color: c.accent, fontWeight: '800', fontSize: 15 },
+    worldTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.button, borderWidth: 1, borderColor: c.line, backgroundColor: c.background, paddingVertical: 10, minHeight: 44 },
+    worldTabOn: { backgroundColor: c.sel, borderColor: c.sel },
+    worldText: { color: c.text, fontWeight: '500', fontSize: 15 },
     page: { flex: 1, flexDirection: 'row', width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
     main: { flex: 1, paddingHorizontal: Spacing.two, paddingTop: Spacing.three },
-    top: { backgroundColor: c.accent, paddingVertical: 12, paddingHorizontal: 12 },
-    topInner: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
+    top: { backgroundColor: '#0B2545', paddingVertical: 12, paddingHorizontal: 16 },
+    topInner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
     brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     logo: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
     brandName: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'right', lineHeight: 26 },
     brandSub: { color: '#ffffffd0', fontSize: 12, textAlign: 'right' },
-    topBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ffffff26', borderRadius: 999, paddingHorizontal: 12, height: 40 },
-    topBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+    topLinks: { flexDirection: 'row', gap: 4 },
+    topBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8, paddingHorizontal: 10, height: 40 },
+    topBtnText: { color: '#CFEFEA', fontSize: 15 },
+    count: { backgroundColor: '#F4615A', color: '#fff', borderRadius: 99, fontSize: 11, fontWeight: '700', paddingHorizontal: 6, overflow: 'hidden' },
+    searchPhone: { flexBasis: '100%', order: 3 } as object,
+    link: { color: c.link, fontSize: 14, fontWeight: '500' },
+    catsBox: { flexDirection: 'row', backgroundColor: c.background, borderRadius: Radius.card, borderWidth: 1, borderColor: c.line, overflow: 'hidden', minHeight: 480, marginHorizontal: 5 },
+    catsList: { width: 124, flexGrow: 0, backgroundColor: '#EEF3F5' },
+    catsWorld: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'center', paddingTop: 12, paddingBottom: 4 },
+    catsItem: { paddingVertical: 14, paddingHorizontal: 8, borderRightWidth: 4, borderRightColor: 'transparent' },
+    catsItemOn: { backgroundColor: c.background, borderRightColor: c.sel },
+    catsItemText: { color: c.text, fontSize: 14, textAlign: 'center' },
+    catsTiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, padding: 14, alignContent: 'flex-start' },
+    catsHead: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    catsTitle: { color: c.text, fontSize: 17, fontWeight: '700' },
+    catsTile: { width: 88, alignItems: 'center', gap: 6 },
+    catsTileIcon: { width: 72, height: 72, borderRadius: 12, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' },
+    catsTileText: { color: c.text, fontSize: 13, textAlign: 'center' },
+    tabCount: { position: 'absolute', top: -2, left: 30 } as object,
+    tabLine: { position: 'absolute', top: 0, width: 28, height: 3, borderRadius: 2, backgroundColor: c.sel },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 5 },
     cats: { gap: 10, paddingHorizontal: 5, paddingBottom: 20 },
     cat: { width: 92, alignItems: 'center', gap: 8, paddingVertical: 12, backgroundColor: c.background, borderRadius: 16 },
@@ -663,24 +749,24 @@ const styles = (c: Palette) =>
     railTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right', paddingHorizontal: 16, paddingVertical: 8 },
     railItem: { alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, gap: 3, borderRightWidth: 3, borderRightColor: 'transparent' },
     railItemWide: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderRightWidth: 3, borderRightColor: 'transparent' },
-    railOn: { backgroundColor: c.soft, borderRightColor: c.accent },
+    railOn: { backgroundColor: c.soft, borderRightColor: c.sel },
     railIcon: { fontSize: 24 },
     railIconWide: { fontSize: 20, width: 26, textAlign: 'center' },
     railName: { color: c.text, fontSize: 11, textAlign: 'center', lineHeight: 15 },
     railNameWide: { color: c.text, fontSize: 14, textAlign: 'right', flex: 1 },
-    railNameOn: { fontWeight: '800' },
+    railNameOn: { fontWeight: '700' },
     subList: { paddingRight: 50, paddingBottom: 6, backgroundColor: c.card },
     subItem: { paddingVertical: 7 },
     subName: { color: c.textSecondary, fontSize: 13, textAlign: 'right' },
-    subNameOn: { color: c.ok, fontWeight: '700' },
-    searchWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.background, borderRadius: 999, paddingHorizontal: 14, height: 46 },
+    subNameOn: { color: c.link, fontWeight: '700' },
+    searchWrap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.background, borderRadius: Radius.button, paddingHorizontal: 14, height: 46 },
     input: { flex: 1, minWidth: 0, width: '100%', fontSize: 16, color: c.text, textAlign: 'right', height: 46, outlineStyle: 'none' } as object,
     clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
     clearText: { color: c.textSecondary, fontSize: 16 },
     storeStrip: { marginBottom: Spacing.three },
     storeStripTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right', marginHorizontal: 5, marginBottom: 6 },
-    storeTile: { width: 120, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 16, backgroundColor: c.background, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-    storeTileOn: { backgroundColor: c.accent, borderColor: c.accent },
+    storeTile: { width: 120, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: Radius.card, backgroundColor: c.background, borderWidth: 1, borderColor: c.line },
+    storeTileOn: { backgroundColor: c.sel, borderColor: c.sel },
     storeBadge: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },
     storeBadgeText: { color: '#fff', fontSize: 20, fontWeight: '900' },
     storeName: { color: c.text, fontSize: 13, fontWeight: '700', textAlign: 'center' },
@@ -688,34 +774,34 @@ const styles = (c: Palette) =>
     hero: { backgroundColor: c.accent, borderRadius: 14, padding: Spacing.three, marginHorizontal: 5, marginBottom: Spacing.four, gap: 4 },
     heroTitle: { color: c.onAccent, fontSize: 20, fontWeight: '800', textAlign: 'right' },
     heroSub: { color: c.onAccent, fontSize: 13, textAlign: 'right', lineHeight: 20 },
-    deptTitle: { color: c.text, fontSize: 22, fontWeight: '900', textAlign: 'right' },
+    deptTitle: { color: c.text, fontSize: 26, fontWeight: '700', textAlign: 'right' },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: Spacing.three, paddingHorizontal: 5 },
-    chip: { borderWidth: 1, borderColor: c.line, backgroundColor: c.background, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
-    chipOn: { backgroundColor: c.accent, borderColor: c.accent },
+    chip: { borderWidth: 1, borderColor: c.line, backgroundColor: c.background, borderRadius: Radius.chip, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
+    chipOn: { backgroundColor: c.sel, borderColor: c.sel },
     chipText: { color: c.text, fontSize: 14 },
     hint: { color: c.textSecondary, fontSize: 13, marginVertical: Spacing.two, textAlign: 'right' },
     center: { alignItems: 'center', gap: Spacing.three },
     text: { color: c.text, textAlign: 'center' },
-    btn: { backgroundColor: c.text, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
+    btn: { backgroundColor: c.accent, borderRadius: Radius.button, paddingHorizontal: 16, paddingVertical: 12 },
     btnText: { color: c.background, fontWeight: '600' },
     chipBar: { backgroundColor: c.background, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.line },
-    catChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 999, backgroundColor: c.card },
-    catChipOn: { backgroundColor: c.accent },
-    catChipText: { color: c.text, fontSize: 13, fontWeight: '700' },
-    bottomBar: { flexDirection: 'row', backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 6, paddingBottom: 10 },
+    catChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: Radius.chip, backgroundColor: c.background, borderWidth: 1, borderColor: c.line },
+    catChipOn: { backgroundColor: c.sel, borderColor: c.sel },
+    catChipText: { color: c.text, fontSize: 14, fontWeight: '500' },
+    bottomBar: { flexDirection: 'row', backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8, paddingBottom: 10 },
     tab: { flex: 1, alignItems: 'center', gap: 2 },
     tabIcon: { width: 48, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-    tabText: { color: c.textSecondary, fontSize: 11, fontWeight: '600' },
-    welcome: { backgroundColor: c.deep, borderRadius: 20, padding: Spacing.three, marginHorizontal: 5, marginBottom: Spacing.three, gap: 8 },
-    welcomeTitle: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'right' },
-    welcomeSub: { color: '#ffffffd9', fontSize: 14, textAlign: 'right', lineHeight: 21 },
+    tabText: { color: c.textSecondary, fontSize: 12 },
+    welcome: { backgroundColor: '#0B2545', borderRadius: Radius.card, padding: Spacing.four, marginHorizontal: 5, marginBottom: Spacing.three, gap: 8 },
+    welcomeTitle: { color: '#fff', fontSize: 28, fontWeight: '700', textAlign: 'right', lineHeight: 34 },
+    welcomeSub: { color: '#CFEFEA', fontSize: 14, textAlign: 'right', lineHeight: 21 },
     statRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-    stat: { flex: 1, backgroundColor: '#ffffff1f', borderRadius: 14, paddingVertical: 10, alignItems: 'center' },
-    statNum: { color: c.sun, fontSize: 20, fontWeight: '900' },
+    stat: { flex: 1, backgroundColor: '#ffffff14', borderRadius: Radius.button, paddingVertical: 10, alignItems: 'center' },
+    statNum: { color: '#7DD3C8', fontSize: 20, fontWeight: '700' },
     statLabel: { color: '#ffffffcc', fontSize: 11 },
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
     quick: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
     quickText: { color: c.deep, fontSize: 13, fontWeight: '800' },
-    storeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.background, borderColor: c.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+    storeChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.background, borderColor: c.line, borderWidth: 1, borderRadius: Radius.chip, paddingHorizontal: 12, paddingVertical: 7 },
     storeChipText: { color: c.text, fontSize: 13, fontWeight: '700' },
   });

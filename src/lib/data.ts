@@ -152,6 +152,18 @@ export function dealsFirst<T extends SearchRow>(rows: T[]): T[] {
 }
 
 /** Products cheaper in one store than another by the widest margin. Empty before 0007 is applied. */
+/** Products by id (favourites), in the order given, with prices. */
+export async function productsByIds(ids: number[]): Promise<SearchRow[]> {
+  if (!supabase || !ids.length) return [];
+  const { data, error } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids.slice(0, 200));
+  if (error) throw error;
+  const order = new Map(ids.map((id, i) => [id, i]));
+  const rows: SearchRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
+    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  return withPrices(rows);
+}
+
 export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   if (!supabase) return [];
   const { data, error } = await supabase.from(cardsReady ? 'product_cards_fast' : compareView === 'product_best' ? 'product_compare' : compareView).select('product_id').gte('store_count', 2).lte('saving_pct', 67).order('saving_pct', { ascending: false }).limit(limit);

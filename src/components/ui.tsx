@@ -63,7 +63,7 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
   return <MaterialCommunityIcons name={name} size={size} color={color} />;
 }
 
-const STORE_TINTS = ['#e8352b', '#2f80ed', '#3a9d23', '#d98a00', '#7b61ff', '#0e9aa7', '#d63384', '#a0522d'];
+const STORE_TINTS = ['#0B2545', '#239A8D', '#16406B', '#1A7A6F', '#5B6B7F', '#3E6E8E', '#2C5F7C', '#4A7C59'];
 /** A steady colour per store, for its badge. */
 export const storeTint = (id: string) => STORE_TINTS[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % STORE_TINTS.length];
 
@@ -80,7 +80,7 @@ export function SectionHead({ title, icon, onMore }: { title: string; icon?: str
       {onMore && (
         <Pressable onPress={onMore} style={st.more} hitSlop={8}>
           <Text style={st.moreText}>عرض الكل</Text>
-          <Icon name="chevron-left" size={16} color={c.accent} />
+          <Icon name="chevron-left" size={16} color={c.link} />
         </Pressable>
       )}
     </View>
@@ -104,7 +104,7 @@ export function DealBanner({ rows }: { rows: BrowseRow[] }) {
     ref.current?.scrollTo({ x: i * w, animated: true });
   }, [i, w]);
   if (!slides.length) return null;
-  const bgs = [c.accent, c.deep, '#1f1d1b'];
+  const bgs = ['#0B2545', '#16406B', '#123A5E'];
   const small = w > 0 && w < 520;
   return (
     <View style={st.banner} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}>
@@ -144,23 +144,23 @@ const styles = (c: Palette) =>
   StyleSheet.create({
     head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingHorizontal: 5 },
     headTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    headText: { color: c.text, fontSize: 19, fontWeight: '800', textAlign: 'right' },
-    more: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-    moreText: { color: c.accent, fontSize: 13, fontWeight: '700' },
-    banner: { borderRadius: 20, overflow: 'hidden', marginHorizontal: 5, marginBottom: 24 },
+    headText: { color: c.text, fontSize: 20, fontWeight: '700', textAlign: 'right' },
+    more: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 6 },
+    moreText: { color: c.link, fontSize: 14, fontWeight: '500' },
+    banner: { borderRadius: 12, overflow: 'hidden', marginHorizontal: 5, marginBottom: 24 },
     slide: { height: 210, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, gap: 16 },
     slideSmall: { height: 200, paddingHorizontal: 16, gap: 10 },
-    slideImgSmall: { width: 96, height: 96, borderRadius: 48 },
+    slideImgSmall: { width: 96, height: 96, borderRadius: 12 },
     slideText: { flex: 1, gap: 8, alignItems: 'flex-start' },
-    slidePct: { backgroundColor: c.sun, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 },
-    slidePctText: { color: '#1a1a1a', fontSize: 16, fontWeight: '900' },
+    slidePct: { backgroundColor: c.deal, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 4 },
+    slidePctText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
     slideName: { color: '#ffffff', fontSize: 20, fontWeight: '800', textAlign: 'right', lineHeight: 28 },
     slidePrices: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
     slidePrice: { color: '#ffffff', fontSize: 26, fontWeight: '900' },
     slideWas: { color: '#ffffffb0', fontSize: 15, textDecorationLine: 'line-through' },
-    slideBtn: { backgroundColor: '#ffffff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, marginTop: 2 },
-    slideBtnText: { color: '#1a1a1a', fontWeight: '800', fontSize: 13 },
-    slideImgBox: { width: 160, height: 160, borderRadius: 80, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    slideBtn: { backgroundColor: '#7DD3C8', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 8, marginTop: 2 },
+    slideBtnText: { color: '#0B2545', fontWeight: '700', fontSize: 14 },
+    slideImgBox: { width: 160, height: 160, borderRadius: 14, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     slideImg: { width: '80%', height: '80%' },
     dots: { position: 'absolute', bottom: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },
     dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#ffffff70' },
@@ -200,13 +200,13 @@ export function StoreLogo({ id, name, size = 46 }: { id: string; name: string; s
   const box = { width: size * 1.5, height: size, borderRadius: size * 0.28 };
   if (logo)
     return (
-      <View style={[box, { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', padding: size * 0.12, borderWidth: 1, borderColor: '#ece8e3' }]}>
+      <View style={[box, { backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', padding: size * 0.12, borderWidth: 1, borderColor: '#E3EAEF' }]}>
         <Image source={logo} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel={name} />
       </View>
     );
   return (
     <View style={[box, { backgroundColor: storeTint(id), alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ color: '#fff', fontSize: size * 0.42, fontWeight: '900' }}>{name.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text>
+      <Text style={{ color: '#fff', fontSize: size * 0.42, fontWeight: '700' }}>{name.replace(/^(سوق|أسواق|مركز|جمعية)\s+/, '').replace(/^ال/, '').slice(0, 1)}</Text>
     </View>
   );
 }
