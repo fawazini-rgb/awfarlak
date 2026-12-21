@@ -8,7 +8,7 @@ import type { Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { ProductGrid, useStoreNames } from './product-grid';
 
-export type Sort = 'deals' | 'cheap' | 'stores';
+export type Sort = 'deals' | 'cheap' | 'dear' | 'name' | 'stores';
 export type Picks = { sort: Sort; brand?: string; form?: string; size?: string; store?: string };
 
 export function useFacets(rows: BrowseRow[] | null) {
@@ -16,7 +16,9 @@ export function useFacets(rows: BrowseRow[] | null) {
   return useMemo(() => {
     const r = rows ?? [];
     const brands = facet(r, (x) => { const b = brandOf(x.nameAr); return b ? { key: b, label: b } : null; }, 2, 12);
-    const forms = facet(r, (x) => { const f = formOf(x.nameAr); return f ? { key: f, label: f } : null; }, 1, 9);
+    // Types (powder, liquid, cream…) only where most products have one: in fruit or meat lists "آيس كريم" read as cream.
+    const typed = r.filter((x) => formOf(x.nameAr)).length;
+    const forms = typed >= r.length * 0.4 ? facet(r, (x) => { const f = formOf(x.nameAr); return f ? { key: f, label: f } : null; }, 2, 9) : [];
     const sizes = facet(r, (x) => sizeOf(x.matchKey), 1, 16);
     const storeCount = new Map<string, number>();
     for (const x of r) for (const s of x.stores ?? []) storeCount.set(s, (storeCount.get(s) ?? 0) + 1);
@@ -33,11 +35,14 @@ export function applyPicks(rows: BrowseRow[], p: Picks): BrowseRow[] {
     (!p.size || sizeOf(x.matchKey)?.key === p.size) &&
     (!p.store || (x.stores ?? []).includes(p.store)));
   if (p.sort === 'cheap') return [...out].sort((a, b) => price(a) - price(b));
+  if (p.sort === 'dear') return [...out].sort((a, b) => (b.minPrice ?? -1) - (a.minPrice ?? -1));
+  if (p.sort === 'name') return [...out].sort((a, b) => a.nameAr.localeCompare(b.nameAr, 'ar'));
   if (p.sort === 'stores') return [...out].sort((a, b) => (b.storeCount ?? 0) - (a.storeCount ?? 0) || price(a) - price(b));
   return out;
 }
 
-const SORTS: [Sort, string][] = [['deals', 'العروض أولاً'], ['cheap', 'الأرخص'], ['stores', 'الأكثر متاجر']];
+// Fawaz 2026-12-22: sort the products themselves (price up/down, name), not deals first.
+const SORTS: [Sort, string][] = [['deals', 'الأنسب'], ['cheap', 'السعر: الأقل أولاً'], ['dear', 'السعر: الأعلى أولاً'], ['name', 'الاسم (أ - ي)'], ['stores', 'الأكثر مقارنة']];
 
 export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRow[]; picks: Picks; onChange: (p: Picks) => void; shown: number }) {
   const c = usePalette();
@@ -52,7 +57,7 @@ export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRo
             const on = picks[key] === x.key;
             return (
               <Pressable key={x.key} onPress={() => onChange({ ...picks, [key]: on ? undefined : x.key })} style={[st.chip, on && st.on]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                <Text style={[st.text, on && st.onText]}>{x.label} <Text style={[st.count, on && st.onText]}>{x.count}</Text></Text>
+                <Text style={[st.text, on && st.onText]}>{x.label}</Text>
               </Pressable>
             );
           })}

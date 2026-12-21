@@ -3,10 +3,17 @@ import assert from 'node:assert/strict';
 import { brandOf, sizeOf, formOf, wordStartMatch } from '../src/lib/filters.ts';
 
 test('brand from the start or from "من X" at the end', () => {
-  assert.equal(brandOf('تايد مسحوق غسيل 7 كجم'), 'تايد');
-  assert.equal(brandOf('مسحوق الغسيل سريع المفعول من تايد'), 'تايد');
+  assert.equal(brandOf('تايد مسحوق غسيل 7 كجم'), 'Tide');
+  assert.equal(brandOf('مسحوق الغسيل سريع المفعول من تايد'), 'Tide');
   assert.equal(brandOf('مسحوق غسيل 3 كجم'), null);
-  assert.equal(brandOf('برسيل جل 3 لتر'), 'برسيل');
+  assert.equal(brandOf('برسيل جل 3 لتر'), 'Persil');
+  assert.equal(brandOf('إنتو هوم بي بي ترمس'), 'Into Home');
+  assert.equal(brandOf('كويك سائل غسل الاواني'), 'Quick');
+  assert.equal(brandOf('سمك هامور طازج'), null);
+  assert.equal(brandOf('سيتى فارم جبنة حلوم'), 'City Farm');
+  assert.equal(brandOf('رويال كانين طعام قطط'), 'Royal Canin');
+  assert.equal(brandOf('اشتر بأفضل الأسعار من ممزورلد | سيباميد - مناديل'), 'Sebamed');
+  assert.equal(brandOf('samsung galaxy s25'), 'Samsung');
 });
 
 test('size labels from the match key', () => {

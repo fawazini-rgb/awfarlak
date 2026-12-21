@@ -1,5 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
+import { stripSlogan } from './filters';
 import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, DEVICE_WORLD_IDS, inDeviceWorld, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
@@ -9,7 +10,7 @@ export const usingSampleData = !supabase;
 
 type DbProduct = { id: number; gtin: string | null; model_no: string | null; name_ar: string; name_en: string | null; category: string; unit: Product['unit']; freshness_class: Product['freshnessClass']; tags?: string[] | null; gpt_path?: number[] | null; match_key?: string | null };
 const toProduct = (r: DbProduct): Product => ({
-  id: r.id, gtin: r.gtin, modelNo: r.model_no, nameAr: r.name_ar, nameEn: r.name_en,
+  id: r.id, gtin: r.gtin, modelNo: r.model_no, nameAr: stripSlogan(r.name_ar), nameEn: r.name_en,
   category: r.category, unit: r.unit, freshnessClass: r.freshness_class, tags: r.tags ?? undefined, gptPath: r.gpt_path ?? undefined, matchKey: r.match_key ?? undefined,
 });
 
@@ -314,9 +315,14 @@ export type BrowseRow = SearchRow;
 
 /** Consumer lists (word-tagged groups): only products filed under a consumer Google category, none non-consumer. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, col = 'gpt_path'): Q {
-  return q.overlaps(col, CONSUMER_GPT).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`);
+function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, groups: Group[], col = 'gpt_path'): Q {
+  // Departments with a Google category of their own: words alone put crisps ("بطاطس") with vegetables.
+  const ids = groups.map((g) => DEPT_GPT[groupKey(g).split('/')[0]]);
+  const own = ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
+  return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`);
 }
+/** Fresh food departments and their Google categories (fruit & veg 430, meat 4628, seafood 4629, dairy 428 + eggs 4627). */
+const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627] };
 
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
 export async function browseProducts(groups: Group[], limit = 60): Promise<BrowseRow[]> {
@@ -334,7 +340,7 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   }
   // Fast path: products are tagged with their groups in the database (0024); one indexed lookup.
   {
-    let q = consumerOnly(supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('tags', groups.map(groupKey)));
+    let q = consumerOnly(supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('tags', groups.map(groupKey)), groups);
     const fg = foodGuard(groups);
     if (fg) q = q.not('search_norm', 'imatch', fg);
     const { data, error } = await q.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
@@ -349,7 +355,7 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   const per = Math.max(12, Math.ceil((limit * 1.5) / groups.length));
   const results = await Promise.allSettled(
     groups.map(async (g) => {
-      let q = consumerOnly(supabase!.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr([g])));
+      let q = consumerOnly(supabase!.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr([g])), [g]);
       if (guard) q = q.not('search_norm', 'imatch', guard);
       const { data, error } = await q.limit(per);
       if (error) throw error;
@@ -551,7 +557,7 @@ export async function storeDepartmentCounts(storeId: string): Promise<Record<str
     ACTIVE_DEPARTMENTS.map(async (d) => {
       let q = supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true }).eq('store_id', storeId);
       q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', d.groups.flatMap((g) => g.gpt!))
-        : consumerOnly(tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' }), 'products.gpt_path');
+        : consumerOnly(tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' }), d.groups, 'products.gpt_path');
       const { count } = await q.not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
       if (count) out[d.id] = count;
     }),
@@ -565,7 +571,7 @@ export async function storeProducts(storeId: string, limit = 90, groups?: Group[
   let q = supabase.from('listings').select(groups ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
   if (groups) {
     q = groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', groups.flatMap((g) => g.gpt!))
-      : consumerOnly((await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' }), 'products.gpt_path');
+      : consumerOnly((await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' }), groups, 'products.gpt_path');
     q = q.not('products.search_norm', 'imatch', foodGuard(groups) ?? '^$');
   }
   const { data: ls, error } = await q.order('id', { ascending: false }).limit(limit) as { data: { id: number; product_id: number }[] | null; error: unknown };
