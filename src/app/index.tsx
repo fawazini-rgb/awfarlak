@@ -207,8 +207,8 @@ function DevicesHero() {
   const st = useMemo(() => styles(c), [c]);
   return (
     <View style={st.welcome}>
-      <Text style={st.welcomeTitle}>قارن أسعار الأجهزة 📱</Text>
-      <Text style={st.welcomeSub}>نفس الموديل بين محلات الإلكترونيات في الكويت: جوالات، لابتوبات، تلفزيونات، بلايستيشن وأجهزة البيت.</Text>
+      <Text style={st.welcomeTitle}>قارن الأجهزة والملابس والعطور 📱</Text>
+      <Text style={st.welcomeSub}>نفس الموديل بين محلات الكويت: جوالات، لابتوبات، تلفزيونات، بلايستيشن، أجهزة البيت، ملابس وأحذية وعطور.</Text>
     </View>
   );
 }
