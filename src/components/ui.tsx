@@ -34,6 +34,7 @@ export const DEPT_ICON: Record<string, { icon: IconName; tint: string }> = {
   women: { icon: 'face-woman', tint: '#c2185b' },
   kids: { icon: 'human-child', tint: '#f59e0b' },
   beauty: { icon: 'lipstick', tint: '#ad1457' },
+  perfumes: { icon: 'spray', tint: '#6a1b9a' },
   health: { icon: 'pill', tint: '#2e7d32' },
   electronics: { icon: 'cellphone', tint: '#1565c0' },
   gaming: { icon: 'controller', tint: '#5e35b1' },

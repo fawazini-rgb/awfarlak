@@ -293,10 +293,10 @@ export type World = 'basics' | 'devices';
 const WORLD_GROUPS: Record<World, Record<string, string[] | 'all'>> = {
   basics: {
     fresh: 'all', meat: 'all', seafood: 'all', dairy: 'all', bakery: 'all', pantry: 'all', drinks: 'all', snacks: 'all', frozen: 'all',
-    cleaning: 'all', care: 'all', baby: 'all', health: 'all', beauty: 'all',
-    men: ['mperfume', 'mshave', 'mcare'], women: ['wperfume', 'wmakeup', 'wskin', 'wcare'], kids: ['kdiapers', 'kmilk', 'kcare', 'kfeeding'], pets: 'all',
+    cleaning: 'all', care: 'all', baby: 'all', health: 'all', beauty: ['makeup', 'skin'],
+    men: ['mshave', 'mcare'], women: ['wmakeup', 'wskin', 'wcare'], kids: ['kdiapers', 'kmilk', 'kcare', 'kfeeding'], pets: 'all',
   },
-  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'], fashion: ['men', 'women', 'kids', 'basics', 'shoes'] },
+  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'], fashion: ['men', 'women', 'kids', 'basics', 'shoes'], perfumes: 'all' },
 };
 export const WORLDS: { id: World; name: string; icon: string }[] = [
   { id: 'basics', name: 'الاستهلاكي', icon: 'cart' },
@@ -318,9 +318,14 @@ const DEVICE_GPT: Record<string, number[]> = {
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   'fashion/men': [1604], 'fashion/women': [1604], 'fashion/kids': [1604], 'fashion/basics': [1604], 'fashion/shoes': [187],
 };
+/** Perfumes sit with the non-consumer goods (Fawaz 2026-12-21), found by their Google category (479). */
+const PERFUMES: Department = {
+  id: 'perfumes', name: 'عطور', icon: 'spray',
+  groups: [{ id: 'all', name: 'عطور رجالية ونسائية', words: DEPARTMENTS.find((d) => d.id === 'beauty')!.groups.find((g) => g.id === 'perfume')!.words, gpt: [479] }],
+};
 const worldDepts = (w: World): Department[] =>
   Object.entries(WORLD_GROUPS[w]).flatMap(([id, gs]) => {
-    const d = DEPARTMENTS.find((x) => x.id === id);
+    const d = id === 'perfumes' ? PERFUMES : DEPARTMENTS.find((x) => x.id === id);
     if (!d) return [];
     const groups = gs === 'all' ? d.groups : d.groups.filter((g) => gs.includes(g.id));
     for (const g of groups) if (DEVICE_GPT[`${d.id}/${g.id}`]) g.gpt = DEVICE_GPT[`${d.id}/${g.id}`];
