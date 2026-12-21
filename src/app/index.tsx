@@ -157,6 +157,21 @@ function BottomBar({ home, hot, basics, onSelect }: { home: boolean; hot: boolea
   );
 }
 
+/** "اليوم 5:04 م" / "أمس 11:17 م" / "الأحد 3:17 ص", Kuwait time. */
+function kuwaitTime(iso: string): string {
+  const d = new Date(iso);
+  const part = (o: Intl.DateTimeFormatOptions, x = d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuwait', ...o }).format(x);
+  const day = (x: Date) => part({ year: 'numeric', month: '2-digit', day: '2-digit' }, x);
+  const today = day(new Date());
+  const yest = day(new Date(Date.now() - 864e5));
+  const h = Number(part({ hour: 'numeric', hour12: false })) % 24;
+  const m = part({ minute: '2-digit' }).padStart(2, '0');
+  const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const wd = DAYS[new Date(day(d).split('/').reverse().join('-') + 'T12:00:00Z').getUTCDay()];
+  const when = day(d) === today ? 'اليوم' : day(d) === yest ? 'أمس' : wd;
+  return `${when} ${h % 12 || 12}:${m} ${h < 12 ? 'ص' : 'م'}`;
+}
+
 const QUICK = ['لبن', 'دجاج', 'رز', 'بيض', 'لحم مفروم', 'حليب', 'زيت', 'مناديل'];
 
 /** Home page welcome: what the site is, live numbers, and one-tap searches. */
@@ -177,6 +192,7 @@ function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
           {ago != null && <View style={st.stat}><Text style={st.statNum}>{ago < 60 ? `${ago} د` : `${Math.round(ago / 60)} س`}</Text><Text style={st.statLabel}>آخر تحديث</Text></View>}
         </View>
       )}
+      {stats?.updated && <Text style={st.welcomeSub}>آخر تحديث للأسعار: {kuwaitTime(stats.updated)} (بتوقيت الكويت)</Text>}
       <View style={st.quickRow}>
         {QUICK.map((w) => (
           <Pressable key={w} onPress={() => onSearch(w)} style={st.quick} accessibilityRole="button" accessibilityLabel={`ابحث عن ${w}`}>
@@ -432,7 +448,9 @@ function BasicsView() {
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<Record<string, BrowseRow[]>>({});
   const [done, setDone] = useState(0);
+  const [updated, setUpdated] = useState<string | null>(null);
   useEffect(() => {
+    siteStats().then((s) => setUpdated(s.updated)).catch(() => {});
     for (const e of ESSENTIALS)
       essentialRows(e.id, 12)
         .then((r) => setRows((s) => ({ ...s, [e.id]: r })))
@@ -442,7 +460,7 @@ function BasicsView() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
       <View style={st.titleRow}><DeptIcon id={BASICS} size={20} /><Text style={st.deptTitle}>السلع الأساسية</Text></View>
-      <Text style={[st.hint, { marginBottom: Spacing.three }]}>أرخص سعر حقيقي لكل سلعة يومية من كل المحلات، يتحدث كل ٦ ساعات.</Text>
+      <Text style={[st.hint, { marginBottom: Spacing.three }]}>أرخص سعر حقيقي لكل سلعة يومية من كل المحلات، يتحدث كل ٦ ساعات.{updated ? ` آخر تحديث: ${kuwaitTime(updated)}.` : ''}</Text>
       {done < ESSENTIALS.length && <ActivityIndicator style={{ marginVertical: Spacing.three }} />}
       {ESSENTIALS.map((e) => (
         <ProductShelf key={e.id} title={e.name} rows={rows[e.id] ?? []} />

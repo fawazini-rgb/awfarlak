@@ -287,6 +287,10 @@ export function foodGuard(groups: Group[]): string | null {
 /** Every department is shown (Fawaz 2026-12-21: all categories, electronics and clothing included). */
 export const ACTIVE_DEPARTMENTS = DEPARTMENTS;
 
+const GROUP_KEY = new Map(DEPARTMENTS.flatMap((d) => d.groups.map((g) => [g, `${d.id}/${g.id}`] as const)));
+/** The tag stored on products for this group (products.tags, filled by the database from group_rules). */
+export const groupKey = (g: Group) => GROUP_KEY.get(g) ?? g.id;
+
 export const findDepartment = (id: string) => ACTIVE_DEPARTMENTS.find((d) => d.id === id);
 
 const PREFIX = '(ال|وال|بال|لل|و|ب)?';

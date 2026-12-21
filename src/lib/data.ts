@@ -1,6 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { ACTIVE_DEPARTMENTS, foodGuard, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -254,12 +254,39 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   if (!supabase) {
     return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)));
   }
-  let query = supabase.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr(groups));
+  // Fast path: products are tagged with their groups in the database (0024); one indexed lookup.
+  {
+    let q = supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('tags', groups.map(groupKey));
+    const fg = foodGuard(groups);
+    if (fg) q = q.not('search_norm', 'imatch', fg);
+    const { data, error } = await q.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
+    if (!error && data?.length) {
+      const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+      return dealsFirst(await withPrices(rows));
+    }
+  }
+  // One small query per group, in parallel and without sorting in the database: one big regex query over
+  // 60k+ products timed out (Fawaz 2026-12-21, "الفئات لاتفتح"). A group that fails is skipped, not fatal.
   const guard = foodGuard(groups);
-  if (guard) query = query.not('search_norm', 'imatch', guard);
-  const { data, error } = await query.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
-  if (error) throw error;
-  const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  const per = Math.max(12, Math.ceil((limit * 1.5) / groups.length));
+  const results = await Promise.allSettled(
+    groups.map(async (g) => {
+      let q = supabase!.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr([g]));
+      if (guard) q = q.not('search_norm', 'imatch', guard);
+      const { data, error } = await q.limit(per);
+      if (error) throw error;
+      return data as (DbProduct & { image_url: string | null })[];
+    }),
+  );
+  const ok = results.filter((r): r is PromiseFulfilledResult<(DbProduct & { image_url: string | null })[]> => r.status === 'fulfilled');
+  if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
+  const seen = new Set<number>();
+  const merged: (DbProduct & { image_url: string | null })[] = [];
+  // Round-robin across groups so every group shows, pictures first.
+  const lists = ok.map((r) => [...r.value].sort((a, b) => Number(!a.image_url) - Number(!b.image_url)));
+  for (let i = 0; merged.length < limit && lists.some((l) => i < l.length); i++)
+    for (const l of lists) if (l[i] && !seen.has(l[i].id) && merged.length < limit) { seen.add(l[i].id); merged.push(l[i]); }
+  const rows: BrowseRow[] = merged.map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
   return dealsFirst(await withPrices(rows));
 }
 
@@ -372,15 +399,23 @@ export async function coopProducts(perStore = 60): Promise<BrowseRow[]> {
   return lists.flat().sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0));
 }
 
+/** True once products carry group tags (0024): category filters then use an index instead of a regex scan. */
+let tagsReady: Promise<boolean> | null = null;
+function hasTags(): Promise<boolean> {
+  if (!supabase) return Promise.resolve(false);
+  return (tagsReady ??= Promise.resolve(supabase.from('products').select('tags').not('tags', 'eq', '{}').limit(1)).then((r) => !r.error && !!r.data?.length, () => false));
+}
+
 /** How many of a store's products fall in each department (only departments with products). */
 export async function storeDepartmentCounts(storeId: string): Promise<Record<string, number>> {
   if (!supabase) return {};
   const out: Record<string, number> = {};
+  const tags = await hasTags();
   await Promise.all(
     ACTIVE_DEPARTMENTS.map(async (d) => {
-      const { count } = await supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true })
-        .eq('store_id', storeId).or(groupsOr(d.groups), { referencedTable: 'products' })
-        .not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
+      let q = supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true }).eq('store_id', storeId);
+      q = tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' });
+      const { count } = await q.not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
       if (count) out[d.id] = count;
     }),
   );
@@ -391,7 +426,10 @@ export async function storeDepartmentCounts(storeId: string): Promise<Record<str
 export async function storeProducts(storeId: string, limit = 90, groups?: Group[]): Promise<BrowseRow[]> {
   if (!supabase) return [];
   let q = supabase.from('listings').select(groups ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
-  if (groups) q = q.or(groupsOr(groups), { referencedTable: 'products' }).not('products.search_norm', 'imatch', foodGuard(groups) ?? '^$');
+  if (groups) {
+    q = (await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' });
+    q = q.not('products.search_norm', 'imatch', foodGuard(groups) ?? '^$');
+  }
   const { data: ls, error } = await q.order('id', { ascending: false }).limit(limit) as { data: { id: number; product_id: number }[] | null; error: unknown };
   if (error) throw error;
   const { data: lp } = await supabase.from('latest_prices').select('listing_id,price,was_price,in_stock').in('listing_id', (ls ?? []).map((l) => l.id)).eq('shareholder_only', false);

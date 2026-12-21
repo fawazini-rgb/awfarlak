@@ -182,6 +182,15 @@ const STORE_LOGOS: Record<string, number> = {
   'coop-naseem': require('../../assets/stores/coop-naseem.png'),
   'aish': require('../../assets/stores/aish.png'),
   'coop-saad': require('../../assets/stores/coop-saad.png'),
+  mumzworld: require('../../assets/stores/mumzworld.png'),
+  lilbaby: require('../../assets/stores/lilbaby.png'),
+  blink: require('../../assets/stores/blink.png'),
+  abyat: require('../../assets/stores/abyat.png'),
+  xcite: require('../../assets/stores/xcite.png'),
+  best: require('../../assets/stores/best.png'),
+  levelup: require('../../assets/stores/levelup.png'),
+  lulu: require('../../assets/stores/lulu.png'),
+  sultan: require('../../assets/stores/sultan.png'),
 };
 export const hasStoreLogo = (id: string) => id in STORE_LOGOS;
 

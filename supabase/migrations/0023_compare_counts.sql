@@ -32,3 +32,5 @@ select product_id,
   from cur
  group by product_id;
 grant select on public.product_compare to anon, authenticated;
+-- Fawaz 2026-12-21: show Mumzworld under its Arabic name.
+update public.stores set name_ar = 'عالم الأمهات' where id = 'mumzworld';
