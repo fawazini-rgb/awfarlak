@@ -159,3 +159,6 @@ update public.products set tags = public.product_tags(search_norm) where id >= 1
 update public.products set tags = public.product_tags(search_norm) where id >= 180000 and id < 200000;
 create index if not exists products_tags_gin on public.products using gin (tags);
 analyze public.products;
+-- The collector and the site both use the anon role: give busy moments more time before a query is cancelled.
+alter role anon set statement_timeout = '20s';
+notify pgrst, 'reload config';

@@ -15,24 +15,37 @@ export async function sendItems(store: string, all: Item[]) {
   }
   // Dedupe by match key (same product listed in two categories).
   const unique = [...new Map(items.map((i) => [i.match_key + '|' + i.qty + '|' + i.pack_count, i])).values()];
-  // A busy database can time out on a big batch: retry it in halves (down to 25 items) before counting it as failed.
+  // A busy database can time out on a batch: wait and retry (5 s, 20 s, 60 s), then try the batch in halves.
+  // A few items that still fail only warn (they are read again next cycle); the run fails only when
+  // more than a tenth of the items could not be saved, so a slow moment does not send a failure email.
+  let failed = 0;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const post = async (batch: Item[]): Promise<void> => {
-    const res = await fetch(`${url}/rest/v1/rpc/ingest_items`, {
-      method: 'POST',
-      headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ p_token: token, p_store: store, p_items: batch }),
-    });
-    const text = await res.text();
-    if (res.status >= 500 && batch.length > 25) {
-      console.log(store, res.status, `retrying ${batch.length} items in halves`);
-      await new Promise((r) => setTimeout(r, 3000));
+    let res: Response | null = null, text = '';
+    for (const delay of [0, 5000, 20000, 60000]) {
+      if (delay) await wait(delay);
+      res = await fetch(`${url}/rest/v1/rpc/ingest_items`, {
+        method: 'POST',
+        headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_token: token, p_store: store, p_items: batch }),
+      }).catch(() => null);
+      text = res ? await res.text() : 'network error';
+      if (res && res.status < 500) break;
+    }
+    if ((!res || res.status >= 500) && batch.length > 25) {
+      console.log(store, res?.status ?? 'network', `retrying ${batch.length} items in halves`);
       const half = Math.ceil(batch.length / 2);
       await post(batch.slice(0, half));
       await post(batch.slice(half));
       return;
     }
-    console.log(store, res.status, text);
-    if (!res.ok) process.exitCode = 1;
+    console.log(store, res?.status ?? 'network', text.slice(0, 300));
+    if (!res?.ok) failed += batch.length;
   };
   for (let i = 0; i < unique.length; i += 200) await post(unique.slice(i, i + 200));
+  if (failed) {
+    const share = failed / unique.length;
+    console.log(`::warning::${store}: ${failed} of ${unique.length} items not saved (database busy); they are read again next cycle`);
+    if (share > 0.1) process.exitCode = 1;
+  }
 }
