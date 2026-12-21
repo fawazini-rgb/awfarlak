@@ -16,5 +16,5 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ vars.IG_USER_ID }}
-          ONLY: ramez,grand,oncost,gulfmart
+          ONLY: mumzworld,lilbaby,blink,abyat,xcite,best,levelup
         run: node --experimental-strip-types --no-warnings scripts/collect/logos.ts

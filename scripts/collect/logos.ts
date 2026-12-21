@@ -11,6 +11,13 @@ const WEB: Record<string, string> = Object.fromEntries(Object.entries({
   grand: 'https://kw.grandhyper.com/kw/ar',
   oncost: 'https://www.oncost.com/',
   gulfmart: 'https://www.gulfmartkuwait.com/',
+  mumzworld: 'https://www.mumzworld.com/kw-ar',
+  lilbaby: 'https://lil-baby.com/ar',
+  blink: 'https://www.blink.com.kw/ar',
+  abyat: 'https://www.abyat.com/kw/ar',
+  xcite: 'https://www.xcite.com/ar-KW',
+  best: 'https://best.com.kw/ar',
+  levelup: 'https://level-up.gg/ar',
 }).filter(([k]) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)));
 const OLD: Record<string, string> = {
   cityhyper: 'https://www.cityhyper.com/ar/',
