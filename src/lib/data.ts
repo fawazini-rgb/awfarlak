@@ -49,6 +49,8 @@ export type SearchRow = Product & {
 };
 
 type CompareRow = { product_id: number; store_count: number; min_unit: number; min_price?: number; cheapest_store?: string; saving_pct?: number; best_unit_price?: number };
+type CardRow = CompareRow & { stores: string[] | null; deal_store: string | null; deal_price: number | null; deal_was: number | null; deal_pct: number | null; deal_at: string | null };
+let cardsReady = true;
 let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = 'product_compare_fast';
 
 /** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
@@ -57,6 +59,30 @@ async function withPrices<T extends SearchRow>(all: T[]): Promise<T[]> {
   const rows = all.filter((r) => isShown(r.tags, r.gptPath));
   if (!supabase || !rows.length) return rows;
   const ids = rows.map((r) => r.id);
+  // One call: prices, stores and the best real discount, ready per product (0028, rebuilt after each collection).
+  if (cardsReady) {
+    const fast = await supabase.from('product_cards_fast').select('*').in('product_id', ids);
+    if (!fast.error) {
+      const by = new Map(((fast.data ?? []) as CardRow[]).map((b) => [b.product_id, b]));
+      return rows.map((r) => {
+        const b = by.get(r.id);
+        if (!b) return r;
+        return {
+          ...r,
+          stores: b.stores ?? [],
+          ...(b.deal_pct != null ? { discountPct: b.deal_pct, discountPrice: Number(b.deal_price), discountWas: Number(b.deal_was), discountStore: b.deal_store! } : {}),
+          ...(b.store_count != null ? {
+            bestUnitPrice: Number(b.min_unit),
+            storeCount: b.store_count,
+            minPrice: b.min_price != null ? Number(b.min_price) : undefined,
+            cheapestStore: b.cheapest_store ?? undefined,
+            savingPct: b.saving_pct != null ? Number(b.saving_pct) : undefined,
+          } : {}),
+        };
+      });
+    }
+    cardsReady = false; // not created or not filled yet: the slower path below
+  }
   const view = compareView;
   let res = await supabase.from(view).select('*').in('product_id', ids);
   if (res.error && view === 'product_compare_fast') {
@@ -128,7 +154,7 @@ export function dealsFirst<T extends SearchRow>(rows: T[]): T[] {
 /** Products cheaper in one store than another by the widest margin. Empty before 0007 is applied. */
 export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.from(compareView === 'product_best' ? 'product_compare' : compareView).select('product_id').gte('store_count', 2).lte('saving_pct', 67).order('saving_pct', { ascending: false }).limit(limit);
+  const { data, error } = await supabase.from(cardsReady ? 'product_cards_fast' : compareView === 'product_best' ? 'product_compare' : compareView).select('product_id').gte('store_count', 2).lte('saving_pct', 67).order('saving_pct', { ascending: false }).limit(limit);
   if (error || !data?.length) return [];
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', data.map((d) => d.product_id));
   const order = new Map(data.map((d, i) => [d.product_id, i]));
@@ -342,6 +368,22 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
 export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' = 'food'): Promise<BrowseRow[]> {
   if (!supabase) return [];
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  // Fast: deals are ready per product (0028); fake deals were already left out when it was built.
+  if (cardsReady) {
+    const { data: ds, error: de } = await supabase.from('product_cards_fast').select('product_id,deal_store,deal_price,deal_was,deal_pct,deal_at')
+      .gte('deal_pct', minPct).gte('deal_at', since).order('deal_pct', { ascending: false }).limit(limit * 5);
+    if (!de && ds?.length) {
+      const deal = new Map((ds as CardRow[]).map((d) => [d.product_id, d]));
+      const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...deal.keys()]);
+      const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[])
+        .filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar)))
+        .map((r) => {
+          const d = deal.get(r.id)!;
+          return { ...toProduct(r), imageUrl: r.image_url, deal: { price: Number(d.deal_price), wasPrice: Number(d.deal_was), pct: d.deal_pct!, store: d.deal_store!, observedAt: d.deal_at! } };
+        });
+      return mixStores(await withPrices(rows), limit);
+    }
+  }
   const { data: prices, error } = await supabase
     .from('latest_prices')
     .select('listing_id,price,was_price,in_stock,observed_at')
@@ -380,8 +422,12 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
     const d = best.get(r.id)!;
     return { ...toProduct(r), imageUrl: r.image_url, deal: { price: d.price, wasPrice: d.was_price, pct: d.pct, store: d.store, observedAt: d.observed_at } };
   });
-  const sorted = (await withPrices(rows)).sort((a, b) => b.deal!.pct - a.deal!.pct);
-  // Mix the stores: no single store takes more than a third of the list while others have deals.
+  return mixStores(await withPrices(rows), limit);
+}
+
+/** Mix the stores: no single store takes more than a third of the list while others have deals. */
+function mixStores(rows: BrowseRow[], limit: number): BrowseRow[] {
+  const sorted = [...rows].sort((a, b) => b.deal!.pct - a.deal!.pct);
   const cap = Math.max(4, Math.ceil(limit / 3));
   const per = new Map<string, number>();
   const picked: BrowseRow[] = [];

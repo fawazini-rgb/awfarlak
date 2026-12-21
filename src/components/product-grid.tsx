@@ -15,6 +15,12 @@ export function useColumns(min = 2, tile = 170, available?: number) {
   return Math.max(min, Math.min(5, Math.floor((available ?? Math.min(width, MaxContentWidth)) / tile)));
 }
 
+/** Smaller picture where the store's image server can resize (Shopify: Blink, Level Up, Makani). */
+function thumb(url: string): string {
+  if (/cdn\.shopify\.com\//.test(url)) return url + (url.includes('?') ? '&' : '?') + 'width=360';
+  return url;
+}
+
 let storeNames: Map<string, string> | null = null;
 let storeNamesLoading: Promise<Map<string, string>> | null = null;
 /** Arabic store names by id, loaded once and shared by every card. */
@@ -45,7 +51,7 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
         <View style={st.card}>
           <View style={st.imgBox}>
             {item.imageUrl ? (
-              <Image source={{ uri: item.imageUrl }} style={st.img} contentFit="contain" transition={150} />
+              <Image source={{ uri: thumb(item.imageUrl) }} style={st.img} contentFit="contain" transition={150} />
             ) : (
               <Icon name="basket-outline" size={40} color={c.line} />
             )}

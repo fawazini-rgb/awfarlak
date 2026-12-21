@@ -302,11 +302,15 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
     } else setTop([]);
     // Devices: one shelf per kind of device (phones, laptops, TVs…); everyday goods: one per department.
     const shelvesOf = devices ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => ({ key: `${d.id}/${g.id}`, groups: [g] }))) : DEPARTMENTS.map((d) => ({ key: d.id, groups: d.groups }));
-    for (const sh of shelvesOf) {
-      browseProducts(sh.groups, 14)
-        .then((rows) => setShelves((s) => ({ ...s, [sh.key]: rows })))
-        .catch(() => {});
-    }
+    // Four shelves at a time, top of the page first: the first screen fills fast instead of 30 calls at once.
+    let alive = true;
+    (async () => {
+      for (let i = 0; i < shelvesOf.length && alive; i += 4) {
+        await Promise.allSettled(shelvesOf.slice(i, i + 4).map((sh) =>
+          browseProducts(sh.groups, 14).then((rows) => alive && setShelves((s) => ({ ...s, [sh.key]: rows })))));
+      }
+    })();
+    return () => { alive = false; };
   }, []);
 
   return (
