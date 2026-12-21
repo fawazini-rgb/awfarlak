@@ -1,0 +1,34 @@
+name: File products in the Google taxonomy
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: Products to file in this run
+        default: '20000'
+      load_taxonomy:
+        description: Load the taxonomy table first
+        default: 'false'
+concurrency: classify
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
+      CLASSIFY_MAX: ${{ github.event.inputs.max || '20000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the Claude SDK
+        run: mkdir -p /tmp/sdk && npm install --prefix /tmp/sdk --ignore-scripts @anthropic-ai/sdk@^1.23.0 && ln -s /tmp/sdk/node_modules node_modules
+      - name: Load the taxonomy
+        if: github.event.inputs.load_taxonomy == 'true'
+        run: node --experimental-strip-types --no-warnings scripts/maint/gpt-load.ts
+      - name: File products
+        run: node --experimental-strip-types --no-warnings scripts/maint/classify.ts
