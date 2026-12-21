@@ -1,5 +1,7 @@
 name: File products in the Google taxonomy
 on:
+  schedule:
+    - cron: '35 3,9,15,21 * * *' # new products, after the collectors
   workflow_dispatch:
     inputs:
       max:
@@ -19,7 +21,7 @@ jobs:
       INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
-      CLASSIFY_MAX: ${{ github.event.inputs.max || '20000' }}
+      CLASSIFY_MAX: ${{ github.event.inputs.max || '6000' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
