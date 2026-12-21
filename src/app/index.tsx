@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
-import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
+import { DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { BrandLogo } from '@/components/brand';
 import { toggleAlert, useFavorites, useWatches } from '@/lib/favorites';
 import { useAuth } from '@/lib/auth';
@@ -86,7 +86,6 @@ export default function HomeScreen() {
           </Pressable>
           {wide && (
             <View style={st.topLinks}>
-              <Pressable onPress={() => { setQ(''); select(HOT); }} style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>{tr('العروض', 'Deals')}</Text></Pressable>
               <Pressable onPress={() => { setQ(''); select(FAVS); }} style={st.topBtn} accessibilityRole="link">
                 <Text style={st.topBtnText}>{tr('تنبيهاتي', 'My alerts')}</Text>
                 {favs.length > 0 && <Text style={st.count}>{favs.length}</Text>}
@@ -137,7 +136,7 @@ function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { 
   const c = usePalette();
   const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
-  const specials = world === 'basics' ? [{ id: HOT, name: tr('العروض النارية', 'Hot deals') }, { id: HOT2, name: tr('العروض النارية الأخرى', 'More deals') }, { id: BASICS, name: tr('السلع الأساسية', 'Daily essentials') }, { id: COOPS, name: tr('الأسواق المركزية', 'Co-ops') }] : [];
+  const specials = world === 'basics' ? [{ id: BASICS, name: tr('السلع الأساسية', 'Daily essentials') }, { id: COOPS, name: tr('الأسواق المركزية', 'Co-ops') }] : [];
   const items = [...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, name: nameIn(lang, d.id, d.name) }))];
   const current = storeSelected ? undefined : hot ? hot : basics ? BASICS : dept?.id;
   return (
@@ -176,7 +175,6 @@ function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolea
     <View style={st.bottomBar}>
       {tab(home, 'home-variant-outline', tr('الرئيسية', 'Home'), () => onSelect())}
       {tab(cats, 'view-grid-outline', tr('الأقسام', 'Categories'), () => onSelect(CATS))}
-      {tab(hot, 'tag-outline', tr('العروض', 'Deals'), () => onSelect(HOT))}
       {tab(favs, 'bell-outline', tr('تنبيهاتي', 'Alerts'), () => onSelect(FAVS), favCount)}
       {tab(false, 'account-outline', tr('حسابي', 'Account'), () => router.push('/settings'))}
     </View>
@@ -345,7 +343,7 @@ function SideMenu({ world, wide, width, dept, hot, basics, storeSelected, groupI
   const c = usePalette();
   const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
-  const specials = world === 'basics' ? [{ id: HOT, icon: '🔥', name: tr('العروض النارية', 'Hot deals') }, { id: HOT2, icon: '🔥', name: tr('العروض النارية الأخرى', 'More deals') }, { id: BASICS, icon: '🧺', name: tr('السلع الأساسية', 'Daily essentials') }, { id: COOPS, icon: '🏬', name: tr('الأسواق المركزية', 'Co-ops') }] : [];
+  const specials = world === 'basics' ? [{ id: BASICS, icon: '🧺', name: tr('السلع الأساسية', 'Daily essentials') }, { id: COOPS, icon: '🏬', name: tr('الأسواق المركزية', 'Co-ops') }] : [];
   const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: tr('الرئيسية', 'Home') }, ...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, icon: d.icon, name: nameIn(lang, d.id, d.name), d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
@@ -388,16 +386,12 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
   const { tr, lang } = useLang();
   const st = useMemo(() => styles(c), [c]);
   const [savings, setSavings] = useState<BrowseRow[]>([]);
-  const [deals, setDeals] = useState<BrowseRow[]>([]);
-  const [otherDeals, setOtherDeals] = useState<BrowseRow[]>([]);
   const [top, setTop] = useState<BrowseRow[] | null>(null);
   const [shelves, setShelves] = useState<Record<string, BrowseRow[]>>({});
 
   useEffect(() => {
     if (!devices) {
       biggestSavings(16).then(setSavings).catch(() => {});
-      hotDeals(16).then(setDeals).catch(() => {});
-      hotDeals(16, 15, 'other').then(setOtherDeals).catch(() => {});
       topProducts(16).then(setTop).catch(() => setTop([]));
     } else setTop([]);
     // Devices: one shelf per kind of device (phones, laptops, TVs…); everyday goods: one per department.
@@ -416,12 +410,9 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
       {devices ? <DevicesHero /> : <HomeHero onSearch={onSearch} />}
-      {!devices && <DealBanner rows={deals} />}
-      <ProductShelf title={tr("العروض النارية", "Hot deals")} icon={HOT} rows={deals} onMore={() => onMore(HOT)} />
-      <ProductShelf title={tr("العروض النارية الأخرى", "More deals")} icon={HOT} rows={otherDeals} onMore={() => onMore(HOT2)} />
-      <ProductShelf title={tr("أكبر فرق سعر بين المحلات", "Biggest price gaps between stores")} icon="basics" rows={savings} />
-      {top === null && !deals.length && <ActivityIndicator style={{ marginVertical: Spacing.four }} />}
+      {top === null && !savings.length && <ActivityIndicator style={{ marginVertical: Spacing.four }} />}
       <ProductShelf title={tr("الأكثر مقارنة", "Most compared")} icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} />
+      <ProductShelf title={tr("أكبر فرق سعر بين المحلات", "Biggest price gaps between stores")} icon="basics" rows={savings} />
       {devices
         ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => (
             <ProductShelf key={`${d.id}/${g.id}`} title={nameIn(lang, g.id, g.name)} icon={d.id} rows={shelves[`${d.id}/${g.id}`] ?? []} onMore={() => onMore(d.id)} />
