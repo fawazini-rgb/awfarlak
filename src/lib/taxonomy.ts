@@ -3,7 +3,7 @@
  * normalized name contains one of the group's words (and none of its `not` words).
  * Words are written already normalized (ا not أ, ه not ة, ي not ى) to match `search_norm`.
  */
-export type Group = { id: string; name: string; words: string[]; not?: string[] };
+export type Group = { id: string; name: string; words: string[]; not?: string[]; /** Google Product Taxonomy ids: when set, browse by these (products.gpt_path) instead of words. */ gpt?: number[] };
 export type Department = { id: string; name: string; icon: string; groups: Group[] };
 
 export const DEPARTMENTS: Department[] = [
@@ -284,12 +284,66 @@ export function foodGuard(groups: Group[]): string | null {
   return groups.some((g) => FOOD_GROUPS.has(g)) ? notRegex(NOT_FOOD_WORDS) : null;
 }
 
-/** Every department is shown (Fawaz 2026-12-21: all categories, electronics and clothing included). */
-export const ACTIVE_DEPARTMENTS = DEPARTMENTS;
+/**
+ * Two worlds (Fawaz 2026-12-21): the site opens on everyday consumer goods and food; a second, small world
+ * holds the main devices only (phones, computers, TVs, consoles, appliances). Accessories, clothing,
+ * furniture and toys stay in the database but are hidden for now. 'all' = every group of that department.
+ */
+export type World = 'basics' | 'devices';
+const WORLD_GROUPS: Record<World, Record<string, string[] | 'all'>> = {
+  basics: {
+    fresh: 'all', meat: 'all', seafood: 'all', dairy: 'all', bakery: 'all', pantry: 'all', drinks: 'all', snacks: 'all', frozen: 'all',
+    cleaning: 'all', care: 'all', baby: 'all', health: 'all', beauty: 'all',
+    men: ['mperfume', 'mshave', 'mcare'], women: ['wperfume', 'wmakeup', 'wskin', 'wcare'], kids: ['kdiapers', 'kmilk', 'kcare', 'kfeeding'], pets: 'all',
+  },
+  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'] },
+};
+export const WORLDS: { id: World; name: string; icon: string }[] = [
+  { id: 'basics', name: 'البقالة والأساسيات', icon: 'cart' },
+  { id: 'devices', name: 'الأجهزة', icon: 'cellphone' },
+];
+/**
+ * Devices are found by their Google category, not by words: words mix up "جالكسي" ice cream with Galaxy
+ * phones and "اوبو" perfume with Oppo. Accessories have their own Google categories, so they stay out.
+ */
+const DEVICE_GPT: Record<string, number[]> = {
+  'electronics/phones': [267, 4745], // mobile phones, tablets
+  'electronics/computers': [328, 325], // laptops, desktops
+  'electronics/tv': [404],
+  'gaming/consoles': [1294],
+  'appliances/large': [686, 2706, 680, 683], // fridges, laundry, dishwashers, ovens
+  'appliances/kitchenapp': [730],
+  'appliances/climate': [1626],
+  'appliances/cleaningapp': [619],
+};
+const worldDepts = (w: World): Department[] =>
+  Object.entries(WORLD_GROUPS[w]).flatMap(([id, gs]) => {
+    const d = DEPARTMENTS.find((x) => x.id === id);
+    if (!d) return [];
+    const groups = gs === 'all' ? d.groups : d.groups.filter((g) => gs.includes(g.id));
+    for (const g of groups) if (DEVICE_GPT[`${d.id}/${g.id}`]) g.gpt = DEVICE_GPT[`${d.id}/${g.id}`];
+    return [{ ...d, groups }];
+  });
+export const WORLD_DEPARTMENTS: Record<World, Department[]> = { basics: worldDepts('basics'), devices: worldDepts('devices') };
+/** Departments shown on the site, both worlds (hidden groups left out). */
+export const ACTIVE_DEPARTMENTS = [...WORLD_DEPARTMENTS.basics, ...WORLD_DEPARTMENTS.devices];
+export const worldOf = (deptId: string): World => (WORLD_DEPARTMENTS.devices.some((d) => d.id === deptId) ? 'devices' : 'basics');
 
 const GROUP_KEY = new Map(DEPARTMENTS.flatMap((d) => d.groups.map((g) => [g, `${d.id}/${g.id}`] as const)));
 /** The tag stored on products for this group (products.tags, filled by the database from group_rules). */
 export const groupKey = (g: Group) => GROUP_KEY.get(g) ?? g.id;
+
+const SHOWN_TAGS = new Set(ACTIVE_DEPARTMENTS.flatMap((d) => d.groups.map(groupKey)));
+const DEVICE_TAGS = new Set(WORLD_DEPARTMENTS.devices.flatMap((d) => d.groups.map(groupKey)));
+/** Google categories hidden for now: accessories, clothing, furniture, toys, decor, books, games software, tools… */
+const HIDDEN_GPT = new Set([166, 8, 111, 264, 2082, 2027, 1270, 436, 632, 696, 3348, 2901, 5181, 783, 922, 2092, 988, 1239, 888]);
+/**
+ * Hidden for now: a product filed under a hidden Google category, or (not filed yet) whose every group tag
+ * is a hidden group. Products with neither stay.
+ */
+export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
+  gptPath?.length ? !gptPath.some((id) => HIDDEN_GPT.has(id)) : !tags?.length || tags.some((t) => SHOWN_TAGS.has(t));
+export const isDevice = (tags?: string[] | null) => !!tags?.some((t) => DEVICE_TAGS.has(t));
 
 export const findDepartment = (id: string) => ACTIVE_DEPARTMENTS.find((d) => d.id === id);
 

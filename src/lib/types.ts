@@ -22,6 +22,10 @@ export type Product = {
   category: string;
   unit: Unit;
   freshnessClass: FreshnessClass;
+  /** Browse group tags ("dept/group"), when loaded. */
+  tags?: string[];
+  /** Google Product Taxonomy path (ids from the top), once filed. */
+  gptPath?: number[];
 };
 
 /** One store's current price for a product, as stored. */

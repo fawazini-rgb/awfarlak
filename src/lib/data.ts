@@ -1,16 +1,16 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { ACTIVE_DEPARTMENTS, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
 export const usingSampleData = !supabase;
 
-type DbProduct = { id: number; gtin: string | null; model_no: string | null; name_ar: string; name_en: string | null; category: string; unit: Product['unit']; freshness_class: Product['freshnessClass'] };
+type DbProduct = { id: number; gtin: string | null; model_no: string | null; name_ar: string; name_en: string | null; category: string; unit: Product['unit']; freshness_class: Product['freshnessClass']; tags?: string[] | null; gpt_path?: number[] | null };
 const toProduct = (r: DbProduct): Product => ({
   id: r.id, gtin: r.gtin, modelNo: r.model_no, nameAr: r.name_ar, nameEn: r.name_en,
-  category: r.category, unit: r.unit, freshnessClass: r.freshness_class,
+  category: r.category, unit: r.unit, freshnessClass: r.freshness_class, tags: r.tags ?? undefined, gptPath: r.gpt_path ?? undefined,
 });
 
 let dialect: Record<string, string> = DIALECT;
@@ -52,7 +52,9 @@ type CompareRow = { product_id: number; store_count: number; min_unit: number; m
 let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = 'product_compare_fast';
 
 /** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
-async function withPrices<T extends SearchRow>(rows: T[]): Promise<T[]> {
+async function withPrices<T extends SearchRow>(all: T[]): Promise<T[]> {
+  // Hidden groups for now (accessories, clothing, furniture, toys…): never shown, wherever the list comes from.
+  const rows = all.filter((r) => isShown(r.tags, r.gptPath));
   if (!supabase || !rows.length) return rows;
   const ids = rows.map((r) => r.id);
   const view = compareView;
@@ -138,7 +140,7 @@ export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   return withPrices(rows);
 }
 
-const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class';
+const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,tags,gpt_path';
 
 export async function searchProducts(q: string, category?: string): Promise<SearchRow[]> {
   if (!supabase) {
@@ -272,6 +274,15 @@ export type BrowseRow = SearchRow;
 export async function browseProducts(groups: Group[], limit = 60): Promise<BrowseRow[]> {
   if (!supabase) {
     return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)));
+  }
+  // Devices: by Google category only (words confuse "جالكسي" ice cream with Galaxy phones). No word fallback.
+  if (groups.every((g) => g.gpt?.length)) {
+    const ids = [...new Set(groups.flatMap((g) => g.gpt!))];
+    const { data, error } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('gpt_path', ids)
+      .order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
+    if (error) throw error;
+    const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+    return dealsFirst(await withPrices(rows));
   }
   // Fast path: products are tagged with their groups in the database (0024); one indexed lookup.
   {
@@ -433,7 +444,8 @@ export async function storeDepartmentCounts(storeId: string): Promise<Record<str
   await Promise.all(
     ACTIVE_DEPARTMENTS.map(async (d) => {
       let q = supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true }).eq('store_id', storeId);
-      q = tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' });
+      q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', d.groups.flatMap((g) => g.gpt!))
+        : tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' });
       const { count } = await q.not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
       if (count) out[d.id] = count;
     }),
@@ -446,7 +458,8 @@ export async function storeProducts(storeId: string, limit = 90, groups?: Group[
   if (!supabase) return [];
   let q = supabase.from('listings').select(groups ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
   if (groups) {
-    q = (await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' });
+    q = groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', groups.flatMap((g) => g.gpt!))
+      : (await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' });
     q = q.not('products.search_norm', 'imatch', foodGuard(groups) ?? '^$');
   }
   const { data: ls, error } = await q.order('id', { ascending: false }).limit(limit) as { data: { id: number; product_id: number }[] | null; error: unknown };

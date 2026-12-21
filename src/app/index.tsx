@@ -9,7 +9,7 @@ import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { applyPicks, SearchFilters, type Picks } from '@/components/search-filters';
 import { biggestSavings, browseProducts, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
-import { ACTIVE_DEPARTMENTS as DEPARTMENTS, findDepartment, type Department } from '@/lib/taxonomy';
+import { ACTIVE_DEPARTMENTS, findDepartment, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
@@ -26,7 +26,7 @@ export default function HomeScreen() {
   const railW = wide ? 230 : 0; // phones get a category row and a bottom bar instead of the side rail
   const mainW = Math.min(width, PAGE_MAX) - railW - Spacing.two * 2;
 
-  const params = useLocalSearchParams<{ dept?: string; group?: string; store?: string }>();
+  const params = useLocalSearchParams<{ dept?: string; group?: string; store?: string; world?: string }>();
   const storeId = params.store || undefined;
   const hot = params.dept === HOT || params.dept === HOT2;
   const hotOther = params.dept === HOT2;
@@ -34,7 +34,10 @@ export default function HomeScreen() {
   const coops = params.dept === COOPS;
   const dept = params.dept && !hot && !basics && !coops ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
-  const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '' });
+  // Two worlds (Fawaz 2026-12-21): everyday goods and food first, main devices second.
+  const world: World = dept ? worldOf(dept.id) : params.world === 'devices' ? 'devices' : 'basics';
+  const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '', world: d ? '' : world === 'devices' ? 'devices' : '' });
+  const pickWorld = (w: World) => { setQ(''); router.setParams({ dept: '', group: '', store: '', world: w === 'devices' ? 'devices' : '' }); };
   const pickStore = (id?: string) => { setQ(''); router.setParams({ dept: '', group: '', store: id ?? '' }); };
 
   const [q, setQ] = useState('');
@@ -84,13 +87,14 @@ export default function HomeScreen() {
           </Link>
         </View>
       </View>
+      {!searching && <WorldTabs world={world} home={!dept && !hot && !basics && !coops && !storeId} onPick={pickWorld} />}
       {!wide && !searching && (
-        <CategoryChips dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
+        <CategoryChips world={world} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
       )}
       <View style={st.page}>
-        {wide && <SideMenu wide={wide} width={railW} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
+        {wide && <SideMenu world={world} wide={wide} width={railW} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
-          {!searching && <StoreStrip selected={storeId} onPick={pickStore} />}
+          {!searching && world === 'basics' && <StoreStrip selected={storeId} onPick={pickStore} />}
           {searching ? (
             <SearchResults q={q} width={mainW} />
           ) : storeId ? (
@@ -104,7 +108,7 @@ export default function HomeScreen() {
           ) : dept ? (
             <DepartmentView key={dept.id + (groupId ?? '')} dept={dept} groupId={groupId || undefined} width={mainW} onGroup={(g) => select(dept.id, g)} />
           ) : (
-            <HomeShelves onMore={(d) => select(d)} onSearch={setQ} />
+            <HomeShelves key={world} world={world} onMore={(d) => select(d)} onSearch={setQ} />
           )}
         </View>
       </View>
@@ -114,10 +118,11 @@ export default function HomeScreen() {
 }
 
 /** Phones: departments as a sliding row under the search bar. */
-function CategoryChips({ dept, hot, basics, storeSelected, onSelect }: { dept?: Department; hot: string; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
+function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { world: World; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items = [{ id: HOT, name: 'العروض النارية' }, { id: HOT2, name: 'العروض النارية الأخرى' }, { id: BASICS, name: 'السلع الأساسية' }, { id: COOPS, name: 'الأسواق المركزية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, name: d.name }))];
+  const specials = world === 'basics' ? [{ id: HOT, name: 'العروض النارية' }, { id: HOT2, name: 'العروض النارية الأخرى' }, { id: BASICS, name: 'السلع الأساسية' }, { id: COOPS, name: 'الأسواق المركزية' }] : [];
+  const items = [...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, name: d.name }))];
   const current = storeSelected ? undefined : hot ? hot : basics ? BASICS : dept?.id;
   return (
     <View style={st.chipBar}>
@@ -175,6 +180,39 @@ function kuwaitTime(iso: string): string {
 
 const QUICK = ['لبن', 'دجاج', 'رز', 'بيض', 'لحم مفروم', 'حليب', 'زيت', 'مناديل'];
 
+/** The two worlds, always at the top: everyday goods and food, or the main devices. */
+function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPick: (w: World) => void }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  return (
+    <View style={st.worldBar}>
+      <View style={st.worldInner}>
+        {WORLDS.map((w) => {
+          const on = w.id === world;
+          return (
+            <Pressable key={w.id} onPress={() => (on && home ? undefined : onPick(w.id))} style={[st.worldTab, on && st.worldTabOn]} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={w.name}>
+              <Icon name={w.icon as React.ComponentProps<typeof Icon>['name']} size={20} color={on ? c.onAccent : c.accent} />
+              <Text style={[st.worldText, on && { color: c.onAccent }]}>{w.name}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Devices world welcome: the same model compared across the electronics stores. */
+function DevicesHero() {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  return (
+    <View style={st.welcome}>
+      <Text style={st.welcomeTitle}>قارن أسعار الأجهزة 📱</Text>
+      <Text style={st.welcomeSub}>نفس الموديل بين محلات الإلكترونيات في الكويت: جوالات، لابتوبات، تلفزيونات، بلايستيشن وأجهزة البيت.</Text>
+    </View>
+  );
+}
+
 /** Home page welcome: what the site is, live numbers, and one-tap searches. */
 function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
   const c = usePalette();
@@ -205,10 +243,11 @@ function HomeHero({ onSearch }: { onSearch: (q: string) => void }) {
   );
 }
 
-function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { wide: boolean; width: number; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
+function SideMenu({ world, wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { world: World; wide: boolean; width: number; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, { id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: HOT2, icon: '🔥', name: 'العروض النارية الأخرى' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, { id: COOPS, icon: '🏬', name: 'الأسواق المركزية' }, ...DEPARTMENTS.map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
+  const specials = world === 'basics' ? [{ id: HOT, icon: '🔥', name: 'العروض النارية' }, { id: HOT2, icon: '🔥', name: 'العروض النارية الأخرى' }, { id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, { id: COOPS, icon: '🏬', name: 'الأسواق المركزية' }] : [];
+  const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, ...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
       {wide && <Text style={st.railTitle}>الأقسام</Text>}
@@ -243,7 +282,9 @@ function SideMenu({ wide, width, dept, hot, basics, storeSelected, groupId, onSe
   );
 }
 
-function HomeShelves({ onMore, onSearch }: { onMore: (dept: string) => void; onSearch: (q: string) => void }) {
+function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept: string) => void; onSearch: (q: string) => void }) {
+  const DEPARTMENTS = WORLD_DEPARTMENTS[world];
+  const devices = world === 'devices';
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [savings, setSavings] = useState<BrowseRow[]>([]);
@@ -253,29 +294,37 @@ function HomeShelves({ onMore, onSearch }: { onMore: (dept: string) => void; onS
   const [shelves, setShelves] = useState<Record<string, BrowseRow[]>>({});
 
   useEffect(() => {
-    biggestSavings(16).then(setSavings).catch(() => {});
-    hotDeals(16).then(setDeals).catch(() => {});
-    hotDeals(16, 15, 'other').then(setOtherDeals).catch(() => {});
-    topProducts(16).then(setTop).catch(() => setTop([]));
-    for (const d of DEPARTMENTS) {
-      browseProducts(d.groups, 14)
-        .then((rows) => setShelves((s) => ({ ...s, [d.id]: rows })))
+    if (!devices) {
+      biggestSavings(16).then(setSavings).catch(() => {});
+      hotDeals(16).then(setDeals).catch(() => {});
+      hotDeals(16, 15, 'other').then(setOtherDeals).catch(() => {});
+      topProducts(16).then(setTop).catch(() => setTop([]));
+    } else setTop([]);
+    // Devices: one shelf per kind of device (phones, laptops, TVs…); everyday goods: one per department.
+    const shelvesOf = devices ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => ({ key: `${d.id}/${g.id}`, groups: [g] }))) : DEPARTMENTS.map((d) => ({ key: d.id, groups: d.groups }));
+    for (const sh of shelvesOf) {
+      browseProducts(sh.groups, 14)
+        .then((rows) => setShelves((s) => ({ ...s, [sh.key]: rows })))
         .catch(() => {});
     }
   }, []);
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
-      <HomeHero onSearch={onSearch} />
-      <DealBanner rows={deals} />
+      {devices ? <DevicesHero /> : <HomeHero onSearch={onSearch} />}
+      {!devices && <DealBanner rows={deals} />}
       <ProductShelf title="العروض النارية" icon={HOT} rows={deals} onMore={() => onMore(HOT)} />
       <ProductShelf title="العروض النارية الأخرى" icon={HOT} rows={otherDeals} onMore={() => onMore(HOT2)} />
       <ProductShelf title="أكبر فرق سعر بين المحلات" icon="basics" rows={savings} />
       {top === null && !deals.length && <ActivityIndicator style={{ marginVertical: Spacing.four }} />}
       <ProductShelf title="الأكثر مقارنة" icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} />
-      {DEPARTMENTS.map((d) => (
-        <ProductShelf key={d.id} title={d.name} icon={d.id} rows={shelves[d.id] ?? []} onMore={() => onMore(d.id)} />
-      ))}
+      {devices
+        ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => (
+            <ProductShelf key={`${d.id}/${g.id}`} title={g.name} icon={d.id} rows={shelves[`${d.id}/${g.id}`] ?? []} onMore={() => onMore(d.id)} />
+          )))
+        : DEPARTMENTS.map((d) => (
+            <ProductShelf key={d.id} title={d.name} icon={d.id} rows={shelves[d.id] ?? []} onMore={() => onMore(d.id)} />
+          ))}
       {usingSampleData && <Text style={st.hint}>الأسعار والمنتجات هنا أمثلة تجريبية، مو أسعار حقيقية.</Text>}
     </ScrollView>
   );
@@ -402,7 +451,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
       <Text style={[st.storeChipText, on && { color: '#fff' }]}>{label}</Text>
     </Pressable>
   );
-  const depts = DEPARTMENTS.filter((d) => counts?.[d.id]);
+  const depts = ACTIVE_DEPARTMENTS.filter((d) => counts?.[d.id]);
   const header = (
     <View style={{ marginBottom: Spacing.two }}>
       <View style={st.titleRow}>
@@ -598,6 +647,11 @@ function SearchResults({ q, width }: { q: string; width: number }) {
 const styles = (c: Palette) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.card },
+    worldBar: { backgroundColor: c.background, borderBottomWidth: 1, borderBottomColor: c.line, paddingVertical: 8, paddingHorizontal: 12 },
+    worldInner: { flexDirection: 'row', gap: 8, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
+    worldTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1.5, borderColor: c.accent, paddingVertical: 10, minHeight: 44 },
+    worldTabOn: { backgroundColor: c.accent },
+    worldText: { color: c.accent, fontWeight: '800', fontSize: 15 },
     page: { flex: 1, flexDirection: 'row', width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' },
     main: { flex: 1, paddingHorizontal: Spacing.two, paddingTop: Spacing.three },
     top: { backgroundColor: c.accent, paddingVertical: 12, paddingHorizontal: 12 },
