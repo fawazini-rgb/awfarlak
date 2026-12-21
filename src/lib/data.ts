@@ -253,7 +253,11 @@ export async function logOutbound(listingId: number) {
   await supabase?.from('outbound_clicks').insert({ listing_id: listingId });
 }
 
-export async function getStores(): Promise<Store[]> {
+export function getStores(): Promise<Store[]> {
+  return cached('stores', 3_600_000, loadStores);
+}
+
+async function loadStores(): Promise<Store[]> {
   if (!supabase) return (await import('./sample-data')).STORES;
   const { data, error } = await supabase.from('stores').select('id,name_ar,kind,area,delivery_fee,min_order,website,is_coop').order('name_ar');
   if (error) throw error;
@@ -441,9 +445,49 @@ function mixStores(rows: BrowseRow[], limit: number): BrowseRow[] {
 
 export type StoreCount = { id: string; nameAr: string; count: number };
 /** Stores that have products, with how many. Al-Nader always comes first (Fawaz's home market). */
-export async function storesWithProducts(): Promise<StoreCount[]> {
+/**
+ * Speed: lists that change only when prices are collected (every 6 hours) are kept in the browser for an hour
+ * and shared between components, instead of 40 count calls on every visit.
+ */
+const memo = new Map<string, Promise<unknown>>();
+function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
+  const hit = memo.get(key);
+  if (hit) return hit as Promise<T>;
+  const ls = typeof localStorage !== 'undefined' ? localStorage : null;
+  try {
+    const raw = ls?.getItem(`awf:${key}`);
+    if (raw) {
+      const { at, v } = JSON.parse(raw) as { at: number; v: T };
+      if (Date.now() - at < ttlMs) {
+        const p = Promise.resolve(v);
+        memo.set(key, p);
+        return p;
+      }
+    }
+  } catch {}
+  const p = load().then((v) => {
+    try { ls?.setItem(`awf:${key}`, JSON.stringify({ at: Date.now(), v })); } catch {}
+    return v;
+  }, (e) => { memo.delete(key); throw e; });
+  memo.set(key, p);
+  return p;
+}
+
+export function storesWithProducts(): Promise<StoreCount[]> {
+  return cached('stores-with-products', 3_600_000, loadStoresWithProducts);
+}
+
+async function loadStoresWithProducts(): Promise<StoreCount[]> {
   if (!supabase) return [];
   const stores = await getStores();
+  // One call when the ready counts exist (0029), else one count per store.
+  const ready = await supabase.from('store_counts_fast').select('store_id,listings');
+  if (!ready.error && ready.data?.length) {
+    const n = new Map((ready.data as { store_id: string; listings: number }[]).map((r) => [r.store_id, r.listings]));
+    return stores.map((s) => ({ id: s.id, nameAr: s.nameAr, count: n.get(s.id) ?? 0 }))
+      .filter((s) => s.count > 0 || s.id === 'nader')
+      .sort((a, b) => b.count - a.count);
+  }
   const counts = await Promise.all(
     stores.map(async (s) => {
       const { count } = await supabase!.from('listings').select('id', { count: 'exact', head: true }).eq('store_id', s.id);
@@ -458,14 +502,9 @@ export async function storesWithProducts(): Promise<StoreCount[]> {
 /** Co-ops ("الأسواق المركزية"), the ones with products first. */
 export async function coopStores(): Promise<StoreCount[]> {
   if (!supabase) return [];
-  const coops = (await getStores()).filter((s) => s.isCoop);
-  const counts = await Promise.all(
-    coops.map(async (s) => {
-      const { count } = await supabase!.from('listings').select('id', { count: 'exact', head: true }).eq('store_id', s.id);
-      return { id: s.id, nameAr: s.nameAr, count: count ?? 0 };
-    }),
-  );
-  return counts.sort((a, b) => b.count - a.count);
+  const [all, counted] = await Promise.all([getStores(), storesWithProducts()]);
+  const n = new Map(counted.map((s) => [s.id, s.count]));
+  return all.filter((s) => s.isCoop).map((s) => ({ id: s.id, nameAr: s.nameAr, count: n.get(s.id) ?? 0 })).sort((a, b) => b.count - a.count);
 }
 
 /** Products and offers of every co-op, each card with its own co-op's price; biggest discounts first. */
