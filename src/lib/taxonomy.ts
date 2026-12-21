@@ -345,13 +345,31 @@ export const groupKey = (g: Group) => GROUP_KEY.get(g) ?? g.id;
 const SHOWN_TAGS = new Set(ACTIVE_DEPARTMENTS.flatMap((d) => d.groups.map(groupKey)));
 const DEVICE_TAGS = new Set(WORLD_DEPARTMENTS.devices.flatMap((d) => d.groups.map(groupKey)));
 /** Google categories hidden for now: accessories, clothing, furniture, toys, decor, books, games software, tools… */
-const HIDDEN_GPT = new Set([167, 184, 6552, 6551, 188, 1933, 8, 111, 264, 2082, 2027, 1270, 436, 632, 696, 3348, 2901, 5181, 783, 922, 2092, 988, 888]);
 /**
- * Hidden for now: a product filed under a hidden Google category, or (not filed yet) whose every group tag
- * is a hidden group. Products with neither stay.
+ * Google categories shown on the site (Fawaz 2026-12-21: essentials only, no accessories or secondary goods).
+ * Consumer side: food and drinks, health, personal care, baby essentials, cleaning, laundry, paper, bin bags,
+ * pest control, pet food and litter. Non-consumer side: the device groups above, clothing, shoes, perfume, toys.
+ * Everything else filed by Google (decor, kitchenware, party goods, phone and camera accessories, games,
+ * monitors, books...) stays in the database but is hidden.
+ */
+const SHOWN_GPT = new Set([
+  413, 422, 491, 2915, // beverages, food, health care, personal care
+  4678, 5252, 548, 561, 6952, // baby bathing, health, diapering, feeding, potty
+  2374, 623, 2530, 627, 728, 4516, // bin bags, cleaning, paper, laundry, pest control, waste
+  4990, 4993, 3367, 4999, 5002, 3530, 5011, 5024, // pet food, treats, cat litter
+  ...Object.values(DEVICE_GPT).flat(),
+]);
+/**
+ * Shown: a product filed under a shown Google category, or (not filed yet) with a shown group tag or no tags.
  */
 export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
-  gptPath?.length ? !gptPath.some((id) => HIDDEN_GPT.has(id)) : !tags?.length || tags.some((t) => SHOWN_TAGS.has(t));
+  gptPath?.length ? gptPath.some((id) => SHOWN_GPT.has(id)) : !tags?.length || tags.some((t) => SHOWN_TAGS.has(t));
+/** In the non-consumer world: filed under a device, clothing, shoes, perfume or toy Google category. */
+const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), 479]);
+export const inDeviceWorld = (gptPath?: number[] | null) => !!gptPath?.some((id) => DEVICE_WORLD_GPT.has(id));
+/** Services and vouchers (massage, facials, salon visits "لدى ..."), not products: never shown. */
+const SERVICE_RE = /(^|\s)(لدى|مساج|جلسة|جلسات|هيدرافيشل|صالون|سبا)(\s|$)|\b(spa|salon)\b|حمام مغربي|لمدة \d+ دقيقة/i;
+export const isService = (name: string) => SERVICE_RE.test(name);
 export const isDevice = (tags?: string[] | null) => !!tags?.some((t) => DEVICE_TAGS.has(t));
 
 export const findDepartment = (id: string) => ACTIVE_DEPARTMENTS.find((d) => d.id === id);

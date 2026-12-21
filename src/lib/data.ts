@@ -1,6 +1,6 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
-import { ACTIVE_DEPARTMENTS, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, inDeviceWorld, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
@@ -55,8 +55,8 @@ let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = '
 
 /** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
 async function withPrices<T extends SearchRow>(all: T[]): Promise<T[]> {
-  // Hidden groups for now (accessories, clothing, furniture, toys…): never shown, wherever the list comes from.
-  const rows = all.filter((r) => isShown(r.tags, r.gptPath));
+  // Accessories and secondary goods (Fawaz 2026-12-21) and services: never shown, wherever the list comes from.
+  const rows = all.filter((r) => isShown(r.tags, r.gptPath) && !isService(r.nameAr));
   if (!supabase || !rows.length) return rows;
   const ids = rows.map((r) => r.id);
   // One call: prices, stores and the best real discount, ready per product (0028, rebuilt after each collection).
@@ -380,7 +380,7 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
       const deal = new Map((ds as CardRow[]).map((d) => [d.product_id, d]));
       const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...deal.keys()]);
       const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[])
-        .filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar)))
+        .filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar) && !inDeviceWorld(r.gpt_path)))
         .map((r) => {
           const d = deal.get(r.id)!;
           return { ...toProduct(r), imageUrl: r.image_url, deal: { price: Number(d.deal_price), wasPrice: Number(d.deal_was), pct: d.deal_pct!, store: d.deal_store!, observedAt: d.deal_at! } };
@@ -422,7 +422,7 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
   }
   if (!best.size) return [];
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', [...best.keys()]);
-  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar))).map((r) => {
+  const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).filter((r) => (kind === 'food' ? strictlyInScope(r.name_ar) && isFood(r.name_ar) : !isFood(r.name_ar) && !inDeviceWorld(r.gpt_path))).map((r) => {
     const d = best.get(r.id)!;
     return { ...toProduct(r), imageUrl: r.image_url, deal: { price: d.price, wasPrice: d.was_price, pct: d.pct, store: d.store, observedAt: d.observed_at } };
   });
