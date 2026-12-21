@@ -49,7 +49,9 @@ async function probe(url: string) {
       if (!txt) return console.log('no file');
       const locs = [...txt.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
       if (locs.length) return console.log(`${locs.length} <loc>:`, locs.slice(0, 8).join(' '), '...', locs.slice(-3).join(' '));
-      return console.log(txt.slice(0, 1500));
+      console.log(txt.slice(0, 1500));
+      // Which bots are named, and whether AI agents or the product feed are shut out.
+      return console.log('agents:', [...txt.matchAll(/^user-agent:\s*(.+)$/gim)].map((m) => m[1].trim()).join(', '));
     }
     const html = await politeGet(url);
     if (!html) return console.log('no page (robots or error)');
