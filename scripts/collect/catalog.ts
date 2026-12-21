@@ -48,6 +48,12 @@ const SOURCES: Record<string, Source> = {
     keep: (u) => /\/kw\/(en|ar)\/products\//.test(u),
     map: (u) => u.replace('/kw/en/', '/kw/ar/'),
   },
+  // Xcite (Alghanim, Kuwait): electronics and appliances; Arabic Kuwait pages end in /p. robots.txt allows them.
+  xcite: {
+    store: 'xcite',
+    sitemap: 'https://www.xcite.com/sitemaps/sitemap-pdps.xml',
+    keep: (u) => /^https:\/\/www\.xcite\.com\/ar-KW\/.+\/p$/.test(u),
+  },
   // Lil'Baby (Kuwait): small baby shop, Arabic product pages.
   lilbaby: {
     store: 'lilbaby',

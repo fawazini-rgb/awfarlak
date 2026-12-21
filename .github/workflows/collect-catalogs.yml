@@ -30,6 +30,8 @@ jobs:
             delay: '1500'
           - store: lilbaby
             delay: '1500'
+          - store: xcite   # electronics, all-categories rule (Fawaz 2026-12-21)
+            delay: '1500'
           - store: abyat   # all-categories rule (Fawaz 2026-12-21); serves empty pages when read fast, so read slowly
             delay: '6000'
     steps:
