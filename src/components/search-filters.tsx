@@ -1,11 +1,12 @@
-// Filter bar above search results: sort, brand, type, size and store, built from the results themselves.
-import { useMemo } from 'react';
+// Filter bar above product lists (search, departments, groups, stores, deals): sort, brand, type, size and store,
+// built from the shown products themselves.
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BrowseRow } from '@/lib/data';
 import { brandOf, facet, formOf, sizeOf, type Facet } from '@/lib/filters';
 import type { Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { useStoreNames } from './product-grid';
+import { ProductGrid, useStoreNames } from './product-grid';
 
 export type Sort = 'deals' | 'cheap' | 'stores';
 export type Picks = { sort: Sort; brand?: string; form?: string; size?: string; store?: string };
@@ -85,6 +86,15 @@ export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRo
       </View>
     </View>
   );
+}
+
+/** A product grid with the sort and filter bar under its header. Filters reset when `resetKey` or the rows change. */
+export function FilteredGrid({ rows, width, header, empty, resetKey }: { rows: BrowseRow[]; width: number; header?: ReactElement; empty?: ReactElement; resetKey?: string }) {
+  const [picks, setPicks] = useState<Picks>({ sort: 'deals' });
+  useEffect(() => setPicks({ sort: 'deals' }), [resetKey, rows]);
+  const shown = useMemo(() => applyPicks(rows, picks), [rows, picks]);
+  const bar = rows.length > 1 ? <SearchFilters rows={rows} picks={picks} onChange={setPicks} shown={shown.length} /> : null;
+  return <ProductGrid rows={shown} width={width} header={<>{header}{bar}</>} empty={empty} />;
 }
 
 const styles = (c: Palette) =>

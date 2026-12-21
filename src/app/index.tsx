@@ -7,7 +7,7 @@ import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-g
 import { DealBanner, DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { applyPicks, SearchFilters, type Picks } from '@/components/search-filters';
+import { FilteredGrid } from '@/components/search-filters';
 import { biggestSavings, browseProducts, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS, findDepartment, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 
@@ -337,7 +337,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
     setRows(null);
     setError(false);
     const groups = groupId ? dept.groups.filter((g) => g.id === groupId) : dept.groups;
-    browseProducts(groups, groupId ? 90 : 72)
+    browseProducts(groups, groupId ? 150 : 120)
       .then((r) => alive && setRows(r))
       .catch(() => alive && setError(true));
     return () => {
@@ -378,7 +378,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
+  return <FilteredGrid rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
 }
 
 let storeCache: StoreCount[] | null = null;
@@ -484,7 +484,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني من هالسوق للحين.</Text>} />;
+  return <FilteredGrid rows={rows} width={width} header={header} resetKey={`${storeId}/${deptId ?? ''}/${groupId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني من هالسوق للحين.</Text>} />;
 }
 
 /** Daily essentials: one shelf per item, cheapest real price first. */
@@ -556,7 +556,7 @@ function HotDealsView({ width, other = false }: { width: number; other?: boolean
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه عروض نارية الحين.</Text>} />;
+  return <FilteredGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه عروض نارية الحين.</Text>} />;
 }
 
 function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => void }) {
@@ -609,7 +609,7 @@ function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => 
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <ProductGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات للجمعيات بعد.</Text>} />;
+  return <FilteredGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات للجمعيات بعد.</Text>} />;
 }
 
 function SearchResults({ q, width }: { q: string; width: number }) {
@@ -631,12 +631,9 @@ function SearchResults({ q, width }: { q: string; width: number }) {
       clearTimeout(t);
     };
   }, [q]);
-  const [picks, setPicks] = useState<Picks>({ sort: 'deals' });
-  useEffect(() => setPicks({ sort: 'deals' }), [q]);
-  const shown = useMemo(() => (rows ? applyPicks(rows, picks) : []), [rows, picks]);
   if (error) return <Text style={[st.text, { marginTop: Spacing.five }]}>ما قدرنا نجيب النتائج. تأكد من الإنترنت.</Text>;
   if (rows === null) return <ActivityIndicator style={{ marginTop: Spacing.five }} />;
-  return <ProductGrid rows={shown} width={width} header={rows.length > 1 ? <SearchFilters rows={rows} picks={picks} onChange={setPicks} shown={shown.length} /> : undefined} empty={<Text style={[st.hint, { textAlign: 'center', marginTop: Spacing.five }]}>ما لقينا شي. جرّب اسم ثاني أو باركود.</Text>} />;
+  return <FilteredGrid rows={rows} width={width} resetKey={q} empty={<Text style={[st.hint, { textAlign: 'center', marginTop: Spacing.five }]}>ما لقينا شي. جرّب اسم ثاني أو باركود.</Text>} />;
 }
 
 const styles = (c: Palette) =>

@@ -7,10 +7,10 @@ import type { Offer, Product, Store } from './types';
 
 export const usingSampleData = !supabase;
 
-type DbProduct = { id: number; gtin: string | null; model_no: string | null; name_ar: string; name_en: string | null; category: string; unit: Product['unit']; freshness_class: Product['freshnessClass']; tags?: string[] | null; gpt_path?: number[] | null };
+type DbProduct = { id: number; gtin: string | null; model_no: string | null; name_ar: string; name_en: string | null; category: string; unit: Product['unit']; freshness_class: Product['freshnessClass']; tags?: string[] | null; gpt_path?: number[] | null; match_key?: string | null };
 const toProduct = (r: DbProduct): Product => ({
   id: r.id, gtin: r.gtin, modelNo: r.model_no, nameAr: r.name_ar, nameEn: r.name_en,
-  category: r.category, unit: r.unit, freshnessClass: r.freshness_class, tags: r.tags ?? undefined, gptPath: r.gpt_path ?? undefined,
+  category: r.category, unit: r.unit, freshnessClass: r.freshness_class, tags: r.tags ?? undefined, gptPath: r.gpt_path ?? undefined, matchKey: r.match_key ?? undefined,
 });
 
 let dialect: Record<string, string> = DIALECT;
@@ -166,7 +166,7 @@ export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   return withPrices(rows);
 }
 
-const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,tags,gpt_path';
+const PRODUCT_COLS = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,tags,gpt_path,match_key';
 
 export async function searchProducts(q: string, category?: string): Promise<SearchRow[]> {
   if (!supabase) {
@@ -175,7 +175,7 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
   const dict = await loadDialect();
   const words = expandQuery(q, dict);
   const run = async (col: 'search_norm' | 'search_text') => {
-    let query = supabase!.from('products').select(`${PRODUCT_COLS},image_url,match_key`).limit(300);
+    let query = supabase!.from('products').select(`${PRODUCT_COLS},image_url`).limit(300);
     if (category) query = query.eq('category', category);
     for (const w of words) query = query.ilike(col, `%${w}%`);
     return query;

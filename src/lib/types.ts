@@ -26,6 +26,8 @@ export type Product = {
   tags?: string[];
   /** Google Product Taxonomy path (ids from the top), once filed. */
   gptPath?: number[];
+  /** Size key from the database ("…|1.8Lx2"), used by the size filter. */
+  matchKey?: string | null;
 };
 
 /** One store's current price for a product, as stored. */
