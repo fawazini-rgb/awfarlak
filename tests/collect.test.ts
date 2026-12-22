@@ -117,3 +117,9 @@ test('Drops: the size at the end of the description joins the name', () => {
   const brush = productFromLd(html.replace('للطبخ الغني والصلصات - 1 لتر', 'تنظيف بين الأسنان - فرشاة أسنان ناعمة').replace('كريمة سائلة للطبخ من كي دي دي', 'فرشاة أسنان'), 'https://drops.me/x')!;
   assert.equal(brush.name, 'فرشاة أسنان');
 });
+
+test('City Hyper tight X: size × count, tea bags share the total', () => {
+  assert.deepEqual(parseSize('مارس شوكولاتة 51X24 جم'), { qty: 0.051, pack: 24, unit: 'kg' });
+  assert.deepEqual(parseSize('شايزاب شاي كرك بالحليب سريع التحضير 20X10 جم'), { qty: 0.02, pack: 10, unit: 'kg' });
+  assert.deepEqual(parseSize('ليبتون شاى أخضر بالليمون 32.5X25 جم'), { qty: 0.0013, pack: 25, unit: 'kg' });
+});

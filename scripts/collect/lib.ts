@@ -200,13 +200,15 @@ function parseOne(name: string): { qty: number; pack: number; unit: 'kg' | 'L' |
     const [, unit, f] = toUnit(m[4])!;
     return { qty: +(Number(m[3]) * f).toFixed(4), pack: Number(m[1]) + Number(m[2]), unit };
   }
-  // "250X24 مل", "45X2 جم", "37.5X2 جم": size first, then the count. City Hyper writes it this way; a
-  // count-first reading would make 2 g biscuits. Small grams/ml after a tight "X" are a count;
-  // "25 × 2 جم" with spaces is 25 tea bags of 2 g.
+  // "250X24 مل", "45X2 جم", "51X24 جم": size first, then the count. City Hyper writes it this way (a tight "X");
+  // a count-first reading would make 2 g biscuits. "25 × 2 جم" with spaces is 25 tea bags of 2 g.
   m = n.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*[×xX*]\\s*(\\d+)\\s*${unitWord}`));
   if (m && toUnit(m[3]) && Number(m[2]) <= 48 && Number(m[1]) > Number(m[2])
-      && (Number(m[1]) >= 100 || (toUnit(m[3])![2] === 0.001 && Number(m[2]) < 10 && /^[\d.]+[xX]\d+/.test(m[0])))) {
+      && (Number(m[1]) >= 100 || (toUnit(m[3])![2] === 0.001 && /^[\d.]+[xX]\d+/.test(m[0])))) {
     const [, unit, f] = toUnit(m[3])!;
+    // Tea bags: "ليبتون شاي أخضر 32.5X25 جم" is 32.5 g in all, in 25 bags (instant karak sachets are size × count).
+    if (/شاي|شاى|tea/i.test(n) && !/كرك|3 في 1|سريع|حليب|لاتيه|karak|latte/i.test(n) && Number(m[1]) < 4 * Number(m[2]))
+      return { qty: +((Number(m[1]) / Number(m[2])) * f).toFixed(4), pack: Number(m[2]), unit };
     return { qty: +(Number(m[1]) * f).toFixed(4), pack: Number(m[2]), unit };
   }
   // 12 × 330 مل  |  330 مل × 12
