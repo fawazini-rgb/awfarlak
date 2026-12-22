@@ -35,6 +35,7 @@ async function all<T>(path: string, cols: string): Promise<T[]> {
   }
 }
 
+// The pack size part of match_key, such as "0.5kgx1".
 const sizeKey = (mk: string) => mk.split('|')[1] ?? '';
 const words = (mk: string) => new Set((mk.split('|')[0] ?? '').split(' ').filter((w) => w.length >= 2 && !/^\d/.test(w)));
 const jaccard = (a: Set<string>, b: Set<string>) => {
@@ -101,10 +102,15 @@ async function main() {
     properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'same'], properties: { i: { type: 'integer' }, same: { type: 'boolean' } } } } },
   } as const;
   const system = `You check pairs of product names from two different Kuwaiti shops. Both names in a pair have the same pack size.
-Answer same=true only when both are certainly the very same product a shopper would buy: same brand, same product line,
-same variant (flavour, scent, colour, fat level, type such as "light" or "zero", age stage), same size and count.
-Different words for the same thing are fine (حليب كامل الدسم = full fat milk; English vs Arabic names; word order).
-If the brand, the variant or anything else differs, or you are not sure, answer same=false.`;
+Answer same=true only when you are certain both are the very same product a shopper would buy: same brand, same product
+line, same variant, same size and count. Shoppers must never be shown a different product as the same one, so when in doubt answer false.
+Answer false when ONE name has a word that changes what the product is and the other name lacks it, for example:
+- a flavour, scent or added ingredient: "شاي أسود بالهيل" vs "شاي أسود" -> false; "سردين بالفلفل الحار" vs "سردين بالفلفل" -> false
+- an imitation or substitute: "شبيه زبدة" / "شبيهة زبدة" vs "زبدة" -> false
+- a type: كفير vs لبن, عضوي (organic) vs not, light/لايت, zero, خالي السكر vs normal, قليل vs كامل vs خالي الدسم, طويل الأمد vs طازج
+- an age stage or number (1, 2, 3), a colour, a model, a pack count.
+Words that only describe the same thing are fine: طازج on dairy, "كيس", the store's spelling, English vs Arabic, word order, typos
+(e.g. "المراعي زبادي طازج كامل الدسم 500 جم" vs "المراعي زبادي كامل الدسم 500 جم" -> true).`;
   let calls = 0, inTok = 0, outTok = 0;
   const yes: { a: P; b: P }[] = [];
   const jobs: (() => Promise<void>)[] = [];
@@ -115,7 +121,7 @@ If the brand, the variant or anything else differs, or you are not sure, answer 
         try {
           const res = await client.messages.parse({
             model: MODEL, max_tokens: 4000,
-            output_config: { effort: 'low', format: jsonSchemaOutputFormat(schema) },
+            output_config: { effort: 'medium', format: jsonSchemaOutputFormat(schema) },
             system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
             messages: [{ role: 'user', content: chunk.map((p, k) => `${k}. A: ${p.a.name_ar}\n   B: ${p.b.name_ar}`).join('\n') }],
           });
