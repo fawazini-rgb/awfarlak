@@ -34,10 +34,10 @@ jobs:
         run: node --experimental-strip-types --no-warnings scripts/collect/ig-images.ts
       - name: Publish the photos on the images branch
         run: |
-          ls /tmp/igcrops/*.jpg >/dev/null 2>&1 || { echo "no new photos"; exit 0; }
+          [ -f /tmp/igcrops/tried.json ] || { echo "nothing to publish"; exit 0; }
           git config user.name "awfrlkom-bot"; git config user.email "actions@users.noreply.github.com"
           git fetch origin images:images 2>/dev/null && git worktree add /tmp/img images || { git worktree add --orphan -b images /tmp/img; }
-          mkdir -p /tmp/img/ig && cp /tmp/igcrops/*.jpg /tmp/img/ig/
-          cd /tmp/img && git add ig && git commit -qm "Product photos cut from Instagram offer posts" && git push origin images
+          mkdir -p /tmp/img/ig && cp /tmp/igcrops/*.jpg /tmp/img/ig/ 2>/dev/null; cp /tmp/igcrops/tried.json /tmp/img/ig/
+          cd /tmp/img && git add ig && { git diff --cached --quiet && exit 0; git commit -qm "Product photos cut from Instagram offer posts" && git push origin images; }
       - name: Put the photos on the products
         run: sleep 20 && node --experimental-strip-types --no-warnings scripts/collect/ig-images-save.ts

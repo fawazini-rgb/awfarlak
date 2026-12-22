@@ -78,13 +78,16 @@ async function main() {
   }
   console.log(`ig-images: pictures found for ${media.size} of ${byPost.size} posts`);
 
+  // Posts already tried twice are skipped: what Claude could not place then it will not place now, and each try costs.
+  const tried = (await fetch(BASE + 'tried.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))) as Record<string, number>;
   const client = new Anthropic();
   const map: [number, string][] = [];
   let posts = 0, inTok = 0, outTok = 0;
   for (const [post, items] of byPost) {
     const m = media.get(post);
-    if (!m || posts >= MAX_POSTS) continue;
+    if (!m || posts >= MAX_POSTS || (tried[post] ?? 0) >= 2) continue;
     posts++;
+    tried[post] = (tried[post] ?? 0) + 1;
     const urls = m.media_type === 'CAROUSEL_ALBUM'
       ? (m.children?.data ?? []).map((c) => (c.media_type === 'IMAGE' ? c.media_url : c.thumbnail_url)).filter((u): u is string => !!u)
       : m.media_type === 'VIDEO' ? (m.thumbnail_url ? [m.thumbnail_url] : []) : m.media_url ? [m.media_url] : [];
@@ -131,6 +134,7 @@ picture's width and height. If the product's own photo is not clearly in the pic
     }
   }
   writeFileSync(`${DIR}/map.json`, JSON.stringify(map));
+  writeFileSync(`${DIR}/tried.json`, JSON.stringify(tried));
   console.log(`ig-images: ${posts} posts read, ${map.length} photos cut (${inTok} in / ${outTok} out tokens, about $${((inTok * 0.1 + outTok * 0.5) / 1e6).toFixed(2)})`);
 }
 
