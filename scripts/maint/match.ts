@@ -167,7 +167,7 @@ Words that only describe the same thing are fine: طازج on dairy, "كيس", t
     for (const d of g.slice(1)) merges.push([g[0].id, d.id]);
   }
   console.log(`${groups.size} groups, ${merges.length} products to join (${refused} joins refused: same store twice)`);
-  for (const [a, b] of merges.slice(0, 25)) console.log(`  keep ${byId.get(a)!.name_ar}  <=  ${byId.get(b)!.name_ar}`);
+  for (const [a, b] of DRY ? merges : merges.slice(0, 25)) console.log(`  keep ${byId.get(a)!.name_ar}  <=  ${byId.get(b)!.name_ar}`);
   if (DRY) return console.log('Dry run: nothing changed.');
 
   let merged = 0, skipped = 0;
