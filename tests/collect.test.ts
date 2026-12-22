@@ -108,3 +108,12 @@ test('sizes over 30 kg or L are not trusted, except capacities', () => {
   assert.deepEqual(parseSize('تشوبا تشوبز أفضل أنواع المصاصات 120 قطعة 1440 كجم'), { qty: 1, pack: 120, unit: 'pc' });
   assert.deepEqual(parseSize('غلاد أكياس قمامة سوداء كبيرة 110 لتر 20 كيس'), { qty: 110, pack: 20, unit: 'L' });
 });
+
+test('Drops: the size at the end of the description joins the name', () => {
+  const html = `<script type="application/ld+json">{"@type":"Product","name":"كريمة سائلة للطبخ من كي دي دي","description":"قوام سائل ناعم وكريمي مثالي للطبخ الغني والصلصات - 1 لتر","sku":"6271002104803","offers":{"price":"1.9","priceCurrency":"KWD"}}</script>`;
+  const it = productFromLd(html, 'https://drops.me/ar-kw/p/KW004256_EA')!;
+  assert.equal(it.name, 'كريمة سائلة للطبخ من كي دي دي - 1 لتر');
+  assert.equal(it.qty, 1); assert.equal(it.unit, 'L');
+  const brush = productFromLd(html.replace('للطبخ الغني والصلصات - 1 لتر', 'تنظيف بين الأسنان - فرشاة أسنان ناعمة').replace('كريمة سائلة للطبخ من كي دي دي', 'فرشاة أسنان'), 'https://drops.me/x')!;
+  assert.equal(brush.name, 'فرشاة أسنان');
+});

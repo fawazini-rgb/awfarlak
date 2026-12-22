@@ -1,5 +1,5 @@
 // Reads schema.org Product data (JSON-LD) from a product page.
-import { decodeEntities, makeItem, mapCategory, normalizeGtin, type Item } from './lib.ts';
+import { decodeEntities, makeItem, mapCategory, normalizeGtin, parseSize, type Item } from './lib.ts';
 
 /** schema.org Product on a page: name, price, stock, image, sku. */
 /**
@@ -42,6 +42,11 @@ export function productFromLd(html: string, url: string): Item | null {
       // Mumzworld: "اشتر بأفضل الأسعار من ممزورلد | <real name>".
       name = name.replace(/^\s*اشتر[يِ]? بأفضل الأسعار من [^|]*\|\s*/, '');
       if (!name || !(price > 0) || (offer?.priceCurrency && offer.priceCurrency !== 'KWD')) return null;
+      // Drops names carry no size; the description ends with it ("... للطبخ والصلصات - 1 لتر"). The size is added
+      // to the name, so it shows on the site and the item is compared pack for pack.
+      const bare = (n: string) => { const z = parseSize(n); return z.unit === 'pc' && z.pack === 1; };
+      const tail = decodeEntities(String(x.description ?? '')).split(/\s[-–]\s/).pop()?.trim() ?? '';
+      if (bare(name) && tail.length <= 25 && /\d/.test(tail) && !bare(tail)) name = `${name} - ${tail}`;
       const image = [].concat(x.image ?? [])[0] as any;
       return makeItem({
         name,
