@@ -96,7 +96,7 @@ export default function HomeScreen() {
       <View style={st.page}>
         {wide && <SideMenu world={world} wide={wide} width={railW} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
-          {!searching && !cats && !favsPage && world === 'basics' && <StoreStrip selected={storeId} onPick={pickStore} />}
+          {!searching && !cats && !favsPage && <StoreStrip world={world} selected={storeId} onPick={pickStore} />}
           {searching ? (
             <SearchResults q={q} width={mainW} />
           ) : storeId ? (
@@ -441,8 +441,10 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
 }
 
 let storeCache: StoreCount[] | null = null;
-/** Row of markets at the top of the site: Al-Nader first, then every store we have products from. */
-function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: string) => void }) {
+/** Shops that sell devices, games, phones and accessories (Fawaz 2026-12-22: Level Up is not consumer goods). */
+const NON_CONSUMER_STORES = new Set(['levelup', 'blink', 'mobile2000', 'telefonati', 'astore', 'xcite', 'best', 'eureka', 'abyat']);
+/** Row of markets at the top of the site: each world shows its own shops, most products first. */
+function StoreStrip({ world, selected, onPick }: { world: World; selected?: string; onPick: (id?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [stores, setStores] = useState(storeCache);
@@ -452,12 +454,13 @@ function StoreStrip({ selected, onPick }: { selected?: string; onPick: (id?: str
       .then((s) => setStores((storeCache = s)))
       .catch(() => {});
   }, []);
-  if (!stores?.length) return null;
+  const list = (stores ?? []).filter((s) => NON_CONSUMER_STORES.has(s.id) === (world === 'devices'));
+  if (!list.length) return null;
   return (
     <View style={st.storeStrip}>
       <Text style={st.storeStripTitle}>الأسواق</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5 }}>
-        {stores.map((s) => {
+        {list.map((s) => {
           const on = selected === s.id;
           return (
             <Pressable key={s.id} onPress={() => onPick(on ? undefined : s.id)} style={[st.storeTile, on && st.storeTileOn]} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={s.nameAr}>
