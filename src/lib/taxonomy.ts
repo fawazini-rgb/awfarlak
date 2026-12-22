@@ -150,7 +150,7 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
-    id: 'kids', name: 'الطفل', icon: '🧒',
+    id: 'kids', name: 'أطفال', icon: '🍼',
     groups: [
       { id: 'kdiapers', name: 'حفاضات ومناديل', words: ['حفاض', 'بامبرز', 'هجيز', 'مولفكس', 'diaper', 'pampers', 'huggies', 'molfix', 'مناديل مبلله', 'wipes'], not: ['كبار السن', 'adult'] },
       { id: 'kmilk', name: 'حليب وأكل أطفال', words: ['حليب اطفال', 'حليب رضع', 'تركيبه', 'سيريلاك', 'نان=', 'سيميلاك', 'ابتاميل', 'بيبيلاك', 'اطعمه اطفال', 'هريس', 'cerelac', 'formula', 'similac', 'aptamil', 'puree'] },
@@ -295,8 +295,9 @@ export type World = 'basics' | 'devices';
 const WORLD_GROUPS: Record<World, Record<string, string[] | 'all'>> = {
   basics: {
     fresh: 'all', meat: 'all', seafood: 'all', dairy: 'all', bakery: 'all', pantry: 'all', drinks: 'all', snacks: 'all', frozen: 'all',
-    cleaning: 'all', care: 'all', baby: 'all', health: 'all', beauty: ['makeup', 'skin'],
-    men: ['mshave', 'mcare'], women: ['wmakeup', 'wskin', 'wcare'], kids: ['kdiapers', 'kmilk', 'kcare', 'kfeeding'], pets: 'all',
+    // Fawaz 2026-12-22: one «أطفال» department (no second «الطفل»), and no «الرجل»/«المرأة» here: their consumer
+    // groups (shaving, women's care, skin) are already under «عناية شخصية» and «عطور وتجميل».
+    cleaning: 'all', care: 'all', kids: ['kdiapers', 'kmilk', 'kcare'], health: 'all', beauty: ['makeup', 'skin'], pets: 'all',
   },
   devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp', 'personalapp', 'healthdev', 'babygear'], fashion: ['men', 'women', 'kids', 'basics', 'shoes'], perfumes: 'all', toys: ['toys'] },
 };
