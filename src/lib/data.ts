@@ -409,9 +409,9 @@ export async function comparedProducts(world: World, onFirst?: (rows: BrowseRow[
   const sb = supabase;
   // Every product sold by 2+ stores (no cap: Fawaz wants this to be the biggest section), in pages of 1000 ids.
   // One call per 1000: the product rows come embedded with the ids (saves a round trip, rule 4).
-  const page = async (n: number) => {
+  const page = async (from: number, to: number) => {
     const { data, error } = await sb.from('product_best').select(`product_id,products!inner(${PRODUCT_COLS},image_url)`).gte('store_count', 2)
-      .order('store_count', { ascending: false }).order('product_id', { ascending: false }).range(n * 1000, n * 1000 + 999);
+      .order('store_count', { ascending: false }).order('product_id', { ascending: false }).range(from, to);
     if (error) throw error;
     return ((data ?? []) as unknown as { products: DbProduct & { image_url: string | null } }[]).map((x) => x.products)
       .filter((r) => (world === 'devices' ? inDeviceWorld(r.gpt_path) : strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar)))
@@ -423,11 +423,11 @@ export async function comparedProducts(world: World, onFirst?: (rows: BrowseRow[
     return (await Promise.all(parts.map((x) => withPrices(x)))).flat().filter((r) => (r.storeCount ?? 0) > 1);
   };
   // Speed (rule 4): the most-compared products (first 300 ids) show first; the rest load meanwhile and join when priced.
-  const headRows = await page(0);
-  const first = await price(headRows.slice(0, 200));
+  const headRows = await page(0, 399);  // small first call: rule 4
+  const first = await price(headRows);
   onFirst?.(first);
-  const more = (await Promise.all([1, 2, 3, 4].map(page))).flat();
-  const rest = await price([...headRows.slice(200), ...more].slice(0, Math.max(0, limit - first.length)));
+  const more = (await Promise.all([400, 1400, 2400, 3400].map((f) => page(f, f + 999)))).flat();
+  const rest = await price([...more].slice(0, Math.max(0, limit - first.length)));
   return [...first, ...rest];
 }
 
