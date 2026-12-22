@@ -1,7 +1,7 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
 import { stripSlogan } from './filters';
-import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, inDeviceWorld, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
@@ -321,7 +321,8 @@ function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, groups: Group
   const own = ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
   // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
   const norm = col.replace('gpt_path', 'search_norm');
-  return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`).not(norm, 'imatch', '(^| )(عطر|عطور)( |$)|perfume|parfum|eau de');
+  return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`)
+    .not(norm, 'imatch', `(^| )(عطر|عطور)( |$)|perfume|parfum|eau de|${NOT_CONSUMER_NAME.replace(/كهربائي/, 'كهربائي(?!.*(تعبئه|غيار|رؤوس))')}`);
 }
 /** Fresh food departments and their Google categories (fruit & veg 430, meat 4628, seafood 4629, dairy 428 + eggs 4627). */
 const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627] };

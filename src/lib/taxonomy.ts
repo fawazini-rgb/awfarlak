@@ -207,6 +207,8 @@ export const DEPARTMENTS: Department[] = [
       { id: 'large', name: 'ثلاجات وغسالات', words: ['ثلاجه', 'فريزر', 'غساله', 'نشافه', 'جلايه', 'طباخ', 'refrigerator', 'fridge', 'freezer', 'washing machine', 'dryer', 'dishwasher', 'cooker'], not: ['اكياس', 'كبسولات', 'منظف', 'اقراص', 'مسحوق', 'معطر', 'ملح', 'cleaner', 'tablets', 'بخاخ'] },
       { id: 'climate', name: 'مكيفات ومراوح', words: ['مكيف', 'مروحه', 'دفايه', 'مبرد هواء', 'منقي هواء', 'مرطب هواء', 'air conditioner', 'fan=', 'heater', 'air purifier', 'humidifier', 'cooler'] },
       { id: 'cleaningapp', name: 'مكانس ومكاوي', words: ['مكنسه', 'مكوي', 'مكواه', 'بخار', 'vacuum', 'iron=', 'steamer', 'روبوت تنظيف'] },
+      { id: 'healthdev', name: 'أجهزة صحية', words: ['جهاز قياس', 'ميزان حراره', 'جهاز ضغط', 'جهاز تبخير', 'ميزان شخصي'] },
+      { id: 'babygear', name: 'أجهزة ومستلزمات الأطفال', words: ['مضخه حليب', 'شفاط حليب', 'معقم رضاعات', 'مسخن رضاعات'] },
       { id: 'personalapp', name: 'أجهزة عناية شخصية', words: ['استشوار', 'سشوار', 'مجفف شعر', 'مكواه شعر', 'ماكينه حلاقه', 'ماكينه ازاله', 'hair dryer', 'straightener', 'trimmer', 'shaver', 'epilator', 'فرشاه اسنان كهربائيه'] },
     ],
   },
@@ -296,7 +298,7 @@ const WORLD_GROUPS: Record<World, Record<string, string[] | 'all'>> = {
     cleaning: 'all', care: 'all', baby: 'all', health: 'all', beauty: ['makeup', 'skin'],
     men: ['mshave', 'mcare'], women: ['wmakeup', 'wskin', 'wcare'], kids: ['kdiapers', 'kmilk', 'kcare', 'kfeeding'], pets: 'all',
   },
-  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp'], fashion: ['men', 'women', 'kids', 'basics', 'shoes'], perfumes: 'all', toys: ['toys'] },
+  devices: { electronics: ['phones', 'computers', 'tv'], gaming: ['consoles'], appliances: ['large', 'kitchenapp', 'climate', 'cleaningapp', 'personalapp', 'healthdev', 'babygear'], fashion: ['men', 'women', 'kids', 'basics', 'shoes'], perfumes: 'all', toys: ['toys'] },
 };
 export const WORLDS: { id: World; name: string; icon: string }[] = [
   { id: 'basics', name: 'الاستهلاكي', icon: 'cart' },
@@ -315,6 +317,12 @@ const DEVICE_GPT: Record<string, number[]> = {
   'appliances/kitchenapp': [730],
   'appliances/climate': [1626],
   'appliances/cleaningapp': [619],
+  // Fawaz 2026-12-22: devices found among consumer goods move here (hair dryers, shavers, clippers, straighteners,
+  // curlers, epilators, power flossers, skin brushes, massagers; thermometers, blood pressure and sugar meters,
+  // nebulizers, scales, heating pads, canes; breast pumps, bottle sterilisers, baby baths, potty seats, nursing pillows).
+  'appliances/personalapp': [490, 532, 533, 3407, 488, 4510, 6715, 6260, 543596],
+  'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165],
+  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552],
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   // Fawaz 2026-12-21: kids' toys join the non-consumer world (Toys & Games, 1239).
   'toys/toys': [1239],
@@ -375,21 +383,29 @@ export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
 const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), 479]);
 export const inDeviceWorld = (gptPath?: number[] | null) => !!gptPath?.some((id) => DEVICE_WORLD_GPT.has(id));
 /** Non-consumer Google categories (devices, clothing, shoes, perfume, toys): kept out of every consumer list. */
-export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT];
+/** Also kept out of consumer lists, and hidden for now: ironing boards, bins, drying racks, laundry baskets, buckets, cosmetic lenses. */
+const NOT_CONSUMER_HIDDEN = [633, 637, 2677, 634, 6437, 2923];
+export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT, ...NOT_CONSUMER_HIDDEN];
 /**
  * In the consumer world (Fawaz 2026-12-21: "جميع المنتجات الغير استهلاكية الغيها من قسم الاستهلاكي"): filed under a
  * consumer Google category and under no non-consumer one (perfume sits under personal care in Google's tree).
  * Products not filed yet wait for the classifier: word tags put toys, shoes and phones in food groups.
  */
 export const inConsumerWorld = (gptPath?: number[] | null) =>
-  !!gptPath?.some((id) => CONSUMER_GPT.includes(id)) && !inDeviceWorld(gptPath);
+  !!gptPath?.some((id) => CONSUMER_GPT.includes(id)) && !gptPath.some((id) => DEVICE_WORLD_IDS.includes(id));
 /** For word-picked consumer lists (home shelves, essentials, co-ops, store pages): a filed product must be filed as
  * consumer goods; one not filed yet may stay (the words already chose it). */
 const PERFUME_RE = /(^|\s)(عطر|عطور|بخاخ عطر|او دو|أو دو)(\s|$)|perfume|parfum|eau de (toilette|parfum)|\bedp\b|\bedt\b/i;
 /** Perfume by its name (Fawaz 2026-12-22: perfume is non-consumer); "معطر" (air freshener, softener) is not perfume. */
 export const isPerfumeName = (name?: string) => !!name && PERFUME_RE.test(name);
+/** Devices and gear by name, when the Google category missed them ("جهاز تدليك", "كرسي متحرك", "عدسات لاصقة"). */
+export const NOT_CONSUMER_NAME = '(^| )جهاز |كهربائي|كرسي متحرك|ميزان (شخصي|ديجيتال|الكتروني|قياس)|سوار تتبع|نظارات? (للقراءه|شمسيه|بدون)|عدسات (لاصقه|ملونه|تجميليه)|wheelchair|massager';
+const NOT_CONSUMER_RE = new RegExp(NOT_CONSUMER_NAME, 'i');
+const REFILL_RE = /تعبئه|تعبئة|غيار|رؤوس|refill/i;
+const normName = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+export const isGearName = (name?: string) => !!name && NOT_CONSUMER_RE.test(normName(name)) && !REFILL_RE.test(name);
 export const consumerOk = (gptPath?: number[] | null, name?: string) =>
-  !isPerfumeName(name) && (gptPath?.length ? inConsumerWorld(gptPath) : true);
+  !isPerfumeName(name) && !isGearName(name) && (gptPath?.length ? inConsumerWorld(gptPath) : true);
 /** Services and vouchers (massage, facials, salon visits "لدى ..."), not products: never shown. */
 const SERVICE_RE = /(^|\s)(لدى|مساج|جلسة|جلسات|هيدرافيشل|صالون|سبا)(\s|$)|\b(spa|salon)\b|حمام مغربي|لمدة \d+ دقيقة/i;
 export const isService = (name: string) => SERVICE_RE.test(name);
