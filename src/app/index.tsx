@@ -248,6 +248,7 @@ function kuwaitTime(iso: string): string {
 function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPick: (w: World) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
+  const upd = worldUpdated(useStoreList(), world);
   return (
     <View style={st.worldBar}>
       <View style={st.worldInner}>
@@ -261,6 +262,7 @@ function WorldTabs({ world, home, onPick }: { world: World; home: boolean; onPic
           );
         })}
       </View>
+      {upd && <Text style={[st.updLine, st.worldUpd]}>آخر تحديث للأسعار في {WORLDS.find((w) => w.id === world)?.name}: {kuwaitTime(upd)} (بتوقيت الكويت)</Text>}
     </View>
   );
 }
@@ -441,6 +443,21 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
 }
 
 let storeCache: StoreCount[] | null = null;
+function useStoreList(): StoreCount[] | null {
+  const [stores, setStores] = useState(storeCache);
+  useEffect(() => {
+    if (storeCache) return;
+    storesWithProducts().then((s) => setStores((storeCache = s))).catch(() => {});
+  }, []);
+  return stores;
+}
+const inWorldRow = (id: string, world: World) => BOTH_WORLDS_STORES.has(id) || NON_CONSUMER_STORES.has(id) === (world === 'devices');
+/** Newest price time among one world's stores (Fawaz 2026-12-22: shown under the world tabs and beside «الأسواق»). */
+function worldUpdated(stores: StoreCount[] | null, world: World): string | null {
+  let best: string | null = null;
+  for (const s of stores ?? []) if (s.updated && inWorldRow(s.id, world) && (!best || s.updated > best)) best = s.updated;
+  return best;
+}
 /** Shops that sell devices, games, phones and accessories (Fawaz 2026-12-22: Level Up is not consumer goods). */
 const NON_CONSUMER_STORES = new Set(['levelup', 'blink', 'mobile2000', 'telefonati', 'astore', 'xcite', 'best', 'eureka', 'abyat']);
 /** Shops that sell both (Sheeel: about half food and care, half devices): shown in both rows, each world its own goods. */
@@ -449,18 +466,16 @@ const BOTH_WORLDS_STORES = new Set(['sheeel']);
 function StoreStrip({ world, selected, onPick }: { world: World; selected?: string; onPick: (id?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const [stores, setStores] = useState(storeCache);
-  useEffect(() => {
-    if (storeCache) return;
-    storesWithProducts()
-      .then((s) => setStores((storeCache = s)))
-      .catch(() => {});
-  }, []);
-  const list = (stores ?? []).filter((s) => BOTH_WORLDS_STORES.has(s.id) || NON_CONSUMER_STORES.has(s.id) === (world === 'devices'));
+  const stores = useStoreList();
+  const list = (stores ?? []).filter((s) => inWorldRow(s.id, world));
   if (!list.length) return null;
+  const upd = worldUpdated(stores, world);
   return (
     <View style={st.storeStrip}>
-      <Text style={st.storeStripTitle}>الأسواق</Text>
+      <View style={st.storeStripHead}>
+        <Text style={st.storeStripTitle}>الأسواق</Text>
+        {upd && <Text style={st.updLine}>آخر تحديث للأسعار: {kuwaitTime(upd)}</Text>}
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5 }}>
         {list.map((s) => {
           const on = selected === s.id;
@@ -761,7 +776,10 @@ const styles = (c: Palette) =>
     clear: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
     clearText: { color: c.textSecondary, fontSize: 16 },
     storeStrip: { marginBottom: Spacing.three },
-    storeStripTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right', marginHorizontal: 5, marginBottom: 6 },
+    storeStripHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', marginBottom: 6, marginHorizontal: 5, gap: 8 },
+    storeStripTitle: { color: c.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'right' },
+    updLine: { color: c.textSecondary, fontSize: 11, textAlign: 'right' },
+    worldUpd: { width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center', marginTop: 6 },
     storeTile: { width: 120, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 6, borderRadius: Radius.card, backgroundColor: c.background, borderWidth: 1, borderColor: c.line },
     storeTileOn: { backgroundColor: c.sel, borderColor: c.sel },
     storeBadge: { width: 46, height: 46, borderRadius: 23, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' },

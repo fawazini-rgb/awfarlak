@@ -472,7 +472,7 @@ function mixStores(rows: BrowseRow[], limit: number): BrowseRow[] {
   return [...picked, ...rest].slice(0, limit).sort((a, b) => b.deal!.pct - a.deal!.pct);
 }
 
-export type StoreCount = { id: string; nameAr: string; count: number };
+export type StoreCount = { id: string; nameAr: string; count: number; updated?: string | null };
 /** Stores that have products, with how many. Al-Nader always comes first (Fawaz's home market). */
 /**
  * Speed: lists that change only when prices are collected (every 6 hours) are kept in the browser for an hour
@@ -510,10 +510,13 @@ async function loadStoresWithProducts(): Promise<StoreCount[]> {
   if (!supabase) return [];
   const stores = await getStores();
   // One call when the ready counts exist (0029), else one count per store.
-  const ready = await supabase.from('store_counts_fast').select('store_id,listings');
+  // Newest price time per store came with 0032; before it, the counts alone.
+  let ready = await supabase.from('store_counts_fast').select('store_id,listings,updated');
+  if (ready.error) ready = await supabase.from('store_counts_fast').select('store_id,listings');
   if (!ready.error && ready.data?.length) {
-    const n = new Map((ready.data as { store_id: string; listings: number }[]).map((r) => [r.store_id, r.listings]));
-    return stores.map((s) => ({ id: s.id, nameAr: s.nameAr, count: n.get(s.id) ?? 0 }))
+    const rows = ready.data as { store_id: string; listings: number; updated?: string | null }[];
+    const n = new Map(rows.map((r) => [r.store_id, r]));
+    return stores.map((s) => ({ id: s.id, nameAr: s.nameAr, count: n.get(s.id)?.listings ?? 0, updated: n.get(s.id)?.updated ?? null }))
       .filter((s) => s.count > 0 || s.id === 'nader')
       .sort((a, b) => b.count - a.count);
   }
