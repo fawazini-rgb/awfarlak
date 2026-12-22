@@ -1,0 +1,35 @@
+name: Join the same product across stores
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only show what would be joined (true) or join them (false)
+        default: 'true'
+      max_pairs:
+        description: Candidate pairs Claude checks in this run
+        default: '20000'
+concurrency: match
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
+      MATCH_DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
+      MATCH_MAX_PAIRS: ${{ github.event.inputs.max_pairs || '20000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the Claude SDK
+        run: mkdir -p /tmp/sdk && npm install --prefix /tmp/sdk --ignore-scripts @anthropic-ai/sdk@^1.23.0 && ln -s /tmp/sdk/node_modules node_modules
+      - name: Join products
+        run: node --experimental-strip-types --no-warnings scripts/maint/match.ts
+      - name: Rebuild the comparison copies
+        if: env.MATCH_DRY_RUN == 'false'
+        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
