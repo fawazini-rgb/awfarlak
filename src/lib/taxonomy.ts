@@ -378,7 +378,7 @@ const SHOWN_GPT = new Set([
  * Shown: a product filed under a shown Google category, or (not filed yet) with a shown group tag or no tags.
  */
 export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
-  gptPath?.length ? gptPath.some((id) => SHOWN_GPT.has(id)) : !tags?.length || tags.some((t) => SHOWN_TAGS.has(t));
+  gptPath?.length ? gptPath.some((id) => SHOWN_GPT.has(id)) : !!tags?.length && tags.some((t) => SHOWN_TAGS.has(t));
 /** In the non-consumer world: filed under a device, clothing, shoes, perfume or toy Google category. */
 const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), 479]);
 export const inDeviceWorld = (gptPath?: number[] | null) => !!gptPath?.some((id) => DEVICE_WORLD_GPT.has(id));
@@ -393,8 +393,7 @@ export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT, ...NOT_CONSUMER_HIDDEN];
  */
 export const inConsumerWorld = (gptPath?: number[] | null) =>
   !!gptPath?.some((id) => CONSUMER_GPT.includes(id)) && !gptPath.some((id) => DEVICE_WORLD_IDS.includes(id));
-/** For word-picked consumer lists (home shelves, essentials, co-ops, store pages): a filed product must be filed as
- * consumer goods; one not filed yet may stay (the words already chose it). */
+/** For word-picked consumer lists (home shelves, essentials, co-ops, store pages): only products filed as consumer goods. */
 const PERFUME_RE = /(^|\s)(عطر|عطور|بخاخ عطر|او دو|أو دو)(\s|$)|perfume|parfum|eau de (toilette|parfum)|\bedp\b|\bedt\b/i;
 /** Perfume by its name (Fawaz 2026-12-22: perfume is non-consumer); "معطر" (air freshener, softener) is not perfume. */
 export const isPerfumeName = (name?: string) => !!name && PERFUME_RE.test(name);
@@ -405,7 +404,8 @@ const REFILL_RE = /تعبئه|تعبئة|غيار|رؤوس|refill/i;
 const normName = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 export const isGearName = (name?: string) => !!name && NOT_CONSUMER_RE.test(normName(name)) && !REFILL_RE.test(name);
 export const consumerOk = (gptPath?: number[] | null, name?: string) =>
-  !isPerfumeName(name) && !isGearName(name) && (gptPath?.length ? inConsumerWorld(gptPath) : true);
+  // Not filed yet = not shown on the consumer side (Sheeel's calculators and BBQ tongs had no category yet).
+  !isPerfumeName(name) && !isGearName(name) && inConsumerWorld(gptPath);
 /** Services and vouchers (massage, facials, salon visits "لدى ..."), not products: never shown. */
 const SERVICE_RE = /(^|\s)(لدى|مساج|جلسة|جلسات|هيدرافيشل|صالون|سبا)(\s|$)|\b(spa|salon)\b|حمام مغربي|لمدة \d+ دقيقة/i;
 export const isService = (name: string) => SERVICE_RE.test(name);
