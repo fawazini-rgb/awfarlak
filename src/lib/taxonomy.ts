@@ -322,18 +322,24 @@ const DEVICE_GPT: Record<string, number[]> = {
   // nebulizers, scales, heating pads, canes; breast pumps, bottle sterilisers, baby baths, potty seats, nursing pillows).
   'appliances/personalapp': [490, 532, 533, 3407, 488, 4510, 6715, 6260, 543596],
   // Fawaz 2026-12-22 ("صحه غير استهلاكي"): medical supports and braces, cast protectors and pillboxes too.
-  'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165, 523, 6206, 3777],
+  'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165, 523, 6206, 3777, 4248, 3111],
   // Fawaz 2026-12-22 ("اطفال غير استهلاكي"): bottles, sippy cups, nipples, pacifiers, bibs, changing mats, wet bags too.
-  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971],
+  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971, 7016, 5253, 550, 6290],
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   // Fawaz 2026-12-21: kids' toys join the non-consumer world (Toys & Games, 1239).
   'toys/toys': [1239],
   'fashion/men': [1604], 'fashion/women': [1604], 'fashion/kids': [1604], 'fashion/basics': [1604], 'fashion/shoes': [187],
 };
 /** Perfumes sit with the non-consumer goods (Fawaz 2026-12-21), found by their Google category (479). */
+/** Makeup too (Fawaz 2026-12-22, "عطور وتجميل ... غير استهلاكية"): makeup (lips, eyes, face, removers), nail polish and
+ * nail care, cosmetic tools and mirrors. Skin and hair care stay consumer. */
+const MAKEUP_WORDS = ['احمر شفاه', 'روج', 'ماسكارا', 'ايلاينر', 'كحل', 'ظلال عيون', 'ظلال العيون', 'طلاء اظافر', 'مناكير', 'فاونديشن', 'كونسيلر', 'بلاشر', 'بلشر', 'هايلايتر', 'برايمر', 'ملمع شفاه', 'محدد شفاه', 'محدد عيون', 'قلم حواجب', 'بودره مضغوطه', 'مكياج', 'lipstick', 'mascara', 'eyeliner', 'foundation', 'concealer', 'nail polish', 'lip gloss', 'makeup'];
 const PERFUMES: Department = {
-  id: 'perfumes', name: 'عطور', icon: 'spray',
-  groups: [{ id: 'all', name: 'عطور رجالية ونسائية', words: DEPARTMENTS.find((d) => d.id === 'beauty')!.groups.find((g) => g.id === 'perfume')!.words, gpt: [479] }],
+  id: 'perfumes', name: 'عطور ومكياج', icon: 'spray',
+  groups: [
+    { id: 'all', name: 'عطور رجالية ونسائية', words: DEPARTMENTS.find((d) => d.id === 'beauty')!.groups.find((g) => g.id === 'perfume')!.words, gpt: [479] },
+    { id: 'makeup', name: 'مكياج وأظافر', words: MAKEUP_WORDS, gpt: [477, 478, 2619, 476] },
+  ],
 };
 const worldDepts = (w: World): Department[] =>
   Object.entries(WORLD_GROUPS[w]).flatMap(([id, gs]) => {
@@ -382,7 +388,7 @@ const SHOWN_GPT = new Set([
 export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
   gptPath?.length ? gptPath.some((id) => SHOWN_GPT.has(id)) : !!tags?.length && tags.some((t) => SHOWN_TAGS.has(t));
 /** In the non-consumer world: filed under a device, clothing, shoes, perfume or toy Google category. */
-const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), 479]);
+const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), ...PERFUMES.groups.flatMap((g) => g.gpt!)]);
 export const inDeviceWorld = (gptPath?: number[] | null) => !!gptPath?.some((id) => DEVICE_WORLD_GPT.has(id));
 /** Non-consumer Google categories (devices, clothing, shoes, perfume, toys): kept out of every consumer list. */
 /** Also kept out of consumer lists, and hidden for now: ironing boards, bins, drying racks, laundry baskets, buckets, cosmetic lenses. */
@@ -390,7 +396,7 @@ const NOT_CONSUMER_HIDDEN = [633, 637, 2677, 634, 6437, 2923,
   // Fawaz 2026-12-22 ("العناية كله غير استهلاكي"): personal-care tools are not consumer goods: combs and hair brushes,
   // makeup brushes and sponges, nail clippers, tweezers, nail and foot files, false lashes and nails, nail art kits,
   // cosmetic gift sets, bath sponges and brushes, tongue scrapers.
-  487, 3025, 4106, 2828, 2656, 2734, 7190, 2761, 4218, 5975, 6069, 2875, 2876, 6441];
+  487, 3025, 4106, 2828, 2656, 2734, 7190, 2761, 4218, 5975, 6069, 2875, 2876, 6441, 499992, 6331, 2681];
 /** The devices world's own Google categories (hidden ones left out). */
 export const DEVICE_WORLD_LIST = [...DEVICE_WORLD_GPT];
 export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT, ...NOT_CONSUMER_HIDDEN];
@@ -406,7 +412,7 @@ const PERFUME_RE = /(^|\s)(عطر|عطور|بخاخ عطر|او دو|أو دو)(
 /** Perfume by its name (Fawaz 2026-12-22: perfume is non-consumer); "معطر" (air freshener, softener) is not perfume. */
 export const isPerfumeName = (name?: string) => !!name && PERFUME_RE.test(name);
 /** Devices and gear by name, when the Google category missed them ("جهاز تدليك", "كرسي متحرك", "عدسات لاصقة"). */
-export const NOT_CONSUMER_NAME = '(^| )جهاز |كهربائي|كرسي متحرك|ميزان (شخصي|ديجيتال|الكتروني|قياس)|سوار تتبع|نظارات? (للقراءه|شمسيه|بدون)|عدسات (لاصقه|ملونه|تجميليه)|wheelchair|massager';
+export const NOT_CONSUMER_NAME = '(^| )جهاز |كهربائي|كرسي متحرك|ميزان (شخصي|ديجيتال|الكتروني|قياس)|سوار تتبع|نظارات? (للقراءه|شمسيه|بدون)|عدسات (لاصقه|ملونه|تجميليه)|wheelchair|massager|احمر شفاه|ماسكارا|ايلاينر|ظلال (ال)?عيون|طلاء (ال)?اظافر|فاونديشن|كونسيلر|lipstick|mascara|eyeliner|nail polish';
 const NOT_CONSUMER_RE = new RegExp(NOT_CONSUMER_NAME, 'i');
 const REFILL_RE = /تعبئه|تعبئة|غيار|رؤوس|refill/i;
 const normName = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
