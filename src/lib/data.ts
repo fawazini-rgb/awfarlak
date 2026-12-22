@@ -1,7 +1,7 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
 import { stripSlogan } from './filters';
-import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group, type World } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
@@ -331,7 +331,7 @@ export type BrowseRow = SearchRow;
 function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, groups: Group[], col = 'gpt_path'): Q {
   // Departments with a Google category of their own: words alone put crisps ("بطاطس") with vegetables.
   const ids = groups.map((g) => DEPT_GPT[groupKey(g).split('/')[0]]);
-  const own = ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
+  const own = ids.length && ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
   // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
   const norm = col.replace('gpt_path', 'search_norm');
   return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`)
@@ -585,9 +585,12 @@ export async function storeDepartmentCounts(storeId: string): Promise<Record<str
 }
 
 /** Products one store sells, newest first; only those in the given groups when groups are passed. */
-export async function storeProducts(storeId: string, limit = 90, groups?: Group[]): Promise<BrowseRow[]> {
+export async function storeProducts(storeId: string, limit = 90, groups?: Group[], world?: World): Promise<BrowseRow[]> {
   if (!supabase) return [];
-  let q = supabase.from('listings').select(groups ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
+  let q = supabase.from('listings').select(groups || world ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
+  // «الكل» on a store page: pick the store's products of the current world in the query itself. Picking the newest
+  // 120 and filtering after left Mumzworld empty (its newest products were not filed yet).
+  if (!groups && world) q = world === 'devices' ? q.overlaps('products.gpt_path', DEVICE_WORLD_LIST) : consumerOnly(q, [], 'products.gpt_path');
   if (groups) {
     q = groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', groups.flatMap((g) => g.gpt!))
       : consumerOnly((await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' }), groups, 'products.gpt_path');

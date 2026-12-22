@@ -556,14 +556,14 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
     let alive = true;
     setRows(null);
     setError(false);
-    storeProducts(storeId, 120, group ? [group] : dept?.groups)
+    storeProducts(storeId, 120, group ? [group] : dept?.groups, world)
       // A shop in both worlds (Sheeel) shows only this world's goods.
       .then((r) => alive && setRows(r.filter((x) => (world === 'devices' ? inDeviceWorld(x.gptPath) : consumerOk(x.gptPath, x.nameAr)))))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
     };
-  }, [storeId, deptId, groupId, retry]);
+  }, [storeId, deptId, groupId, retry, world]);
   const chip = (label: string, on: boolean, onPress: () => void, key: string, icon?: string) => (
     <Pressable key={key} onPress={onPress} style={[st.storeChip, on && { backgroundColor: c.sel, borderColor: c.sel }]}>
       {icon ? <DeptIcon id={icon} size={14} /> : null}
