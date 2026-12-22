@@ -1,5 +1,6 @@
 // Listing cleanup after 0037, and again after any change to the size reader (parseSize):
-// 1. drops stale copies of a store item left under an older size (drop_stale_copies),
+// 1. drops stale copies of a store item left under an older size (drop_stale_copies), and old prices
+//    claimed with 60%+ off that were never seen charged (clear_unproven_discounts),
 // 2. re-reads the size of each item a single store sells from its name, with today's parseSize, and saves
 //    the ones that changed (set_listing_sizes). Items read from Instagram posts or flyers (sizes from the
 //    post reader) and KDD (sizes from its product pages) are left out. DRY_RUN=1 only prints.
@@ -24,6 +25,7 @@ if (!dry) {
   let gone = 0;
   for (;;) { const n = Number(await rpc('drop_stale_copies', { p_limit: 2000 })); gone += n; if (n < 2000) break; }
   console.log(`fix-listings: ${gone} stale copies removed`);
+  console.log(`fix-listings: ${await rpc('clear_unproven_discounts', {})} unproven 60%+ discounts cleared`);
 }
 
 type L = { id: number; store_id: string; external_id: string | null; product_id: number; qty: number; pack_count: number; products: { name_ar: string; unit: string } | null };

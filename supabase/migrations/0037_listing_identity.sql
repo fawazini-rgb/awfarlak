@@ -88,6 +88,12 @@ begin
     values (p_store, v_product, v_qty, v_pack, it->>'url', it->>'external_id')
     on conflict (store_id, product_id, qty, pack_count) do update set url = excluded.url, external_id = coalesce(excluded.external_id, listings.external_id)
     returning id into v_listing;
+    -- "60% off or more" is only shown when we saw this item at (about) the old price before; otherwise the
+    -- price stays but the claimed old price is dropped (Sheeel and some flyers show a list price nobody charged).
+    if v_old is not null and v_price < v_old * 0.4 and not exists (
+         select 1 from price_observations o where o.listing_id = v_listing and o.price >= v_old * 0.9) then
+      v_old := null;
+    end if;
     select id, price, was_price, in_stock into v_last from price_observations
      where listing_id = v_listing and status = 'live' and not shareholder_only
      order by observed_at desc limit 1;
@@ -118,14 +124,15 @@ begin
   if not exists (select 1 from ingest_secrets where name = 'collector'
                  and token_hash = encode(digest(p_token, 'sha256'), 'hex')) then raise exception 'bad token'; end if;
   with k as (
-    select l.id, l.store_id, coalesce(l.external_id, l.url) as k,
-           (select max(o.observed_at) from price_observations o where o.listing_id = l.id) as t
-      from listings l
+    select l.id, l.store_id, coalesce(l.external_id, l.url) as k from listings l
      where coalesce(l.external_id, l.url) is not null
-       and exists (select 1 from listings d where d.store_id = l.store_id and d.id <> l.id
-                   and coalesce(d.external_id, d.url) = coalesce(l.external_id, l.url))
+  ), d as (
+    select store_id, k from k group by store_id, k having count(*) > 1
+  ), t as (
+    select k.id, k.store_id, k.k, (select max(o.observed_at) from price_observations o where o.listing_id = k.id) as t
+      from k join d using (store_id, k)
   ), r as (
-    select id, t, max(t) over (partition by store_id, k) as newest from k
+    select id, t, max(t) over (partition by store_id, k) as newest from t
   )
   delete from listings where id in (select id from r where t < newest - interval '2 days' limit p_limit);
   get diagnostics n = row_count;
@@ -157,3 +164,19 @@ begin
 end $$;
 revoke all on function public.set_listing_sizes from public;
 grant execute on function public.set_listing_sizes to anon;
+
+-- Old prices claimed with 60%+ off that we never saw charged (same rule as ingest_items above).
+create or replace function public.clear_unproven_discounts(p_token text)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare n int;
+begin
+  if not exists (select 1 from ingest_secrets where name = 'collector'
+                 and token_hash = encode(digest(p_token, 'sha256'), 'hex')) then raise exception 'bad token'; end if;
+  update price_observations o set was_price = null
+   where o.was_price is not null and o.price < o.was_price * 0.4
+     and not exists (select 1 from price_observations p where p.listing_id = o.listing_id and p.id <> o.id and p.price >= o.was_price * 0.9);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.clear_unproven_discounts from public;
+grant execute on function public.clear_unproven_discounts to anon;

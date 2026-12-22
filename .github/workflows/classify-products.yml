@@ -2,6 +2,9 @@ name: File products in the Google taxonomy
 on:
   schedule:
     - cron: '35 3,9,15,21 * * *' # new products, after the collectors
+  workflow_run: # and right after each collector run, so new products get a department within the hour
+    workflows: ['Collect prices', 'Collect big catalogues']
+    types: [completed]
   workflow_dispatch:
     inputs:
       max:
@@ -34,3 +37,5 @@ jobs:
         run: node --experimental-strip-types --no-warnings scripts/maint/gpt-load.ts
       - name: File products
         run: node --experimental-strip-types --no-warnings scripts/maint/classify.ts
+      - name: Rebuild the store comparison and counts
+        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
