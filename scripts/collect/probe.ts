@@ -58,6 +58,14 @@ async function probe(url: string) {
     const title = decodeEntities(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '');
     console.log('title:', title);
     if (process.env.PROBE_RAW) for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) console.log('RAW LD:', m[1].slice(0, 2500));
+    if (process.env.PROBE_RAW) {
+      // Sizes written on the page (for stores whose product names carry none, like Drops).
+      const txt = decodeEntities(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' '));
+      const sizes = [...txt.matchAll(/[^ ]{0,20}\s?\d+(?:[.,]\d+)?\s?(?:جم|غم|غرام|كجم|كغ|مل|لتر|g|kg|ml|l)\b[^ ]{0,20}/gi)].map((m) => m[0].trim());
+      console.log('sizes in page text:', [...new Set(sizes)].slice(0, 15).join(' | ') || 'none');
+      const keys = [...html.matchAll(/"(weight|size|net_?weight|volume|unit_?of_?measure|uom|pack_?size|content)"\s*:\s*("[^"]{0,40}"|[\d.]+)/gi)].map((m) => `${m[1]}=${m[2]}`);
+      console.log('size fields in page data:', [...new Set(keys)].slice(0, 20).join(' | ') || 'none');
+    }
     const ld = jsonLdOffers(html);
     ld.forEach((l) => console.log(l));
     const meta = [...html.matchAll(/(?:product:price:amount|og:price:amount|itemprop="price")[^>]*content="([^"]+)"/gi)].map((m) => m[1]);
