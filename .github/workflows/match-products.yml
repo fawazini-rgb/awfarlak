@@ -1,5 +1,7 @@
 name: Join the same product across stores
 on:
+  schedule:
+    - cron: '0 0 * * 5' # weekly, Friday 3 AM Kuwait (Fawaz approved, about $0.30 a run)
   workflow_dispatch:
     inputs:
       dry_run:
@@ -19,7 +21,7 @@ jobs:
       INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
-      MATCH_DRY_RUN: ${{ github.event.inputs.dry_run || 'true' }}
+      MATCH_DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || github.event.inputs.dry_run || 'true' }}
       MATCH_MAX_PAIRS: ${{ github.event.inputs.max_pairs || '20000' }}
     steps:
       - uses: actions/checkout@v4
