@@ -132,9 +132,8 @@ export default function ProductScreen() {
               </View>
             </View>
             <View style={st.facts}>
-              <Fact st={st} label="الحجم" value={qtyText(e, product.unit)} />
+              <Fact st={st} label={product.unit === 'kg' ? 'وزن المنتج' : 'الحجم'} value={qtyText(e, product.unit)} />
               <Fact st={st} label={container ? 'سعر العلبة' : `السعر ${per}`} value={kwd(e.unitPrice)} />
-              <Fact st={st} label="الجودة" value={e.rating != null && e.ratingCount >= 5 ? `★ ${e.rating.toFixed(1)}` : 'ما فيه تقييم بعد'} />
             </View>
             <View style={st.rowBottom}>
               <View style={st.tags}>
