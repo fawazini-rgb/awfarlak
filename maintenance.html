@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>أوفر لكم | قريباً</title>
+<script>
+  // Fawaz's own view of the hidden site: /?k=<key> sets a cookie, then the real site loads.
+  var k = new URLSearchParams(location.search).get('k');
+  if (k) { document.cookie = 'awf_k=' + encodeURIComponent(k) + '; path=/; max-age=31536000; samesite=lax; secure'; location.replace('/'); }
+</script>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0B2545; color: #fff; font-family: Rubik, system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; text-align: center; }
+  .box { padding: 32px; }
+  h1 { font-size: 40px; margin: 0 0 12px; }
+  p { font-size: 18px; color: #7DD3C8; margin: 0; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>أوفر لكم</h1>
+    <p>نجهّز لكم الموقع، ونرجع قريباً إن شاء الله.</p>
+  </div>
+</body>
+</html>

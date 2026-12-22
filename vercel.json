@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npx expo export --platform web",
+  "buildCommand": "npx expo export --platform web && mv dist/index.html dist/app.html && cp maintenance.html dist/maintenance.html",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/(.*)", "has": [{ "type": "cookie", "key": "awf_k", "value": "2d9fbec1b883" }], "destination": "/app.html" },
+    { "source": "/(.*)", "destination": "/maintenance.html" }
+  ]
 }
