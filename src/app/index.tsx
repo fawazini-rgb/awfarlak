@@ -93,10 +93,10 @@ export default function HomeScreen() {
       </View>
       {!searching && !cats && !favsPage && <WorldTabs world={world} home={!dept && !hot && !basics && !coops && !compared && !storeId} onPick={pickWorld} />}
       {!wide && !searching && !cats && !favsPage && (
-        <CategoryChips world={world} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
+        <CategoryChips world={world} dept={dept} hot={compared ? COMPARED : coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
       )}
       <View style={st.page}>
-        {wide && <SideMenu world={world} wide={wide} width={railW} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
+        {wide && <SideMenu world={world} wide={wide} width={railW} dept={dept} hot={compared ? COMPARED : coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} groupId={groupId} onSelect={(d, g) => { setQ(''); select(d, g); }} />}
         <View style={st.main}>
           {!searching && !cats && !favsPage && <StoreStrip world={world} selected={storeId} onPick={pickStore} />}
           {searching ? (
@@ -131,7 +131,8 @@ export default function HomeScreen() {
 function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { world: World; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; onSelect: (d?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const specials = world === 'basics' ? [{ id: BASICS, name: 'السلع الأساسية' }, { id: COOPS, name: 'الأسواق المركزية' }] : [];
+  // «الأكثر مقارنة» first in both worlds (Fawaz 2026-12-22: he could not find it).
+  const specials = [{ id: COMPARED, name: 'الأكثر مقارنة' }, ...(world === 'basics' ? [{ id: BASICS, name: 'السلع الأساسية' }, { id: COOPS, name: 'الأسواق المركزية' }] : [])];
   const items = [...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, name: d.name }))];
   const current = storeSelected ? undefined : hot ? hot : basics ? BASICS : dept?.id;
   return (
@@ -309,7 +310,7 @@ function HomeHero(_: { onSearch: (q: string) => void }) {
 function SideMenu({ world, wide, width, dept, hot, basics, storeSelected, groupId, onSelect }: { world: World; wide: boolean; width: number; dept?: Department; hot: string; basics: boolean; storeSelected: boolean; groupId?: string; onSelect: (d?: string, g?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
-  const specials = world === 'basics' ? [{ id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, { id: COOPS, icon: '🏬', name: 'الأسواق المركزية' }] : [];
+  const specials = [{ id: COMPARED, icon: '⚖️', name: 'الأكثر مقارنة' }, ...(world === 'basics' ? [{ id: BASICS, icon: '🧺', name: 'السلع الأساسية' }, { id: COOPS, icon: '🏬', name: 'الأسواق المركزية' }] : [])];
   const items: { id?: string; icon: string; name: string; d?: Department }[] = [{ icon: '🏠', name: 'الرئيسية' }, ...specials, ...WORLD_DEPARTMENTS[world].map((d) => ({ id: d.id, icon: d.icon, name: d.name, d }))];
   return (
     <ScrollView style={[st.rail, { width }]} contentContainerStyle={{ paddingVertical: Spacing.two }} showsVerticalScrollIndicator={false}>
