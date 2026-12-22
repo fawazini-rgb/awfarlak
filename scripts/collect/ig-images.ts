@@ -39,8 +39,15 @@ async function main() {
   if (!TOKEN) return console.log('ig-images: no IG_TOKEN, skipped');
   mkdirSync(DIR, { recursive: true });
   // Products from Instagram posts that still have no photo, grouped by post.
-  const res = await fetch(`${URL_}/rest/v1/listings?select=external_id,product_id,products!inner(name_ar,image_url)&external_id=like.ig:*&products.image_url=is.null&limit=20000`, { headers: H });
-  const rows = (await res.json()) as Row[];
+  // The API gives at most 1,000 rows a call, so read in pages (one call saw only the first 1,000 products).
+  const rows: Row[] = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const res = await fetch(`${URL_}/rest/v1/listings?select=external_id,product_id,products!inner(name_ar,image_url)&external_id=like.ig:*&products.image_url=is.null&order=id.desc`,
+      { headers: { ...H, range: `${from}-${from + 999}` } });
+    const page = res.ok ? ((await res.json()) as Row[]) : [];
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
   const byPost = new Map<string, { id: number; name: string }[]>();
   for (const r of rows) {
     const post = r.external_id.split(':')[1];
@@ -56,9 +63,15 @@ async function main() {
   const media = new Map<string, Media>();
   for (const username of Object.keys(accounts)) {
     try {
-      const fields = `media.limit(60){id,media_type,media_url,thumbnail_url,children{media_type,media_url,thumbnail_url}}`;
-      const r = await graph<{ business_discovery: { media?: { data: Media[] } } }>(`${me}?fields=business_discovery.username(${username}){${fields}}`);
-      for (const m of r.business_discovery.media?.data ?? []) if (byPost.has(m.id)) media.set(m.id, m);
+      // Up to 3 pages of 50 posts each, so posts further back than the latest 60 are found too.
+      let after = '';
+      for (let page = 0; page < 3; page++) {
+        const fields = `media.limit(50)${after ? `.after(${after})` : ''}{id,media_type,media_url,thumbnail_url,children{media_type,media_url,thumbnail_url}}`;
+        const r = await graph<{ business_discovery: { media?: { data: Media[]; paging?: { cursors?: { after?: string } } } } }>(`${me}?fields=business_discovery.username(${username}){${fields}}`);
+        for (const m of r.business_discovery.media?.data ?? []) if (byPost.has(m.id)) media.set(m.id, m);
+        after = r.business_discovery.media?.paging?.cursors?.after ?? '';
+        if (!after || (r.business_discovery.media?.data.length ?? 0) < 50) break;
+      }
     } catch (e) {
       console.log(`ig-images: @${username}: ${(e as Error).message}`);
     }
