@@ -1,0 +1,26 @@
+name: Fix listing sizes and stale copies
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print what would change
+        default: 'false'
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/maint/fix-listings.ts
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+      - name: Rebuild the store comparison
+        if: github.event.inputs.dry_run != 'true'
+        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts

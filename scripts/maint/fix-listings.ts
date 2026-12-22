@@ -1,0 +1,63 @@
+// Listing cleanup after 0037, and again after any change to the size reader (parseSize):
+// 1. drops stale copies of a store item left under an older size (drop_stale_copies),
+// 2. re-reads the size of each item a single store sells from its name, with today's parseSize, and saves
+//    the ones that changed (set_listing_sizes). Items read from Instagram posts or flyers (sizes from the
+//    post reader) and KDD (sizes from its product pages) are left out. DRY_RUN=1 only prints.
+import { parseSize } from '../collect/lib.ts';
+
+const url = process.env.SUPABASE_URL!, key = process.env.SUPABASE_ANON_KEY!, token = process.env.INGEST_TOKEN!;
+const dry = process.env.DRY_RUN === '1';
+const H = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
+
+async function rpc(name: string, body: object): Promise<string> {
+  for (const wait of [0, 5000, 20000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: H, body: JSON.stringify({ p_token: token, ...body }) });
+    const t = await res.text();
+    if (res.ok) return t;
+    console.log(name, res.status, t.slice(0, 200));
+  }
+  throw new Error(`${name} failed`);
+}
+
+if (!dry) {
+  let gone = 0;
+  for (;;) { const n = Number(await rpc('drop_stale_copies', { p_limit: 2000 })); gone += n; if (n < 2000) break; }
+  console.log(`fix-listings: ${gone} stale copies removed`);
+}
+
+type L = { id: number; store_id: string; external_id: string | null; product_id: number; qty: number; pack_count: number; products: { name_ar: string; unit: string } | null };
+const all: L[] = [];
+for (let from = 0; ; from += 1000) {
+  let page: L[] | null = null;
+  for (const wait of [0, 5000, 20000]) {
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    const res = await fetch(`${url}/rest/v1/listings?select=id,store_id,external_id,product_id,qty,pack_count,products(name_ar,unit)&order=id.asc`, { headers: { ...H, range: `${from}-${from + 999}` } });
+    if (res.ok) { page = await res.json(); break; }
+  }
+  if (!page) throw new Error(`listings page ${from} failed`);
+  all.push(...page);
+  if (page.length < 1000) break;
+}
+const per = new Map<number, number>();
+for (const l of all) per.set(l.product_id, (per.get(l.product_id) ?? 0) + 1);
+const rows: { id: number; qty: number; pack: number; unit: string }[] = [];
+const byStore: Record<string, number> = {};
+for (const l of all) {
+  if (l.store_id === 'kdd' || /^(ig|up):/.test(l.external_id ?? '') || !l.products || per.get(l.product_id)! > 1) continue;
+  const s = parseSize(l.products.name_ar);
+  const q = Math.round(s.qty * 1000) / 1000;
+  if (q <= 0) continue;
+  if (Math.abs(q - Number(l.qty)) < 1e-9 && s.pack === l.pack_count && s.unit === l.products.unit) continue;
+  // Never lose a size to a bare "1 piece" reading, unless the old size was an impossible one (over 30 kg/L).
+  if (s.unit === 'pc' && s.qty === 1 && s.pack === 1 && l.products.unit !== 'pc' && Number(l.qty) <= 30) continue;
+  rows.push({ id: l.id, qty: q, pack: s.pack, unit: s.unit });
+  byStore[l.store_id] = (byStore[l.store_id] ?? 0) + 1;
+  if (dry && rows.length <= 40) console.log(l.store_id, l.products.name_ar.slice(0, 60), [Number(l.qty), l.pack_count, l.products.unit], '→', [q, s.pack, s.unit]);
+}
+console.log(`fix-listings: ${all.length} listings read, ${rows.length} sizes to correct`, byStore);
+if (!dry) {
+  let saved = 0;
+  for (let i = 0; i < rows.length; i += 500) saved += Number(await rpc('set_listing_sizes', { p_rows: rows.slice(i, i + 500) }));
+  console.log(`fix-listings: ${saved} sizes corrected`);
+}

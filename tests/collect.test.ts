@@ -91,3 +91,20 @@ test('barcodes are normalised and checked', async () => {
   assert.equal(normalizeGtin('010100100592_1'), null);
   assert.equal(normalizeGtin('012000001291'), '0012000001291'); // UPC-12 → EAN-13
 });
+
+test('City Hyper sizes: size first, comma lists, body-weight ranges', () => {
+  assert.deepEqual(parseSize('ناشونال بهارات برياني دجاج 45X2 جم'), { qty: 0.045, pack: 2, unit: 'kg' });
+  assert.deepEqual(parseSize('تويكس اكسترا شوكولاتة 37.5X2 جم'), { qty: 0.0375, pack: 2, unit: 'kg' });
+  assert.deepEqual(parseSize('أكتيميل حليب بنكهة التوت 93X4 مل'), { qty: 0.093, pack: 4, unit: 'L' });
+  assert.deepEqual(parseSize('توينينجز أسام شاي أسود - 25 × 2 جم'), { qty: 0.002, pack: 25, unit: 'kg' });
+  assert.deepEqual(parseSize('كلير شامبو عناية كاملة 3 في 1، 900 مل'), { qty: 0.9, pack: 1, unit: 'L' });
+  assert.deepEqual(parseSize('أرز 1,500 جم'), { qty: 1.5, pack: 1, unit: 'kg' });
+  assert.deepEqual(parseSize('دراي نايتس تين بجامة بانتس 8-13 سنة (30-48 كجم) 13 قطعة'), { qty: 1, pack: 13, unit: 'pc' });
+  assert.deepEqual(parseSize('دارلينغز أدفانسد رقم 6 عائلي إكسترا كبير بلس 18-30 كغ - 22 قطعة'), { qty: 1, pack: 22, unit: 'pc' });
+});
+
+test('sizes over 30 kg or L are not trusted, except capacities', () => {
+  assert.deepEqual(parseSize('ي دي دي حليب خالي الدسم 250 لتر'), { qty: 1, pack: 1, unit: 'pc' });
+  assert.deepEqual(parseSize('تشوبا تشوبز أفضل أنواع المصاصات 120 قطعة 1440 كجم'), { qty: 1, pack: 120, unit: 'pc' });
+  assert.deepEqual(parseSize('غلاد أكياس قمامة سوداء كبيرة 110 لتر 20 كيس'), { qty: 110, pack: 20, unit: 'L' });
+});

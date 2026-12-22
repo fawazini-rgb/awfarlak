@@ -153,10 +153,16 @@ const PIECES = /(\d+)\s*(حبة|حبه|حبات|قطعة|قطعه|قطع|pcs|pc|
 /** Read size and pack from a product name: "مياه 12 × 330 مل", "Rice 5kg", "مناديل 5 حبات". */
 const DEVICE = /هاتف|جوال|ايفون|آيفون|iphone|galaxy|جالكسي|لابتوب|laptop|تابلت|tablet|ايباد|ipad|تلفزيون|شاشة|سماعة|ساعة ذكية|\b\d+\s*(gb|tb|mah|w|hz)\b|جيجا|واط|بوصة|ميجا|5g|4g/i;
 
-const DIAPER = /حفاض|diaper|nappies|nappy/i;
+const DIAPER = /حفاض|diaper|nappies|nappy|بانتس|بجامة|pants/i;
+
+// Litres that are a capacity (bin bags, fridges, cool boxes), where a big number is real.
+const CAPACITY = /كيس|أكياس|اكياس|ثلاج|فريزر|فرن|خزان|براد|حافظ|صندوق|حقيبة|شنطة|bags?\b|fridge|refrigerator|freezer|oven|cooler|box|tank/i;
 
 export function parseSize(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
-  const s = parseOne(name);
+  const s0 = parseOne(name);
+  // "حليب 250 لتر", "تراب القطط 700 كجم", "ميزان 180 كجم": a typo for ml/g or a weight limit. No grocery
+  // pack is over 30 kg or 30 L, so such a size is not trusted: the item counts as pieces.
+  const s = s0.unit !== 'pc' && s0.qty > 30 && !CAPACITY.test(name) ? { qty: 1, pack: s0.pack, unit: 'pc' as const } : s0;
   if (s.unit === 'pc') return s;
   // Bundles of cartons: "20 × 200 مل - 20 كرتون", "24 × 500 مل (3 + 1 مجانًا)"
   const n = westernDigits(name);
@@ -170,7 +176,13 @@ export function parseSize(name: string): { qty: number; pack: number; unit: 'kg'
 }
 
 function parseOne(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
-  const n = westernDigits(name).replace(/(\d)\s*[،,]\s*(\d)/g, '$1.$2').replace(/,/g, '.');
+  // "٢،٢٥ كيلو" is 2.25 kg and "1,500 جم" is 1500 g, but "3 في 1، 900 مل" is two numbers (a space after the comma).
+  const n = westernDigits(name)
+    .replace(/(\d)[،,](\d{3})(?!\d)/g, '$1$2')
+    .replace(/(\d)[،,](\d)/g, '$1.$2')
+    .replace(/[،,]/g, ' ')
+    // "(30-48 كجم)", "18-30 كغ": a body-weight range (pants, diapers, seats), not the pack's weight.
+    .replace(/\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(?:كجم|كغ|كيلو|kg)/gi, ' ');
   // Devices: "5G", "256GB", "100W" are specs, not weights. Each one is a piece.
   if (DEVICE.test(n)) return { qty: 1, pack: 1, unit: 'pc' };
   // Diapers: "مقاس 7 من +17 كجم - 32 حفاضة" — the kilos are the baby's weight; count the diapers.
@@ -188,9 +200,12 @@ function parseOne(name: string): { qty: number; pack: number; unit: 'kg' | 'L' |
     const [, unit, f] = toUnit(m[4])!;
     return { qty: +(Number(m[3]) * f).toFixed(4), pack: Number(m[1]) + Number(m[2]), unit };
   }
-  // "250X24 مل": size first, then the count
+  // "250X24 مل", "45X2 جم", "37.5X2 جم": size first, then the count. City Hyper writes it this way; a
+  // count-first reading would make 2 g biscuits. Small grams/ml after a tight "X" are a count;
+  // "25 × 2 جم" with spaces is 25 tea bags of 2 g.
   m = n.match(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*[×xX*]\\s*(\\d+)\\s*${unitWord}`));
-  if (m && toUnit(m[3]) && Number(m[1]) >= 100 && Number(m[2]) <= 48 && Number(m[1]) > Number(m[2])) {
+  if (m && toUnit(m[3]) && Number(m[2]) <= 48 && Number(m[1]) > Number(m[2])
+      && (Number(m[1]) >= 100 || (toUnit(m[3])![2] === 0.001 && Number(m[2]) < 10 && /^[\d.]+[xX]\d+/.test(m[0])))) {
     const [, unit, f] = toUnit(m[3])!;
     return { qty: +(Number(m[1]) * f).toFixed(4), pack: Number(m[2]), unit };
   }
