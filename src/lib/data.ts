@@ -325,7 +325,10 @@ function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, groups: Group
     .not(norm, 'imatch', `(^| )(عطر|عطور)( |$)|perfume|parfum|eau de|${NOT_CONSUMER_NAME.replace(/كهربائي/, 'كهربائي(?!.*(تعبئه|غيار|رؤوس))')}`);
 }
 /** Fresh food departments and their Google categories (fruit & veg 430, meat 4628, seafood 4629, dairy 428 + eggs 4627). */
-const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627] };
+// Fawaz 2026-12-22: a skin oil showed under «مواد غذائية أساسية» on Mumzworld (the word "زيت"). Every food department
+// now needs a food or drink Google category (food 422, drinks 413).
+const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627],
+  bakery: [422], pantry: [422], drinks: [413], snacks: [422], frozen: [422, 413] };
 
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
 export async function browseProducts(groups: Group[], limit = 60): Promise<BrowseRow[]> {
