@@ -1,7 +1,7 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
 import { stripSlogan } from './filters';
-import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group, type World } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Department, type Group, type World } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
@@ -409,6 +409,29 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
   return withPrices(rows);
 }
 
+/** «الأكثر مقارنة» as a full page (Fawaz 2026-12-22: it should become the fullest section): every product sold by two
+ * or more stores, in the current world, most stores first. Loaded in chunks so each call stays small. */
+export async function comparedProducts(world: World, limit = 400): Promise<BrowseRow[]> {
+  if (!supabase) return [];
+  const { data: best, error } = await supabase.from('product_best').select('product_id').gte('store_count', 2)
+    .order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(world === 'devices' ? 2400 : 900);
+  if (error) throw error;
+  const ids = (best ?? []).map((b) => b.product_id);
+  const order = new Map(ids.map((id, i) => [id, i]));
+  const chunks: number[][] = [];
+  for (let i = 0; i < ids.length; i += 300) chunks.push(ids.slice(i, i + 300));
+  const got = await Promise.all(chunks.map((c) => supabase!.from('products').select(`${PRODUCT_COLS},image_url`).in('id', c)));
+  const rows: BrowseRow[] = got.flatMap((g) => (g.data ?? []) as (DbProduct & { image_url: string | null })[])
+    .filter((r) => (world === 'devices' ? inDeviceWorld(r.gpt_path) : strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar)))
+    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
+    .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+    .slice(0, limit);
+  const parts: BrowseRow[][] = [];
+  for (let i = 0; i < rows.length; i += 200) parts.push(rows.slice(i, i + 200));
+  const priced = (await Promise.all(parts.map((x) => withPrices(x)))).flat();
+  return priced.filter((r) => (r.storeCount ?? 0) > 1);
+}
+
 /** Hot deals (العروض النارية): real discounts of 15% or more seen in the last 7 days, from any source
  * (store sites, flyers, Instagram posts). Fake deals (price not below the 30-day average) are left out. */
 /** Real discounts; kind 'food' = food and drinks, 'other' = every other discount (cleaning, care, diapers, kitchen tools...). */
@@ -571,12 +594,13 @@ function hasTags(): Promise<boolean> {
 }
 
 /** How many of a store's products fall in each department (only departments with products). */
-export async function storeDepartmentCounts(storeId: string): Promise<Record<string, number>> {
+/** Speed: only the departments shown in the current world are counted (all 28 at once made City Hyper's page take 8 s). */
+export async function storeDepartmentCounts(storeId: string, depts: Department[] = ACTIVE_DEPARTMENTS): Promise<Record<string, number>> {
   if (!supabase) return {};
   const out: Record<string, number> = {};
   const tags = await hasTags();
   await Promise.all(
-    ACTIVE_DEPARTMENTS.map(async (d) => {
+    depts.map(async (d) => {
       let q = supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true }).eq('store_id', storeId);
       q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', d.groups.flatMap((g) => g.gpt!))
         : consumerOnly(tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' }), d.groups, 'products.gpt_path');
