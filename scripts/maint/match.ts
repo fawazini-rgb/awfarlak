@@ -38,6 +38,9 @@ async function all<T>(path: string, cols: string): Promise<T[]> {
 // The pack size part of match_key, such as "0.5kgx1".
 const sizeKey = (mk: string) => mk.split('|')[1] ?? '';
 const words = (mk: string) => new Set((mk.split('|')[0] ?? '').split(' ').filter((w) => w.length >= 2 && !/^\d/.test(w)));
+// Words that make two otherwise similar names different products (milk is not laban, diet is not zero...).
+const CLASH: [RegExp, RegExp][] = [[/حليب/, /(^|\s)(ال)?لبن(\s|$)/], [/دايت|diet/i, /زيرو|zero/i], [/شبيه/, /^(?!.*شبيه)/], [/كفير|كيفير/, /^(?!.*(كفير|كيفير))/]];
+const clash = (a: string, b: string) => CLASH.some(([x, y]) => (x.test(a) && y.test(b) && !x.test(b)) || (x.test(b) && y.test(a) && !x.test(a)));
 const jaccard = (a: Set<string>, b: Set<string>) => {
   let n = 0;
   for (const w of a) if (b.has(w)) n++;
@@ -79,7 +82,7 @@ async function main() {
           if (ba && bb && ba !== bb) continue;
           if (a.gpt_path?.[1] && b.gpt_path?.[1] && a.gpt_path[1] !== b.gpt_path[1]) continue;
           const j = jaccard(ws.get(a.id)!, ws.get(b.id)!);
-          if (j >= MIN_JACCARD) best.push({ b, j });
+          if (j >= MIN_JACCARD && !clash(a.name_ar, b.name_ar)) best.push({ b, j });
         }
       }
       for (const { b, j } of best.sort((x, y) => y.j - x.j).slice(0, TOP)) {
