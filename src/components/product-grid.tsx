@@ -93,7 +93,6 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
               {logos.map((id) => <StoreLogo key={id} id={id} name={names?.get(id) ?? id} size={18} />)}
               <Text style={st.storeText} numberOfLines={1}>{many ? tr(`متوفر في ${n} متاجر`, `In ${n} stores`) : store ?? ''}</Text>
             </View>
-            {item.atStore && !item.atStore.inStock ? <Text style={[st.per, { color: c.warn }]}>{tr('غير متوفر حالياً', 'Out of stock')}</Text> : null}
             <View style={st.cta}>
               <Text style={st.ctaText}>{many ? tr('قارن الأسعار', 'Compare prices') : tr('شوف السعر', 'See price')}</Text>
             </View>

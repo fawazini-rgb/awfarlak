@@ -417,25 +417,31 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
 
 /** «الأكثر مقارنة» as a full page (Fawaz 2026-12-22: it should become the fullest section): every product sold by two
  * or more stores, in the current world, most stores first. Loaded in chunks so each call stays small. */
-export async function comparedProducts(world: World, limit = 400): Promise<BrowseRow[]> {
+export async function comparedProducts(world: World, onFirst?: (rows: BrowseRow[]) => void, limit = 5000): Promise<BrowseRow[]> {
   if (!supabase) return [];
-  const { data: best, error } = await supabase.from('product_best').select('product_id').gte('store_count', 2)
-    .order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(world === 'devices' ? 2400 : 900);
-  if (error) throw error;
-  const ids = (best ?? []).map((b) => b.product_id);
-  const order = new Map(ids.map((id, i) => [id, i]));
-  const chunks: number[][] = [];
-  for (let i = 0; i < ids.length; i += 300) chunks.push(ids.slice(i, i + 300));
-  const got = await Promise.all(chunks.map((c) => supabase!.from('products').select(`${PRODUCT_COLS},image_url`).in('id', c)));
-  const rows: BrowseRow[] = got.flatMap((g) => (g.data ?? []) as (DbProduct & { image_url: string | null })[])
-    .filter((r) => (world === 'devices' ? inDeviceWorld(r.gpt_path) : strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar)))
-    .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
-    .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
-    .slice(0, limit);
-  const parts: BrowseRow[][] = [];
-  for (let i = 0; i < rows.length; i += 200) parts.push(rows.slice(i, i + 200));
-  const priced = (await Promise.all(parts.map((x) => withPrices(x)))).flat();
-  return priced.filter((r) => (r.storeCount ?? 0) > 1);
+  const sb = supabase;
+  // Every product sold by 2+ stores (no cap: Fawaz wants this to be the biggest section), in pages of 1000 ids.
+  // One call per 1000: the product rows come embedded with the ids (saves a round trip, rule 4).
+  const page = async (n: number) => {
+    const { data, error } = await sb.from('product_best').select(`product_id,products!inner(${PRODUCT_COLS},image_url)`).gte('store_count', 2)
+      .order('store_count', { ascending: false }).order('product_id', { ascending: false }).range(n * 1000, n * 1000 + 999);
+    if (error) throw error;
+    return ((data ?? []) as unknown as { products: DbProduct & { image_url: string | null } }[]).map((x) => x.products)
+      .filter((r) => (world === 'devices' ? inDeviceWorld(r.gpt_path) : strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar)))
+      .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }) as BrowseRow);
+  };
+  const price = async (list: BrowseRow[]) => {
+    const parts: BrowseRow[][] = [];
+    for (let i = 0; i < list.length; i += 100) parts.push(list.slice(i, i + 100));
+    return (await Promise.all(parts.map((x) => withPrices(x)))).flat().filter((r) => (r.storeCount ?? 0) > 1);
+  };
+  // Speed (rule 4): the most-compared products (first 300 ids) show first; the rest load meanwhile and join when priced.
+  const headRows = await page(0);
+  const first = await price(headRows.slice(0, 200));
+  onFirst?.(first);
+  const more = (await Promise.all([1, 2, 3, 4].map(page))).flat();
+  const rest = await price([...headRows.slice(200), ...more].slice(0, Math.max(0, limit - first.length)));
+  return [...first, ...rest];
 }
 
 /** Hot deals (العروض النارية): real discounts of 15% or more seen in the last 7 days, from any source
@@ -607,7 +613,7 @@ export async function storeDepartmentCounts(storeId: string, depts: Department[]
   const tags = await hasTags();
   await Promise.all(
     depts.map(async (d) => {
-      let q = supabase!.from('listings').select('id,products!inner(id)', { count: 'exact', head: true }).eq('store_id', storeId);
+      let q = supabase!.from('listings').select('id,products!inner(id),latest_prices!inner(in_stock)', { count: 'exact', head: true }).eq('store_id', storeId).eq('latest_prices.in_stock', true);
       q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', d.groups.flatMap((g) => g.gpt!))
         : consumerOnly(tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' }), d.groups, 'products.gpt_path');
       const { count } = await q.not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
@@ -620,7 +626,10 @@ export async function storeDepartmentCounts(storeId: string, depts: Department[]
 /** Products one store sells, newest first; only those in the given groups when groups are passed. */
 export async function storeProducts(storeId: string, limit = 90, groups?: Group[], world?: World): Promise<BrowseRow[]> {
   if (!supabase) return [];
-  let q = supabase.from('listings').select(groups || world ? 'id,product_id,products!inner(id)' : 'id,product_id').eq('store_id', storeId);
+  // Only listings the store has in stock now (Fawaz 2026-12-22: remove unavailable products); City Hyper and Mumzworld
+  // list about 80% of their pages as out of stock.
+  let q = supabase.from('listings').select(groups || world ? 'id,product_id,products!inner(id),latest_prices!inner(in_stock)' : 'id,product_id,latest_prices!inner(in_stock)')
+    .eq('store_id', storeId).eq('latest_prices.in_stock', true);
   // «الكل» on a store page: pick the store's products of the current world in the query itself. Picking the newest
   // 120 and filtering after left Mumzworld empty (its newest products were not filed yet).
   if (!groups && world) q = world === 'devices' ? q.overlaps('products.gpt_path', DEVICE_WORLD_LIST) : consumerOnly(q, [], 'products.gpt_path');
@@ -635,7 +644,8 @@ export async function storeProducts(storeId: string, limit = 90, groups?: Group[
   const own = new Map<number, BrowseRow['atStore']>();
   for (const l of ls ?? []) {
     const p = lp?.find((x) => x.listing_id === l.id);
-    if (p) own.set(l.product_id, { store: storeId, price: Number(p.price), was: p.was_price != null ? Number(p.was_price) : null, inStock: p.in_stock !== false });
+    // Out-of-stock products are not shown at all (Fawaz 2026-12-22).
+    if (p && p.in_stock !== false) own.set(l.product_id, { store: storeId, price: Number(p.price), was: p.was_price != null ? Number(p.was_price) : null, inStock: p.in_stock !== false });
   }
   const ids = [...new Set((ls ?? []).map((l) => l.product_id))];
   if (!ids.length) return [];
