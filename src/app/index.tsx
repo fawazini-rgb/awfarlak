@@ -11,7 +11,7 @@ import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
 import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
-import { ACTIVE_DEPARTMENTS, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
+import { ACTIVE_DEPARTMENTS, consumerOk, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
@@ -499,7 +499,7 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
     setError(false);
     storeProducts(storeId, 120, group ? [group] : dept?.groups)
       // A shop in both worlds (Sheeel) shows only this world's goods.
-      .then((r) => alive && setRows(r.filter((x) => inDeviceWorld(x.gptPath) === (world === 'devices'))))
+      .then((r) => alive && setRows(r.filter((x) => (world === 'devices' ? inDeviceWorld(x.gptPath) : consumerOk(x.gptPath, x.nameAr)))))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
