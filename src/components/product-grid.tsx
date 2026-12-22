@@ -7,6 +7,7 @@ import { MaxContentWidth, Radius, Spacing, type Palette } from '@/constants/them
 import { usePalette } from '@/hooks/use-palette';
 import { getStores, type BrowseRow } from '@/lib/data';
 import { kwd, perContainer, UNIT_AR } from '@/lib/pricing';
+import { sizeOf } from '@/lib/filters';
 import { Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { toggleFavorite, useFavorites } from '@/lib/favorites';
 
@@ -49,6 +50,9 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
   const store = storeId ? names?.get(storeId) : undefined;
   const price = item.atStore && !deal ? item.atStore.price : deal ? deal.price : item.minPrice ?? item.bestUnitPrice;
   const perLine = !deal && !item.atStore && item.bestUnitPrice != null && !perContainer(item.unit) ? `${kwd(item.bestUnitPrice)} / ${UNIT_AR[item.unit]}` : '';
+  // Weight or size as sold (Fawaz 2026-12-22: fruit and vegetables always show their weight in kilograms).
+  const sz = sizeOf(item.matchKey);
+  const weight = sz ? `${/kgx/.test(item.matchKey ?? '') ? 'الوزن' : 'الحجم'}: ${sz.label}` : '';
   // Cheapest store first, then up to two more.
   const logos = [...new Set([storeId, ...(item.stores ?? [])].filter(Boolean) as string[])].slice(0, 3);
   return (
@@ -82,6 +86,7 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
               <Text style={st.per}>ما فيه سعر حالي</Text>
             )}
             {perLine ? <Text style={st.per} numberOfLines={1}>{perLine}</Text> : null}
+            {weight ? <Text style={st.per} numberOfLines={1}>{weight}</Text> : null}
             <View style={st.storesRow}>
               {logos.map((id) => <StoreLogo key={id} id={id} name={names?.get(id) ?? id} size={18} />)}
               <Text style={st.storeText} numberOfLines={1}>{many ? `متوفر في ${n} متاجر` : store ?? ''}</Text>

@@ -79,6 +79,7 @@ export default function ProductScreen() {
         <View style={{ flex: 1, gap: 8 }}>
           {best ? <View style={st.lowBadge}><Text style={st.lowText}>أرخص سعر: {best.store.nameAr}</Text></View> : null}
           <Text style={st.name}>{product.nameAr}</Text>
+          {best && product.unit === 'kg' ? <Text style={st.weight}>الوزن: {qtyText(best, product.unit)}</Text> : null}
           {best ? (
             <>
               <View style={st.bigRow}>
@@ -197,6 +198,7 @@ const styles = (c: Palette) =>
     discText: { color: '#fff', fontSize: 14, fontWeight: '700' },
     lowBadge: { alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: Radius.badge, paddingHorizontal: 10, paddingVertical: 3 },
     lowText: { color: c.link, fontSize: 13, fontWeight: '700' },
+    weight: { color: c.textSecondary, fontSize: 14, fontWeight: '700', textAlign: 'right' },
     name: { color: c.text, fontSize: 26, fontWeight: '700', textAlign: 'right', lineHeight: 34 },
     bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' },
     big: { color: c.text, fontSize: 34, fontWeight: '700' },
