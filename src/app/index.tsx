@@ -10,12 +10,13 @@ import { useFavorites } from '@/lib/favorites';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
-import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, comparedProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS, consumerOk, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
 const HOT = 'hot'; // "العروض النارية" page id in the URL (?dept=hot): food and drinks
+const COMPARED = 'compared'; // «الأكثر مقارنة» full page (Fawaz 2026-12-22)
 const COOPS = 'coops'; // "الأسواق المركزية": every co-op with its products and offers (Fawaz 2026-12-21)
 const HOT2 = 'hot2'; // "العروض النارية الأخرى": cleaning, care, diapers
 const CATS = 'cats'; // phones: «الأقسام» tab, departments and their groups
@@ -37,14 +38,15 @@ export default function HomeScreen() {
   const hotOther = params.dept === HOT2;
   const basics = params.dept === BASICS;
   const coops = params.dept === COOPS;
+  const compared = params.dept === COMPARED;
   const cats = params.dept === CATS;
   const favsPage = params.dept === FAVS;
   const favs = useFavorites();
-  const dept = params.dept && !hot && !basics && !coops && !cats && !favsPage ? findDepartment(params.dept) : undefined;
+  const dept = params.dept && !hot && !basics && !coops && !compared && !cats && !favsPage ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
   // Two worlds (Fawaz 2026-12-21): everyday goods and food first, main devices second.
   const world: World = dept ? worldOf(dept.id) : params.world === 'devices' ? 'devices' : 'basics';
-  const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '', world: d ? '' : world === 'devices' ? 'devices' : '' });
+  const select = (d?: string, g?: string) => router.setParams({ dept: d ?? '', group: g ?? '', store: '', world: d && d !== COMPARED ? '' : world === 'devices' ? 'devices' : '' });
   const pickWorld = (w: World) => { setQ(''); router.setParams({ dept: '', group: '', store: '', world: w === 'devices' ? 'devices' : '' }); };
   const pickStore = (id?: string) => { setQ(''); router.setParams({ dept: '', group: '', store: id ?? '' }); };
 
@@ -89,7 +91,7 @@ export default function HomeScreen() {
           )}
         </View>
       </View>
-      {!searching && !cats && !favsPage && <WorldTabs world={world} home={!dept && !hot && !basics && !coops && !storeId} onPick={pickWorld} />}
+      {!searching && !cats && !favsPage && <WorldTabs world={world} home={!dept && !hot && !basics && !coops && !compared && !storeId} onPick={pickWorld} />}
       {!wide && !searching && !cats && !favsPage && (
         <CategoryChips world={world} dept={dept} hot={coops ? COOPS : hot ? (hotOther ? HOT2 : HOT) : ''} basics={basics} storeSelected={!!storeId} onSelect={(d) => { setQ(''); select(d); }} />
       )}
@@ -107,6 +109,8 @@ export default function HomeScreen() {
             <FavoritesView ids={favs} width={mainW} />
           ) : coops ? (
             <CoopsView width={mainW} onPick={pickStore} />
+          ) : compared ? (
+            <ComparedView key={world} world={world} width={mainW} />
           ) : basics ? (
             <BasicsView />
           ) : hot ? (
@@ -372,7 +376,7 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
     <ScrollView contentContainerStyle={{ paddingBottom: Spacing.five }}>
       {devices ? <DevicesHero /> : <HomeHero onSearch={onSearch} />}
       {top === null && !savings.length && <ActivityIndicator style={{ marginVertical: Spacing.four }} />}
-      <ProductShelf title="الأكثر مقارنة" icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} />
+      <ProductShelf title="الأكثر مقارنة" icon="basics" rows={(top ?? []).filter((r) => (r.storeCount ?? 0) > 1)} onMore={() => onMore(COMPARED)} />
       <ProductShelf title="أكبر فرق سعر بين المحلات" icon="basics" rows={savings} />
       {devices
         ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => (
@@ -505,9 +509,12 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
   const name = names?.get(storeId) ?? '';
   const dept = deptId ? findDepartment(deptId) : undefined;
   const group = dept?.groups.find((g) => g.id === groupId);
+  const loaded = rows !== null;
   useEffect(() => {
-    storeDepartmentCounts(storeId).then(setCounts).catch(() => setCounts({}));
-  }, [storeId]);
+    // Counted once the first cards are on screen, so they are not queued behind a dozen counts.
+    if (!loaded || counts) return;
+    storeDepartmentCounts(storeId, WORLD_DEPARTMENTS[world]).then(setCounts).catch(() => setCounts({}));
+  }, [storeId, world, loaded]);
   useEffect(() => {
     let alive = true;
     setRows(null);
@@ -637,6 +644,37 @@ function HotDealsView({ width, other = false }: { width: number; other?: boolean
       </View>
     );
   return <FilteredGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه عروض نارية الحين.</Text>} />;
+}
+
+/** «الأكثر مقارنة»: every product two or more stores sell, with the sort and filter bar. */
+function ComparedView({ world, width }: { world: World; width: number }) {
+  const c = usePalette();
+  const st = useMemo(() => styles(c), [c]);
+  const [rows, setRows] = useState<BrowseRow[] | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setError(false);
+    comparedProducts(world).then((r) => alive && setRows(r)).catch(() => alive && setError(true));
+    return () => { alive = false; };
+  }, [world, retry]);
+  const header = (
+    <View>
+      <View style={st.titleRow}><DeptIcon id="basics" size={20} /><Text style={st.deptTitle}>الأكثر مقارنة</Text></View>
+      <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>كل منتج ينباع في محلين أو أكثر، وجنبه أرخص سعر ووين.</Text>
+    </View>
+  );
+  if (error)
+    return (
+      <View style={st.center}>
+        {header}
+        <Text style={st.text}>ما قدرنا نجيب المنتجات. تأكد من الإنترنت.</Text>
+        <Pressable onPress={() => setRetry((n) => n + 1)} style={st.btn}><Text style={st.btnText}>حاول مرة ثانية</Text></Pressable>
+      </View>
+    );
+  if (rows === null) return <View>{header}<ActivityIndicator style={{ marginTop: Spacing.five }} /></View>;
+  return <FilteredGrid rows={rows} width={width} header={header} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات مقارنة بعد.</Text>} />;
 }
 
 function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => void }) {

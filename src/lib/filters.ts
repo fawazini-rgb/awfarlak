@@ -117,7 +117,9 @@ export function sizeOf(matchKey: string | null | undefined): { key: string; labe
   const qty = Number(m[1]), unit = m[2], pack = Number(m[3]);
   if (unit === 'pc' && qty === 1 && pack === 1) return null;
   const q = qty < 1 && unit !== 'pc' ? `${Math.round(qty * 1000)} ${unit === 'kg' ? 'جم' : 'مل'}` : `${+qty.toFixed(3)} ${UNIT_AR[unit]}`;
-  return { key: `${qty}${unit}x${pack}`, label: pack > 1 ? `${q} × ${pack}` : q, order: qty * pack + (unit === 'pc' ? 1e6 : 0) };
+  // Keyed by what the shopper reads: 0.012 and 0.0121 kg both show «12 جم» and were two chips.
+  const label = pack > 1 ? `${q} × ${pack}` : q;
+  return { key: label, label, order: qty * pack + (unit === 'pc' ? 1e6 : 0) };
 }
 
 /** Product form or type, from words in the name. */
