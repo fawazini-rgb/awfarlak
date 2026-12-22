@@ -322,9 +322,9 @@ const DEVICE_GPT: Record<string, number[]> = {
   // nebulizers, scales, heating pads, canes; breast pumps, bottle sterilisers, baby baths, potty seats, nursing pillows).
   'appliances/personalapp': [490, 532, 533, 3407, 488, 4510, 6715, 6260, 543596],
   // Fawaz 2026-12-22 ("صحه غير استهلاكي"): medical supports and braces, cast protectors and pillboxes too.
-  'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165, 523, 6206, 3777, 4248, 3111],
+  'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165, 523, 6206, 3777, 4248, 3111, 5295, 500009, 3688, 6285, 5551, 7317, 5071, 5690, 5166, 6929, 7220, 505669, 524, 5072, 4211, 7404, 543595, 543597, 471, 5663, 500060, 516, 493, 6560, 7495, 4313],
   // Fawaz 2026-12-22 ("اطفال غير استهلاكي"): bottles, sippy cups, nipples, pacifiers, bibs, changing mats, wet bags too.
-  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971, 7016, 5253, 550, 6290],
+  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971, 7016, 5253, 550, 6290, 561, 6952, 5629, 502999, 4768, 7200, 7001, 5843, 7309],
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   // Fawaz 2026-12-21: kids' toys join the non-consumer world (Toys & Games, 1239).
   'toys/toys': [1239],
@@ -396,7 +396,10 @@ const NOT_CONSUMER_HIDDEN = [633, 637, 2677, 634, 6437, 2923,
   // Fawaz 2026-12-22 ("العناية كله غير استهلاكي"): personal-care tools are not consumer goods: combs and hair brushes,
   // makeup brushes and sponges, nail clippers, tweezers, nail and foot files, false lashes and nails, nail art kits,
   // cosmetic gift sets, bath sponges and brushes, tongue scrapers.
-  487, 3025, 4106, 2828, 2656, 2734, 7190, 2761, 4218, 5975, 6069, 2875, 2876, 6441, 499992, 6331, 2681];
+  487, 3025, 4106, 2828, 2656, 2734, 7190, 2761, 4218, 5975, 6069, 2875, 2876, 6441, 499992, 6331, 2681,
+  // Second audit 2026-12-22: curling irons, razor and clipper parts, styling and colouring accessories, shower caps and visors,
+  // toothpaste squeezers, toothbrush covers, appliance and contraceptive cases, laundry bags, ironing covers, fabric shavers, garment shields.
+  489, 6842, 531, 6018, 5977, 4049, 7082, 5154, 6920, 505367, 7002, 5085, 4656, 5705, 7457, 6455];
 /** The devices world's own Google categories (hidden ones left out). */
 export const DEVICE_WORLD_LIST = [...DEVICE_WORLD_GPT];
 export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT, ...NOT_CONSUMER_HIDDEN];
@@ -412,7 +415,7 @@ const PERFUME_RE = /(^|\s)(عطر|عطور|بخاخ عطر|او دو|أو دو)(
 /** Perfume by its name (Fawaz 2026-12-22: perfume is non-consumer); "معطر" (air freshener, softener) is not perfume. */
 export const isPerfumeName = (name?: string) => !!name && PERFUME_RE.test(name);
 /** Devices and gear by name, when the Google category missed them ("جهاز تدليك", "كرسي متحرك", "عدسات لاصقة"). */
-export const NOT_CONSUMER_NAME = '(^| )جهاز |كهربائي|كرسي متحرك|ميزان (شخصي|ديجيتال|الكتروني|قياس)|سوار تتبع|نظارات? (للقراءه|شمسيه|بدون)|عدسات (لاصقه|ملونه|تجميليه)|wheelchair|massager|احمر شفاه|ماسكارا|ايلاينر|ظلال (ال)?عيون|طلاء (ال)?اظافر|فاونديشن|كونسيلر|lipstick|mascara|eyeliner|nail polish';
+export const NOT_CONSUMER_NAME = '(^| )جهاز |كهربائي|كرسي متحرك|ميزان (شخصي|ديجيتال|الكتروني|قياس)|سوار تتبع|نظارات? (للقراءه|شمسيه|بدون)|عدسات (لاصقه|ملونه|تجميليه)|wheelchair|massager|احمر شفاه|ماسكارا|ايلاينر|ظلال (ال)?عيون|طلاء (ال)?اظافر|فاونديشن|كونسيلر|lipstick|mascara|eyeliner|nail polish|(^|\\| )عدسات |لهايه|عضاضه|شياله|غطاء الرضاعه|دبابيس تثبيت|حصيره غيار|مريله|مطاره|كاميرا|وساده (طبيه|تدليك|مساج|دعم|محيطيه|سيليكون|ايليت)|كرسي|مشط|منشفه (للاطفال|الاستحمام|بقبعه|شعر)|المنشفه ذو|مقص |ترمومتر|مقياس حراره|ميزان (حراره|الحراره|درجه|الاطفال)|حافظه (اطقم|تقويم|تبريد)|حقيبه لحفظ|كتاب|ابريق|علاقه ملابس|لعبه (الاستحمام|بط)|^لعبه|كوب زجاجي|براوني مقلاه|جهازقاتل|قابل(ه)? (لاعاده )?(ال|ل)شحن|بالموجات الصوتيه|ميزان رقمي|راس دش|مبخره|ملمع الاطارات|قاتل (ال)?(حشرات|بعوض)|insect killer|صاعق|سجاده|صندل استحمام|حمام مغربي|هيدرافيشل|باقه |بدكير|^احصل|بروتين (فرد )?(لل)?شعر|صبغ جذور|سشوار|مساج الانسجه|تنظيف بشره|نظيف بشره|( |^)لدى |موزع حبوب|لتنظيم الادويه|قبعه|حامل شفرات|صندوق تلوين|spin smile|(^| )scale( |$)';
 const NOT_CONSUMER_RE = new RegExp(NOT_CONSUMER_NAME, 'i');
 const REFILL_RE = /تعبئه|تعبئة|غيار|رؤوس|refill/i;
 const normName = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
