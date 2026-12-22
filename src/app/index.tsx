@@ -11,7 +11,7 @@ import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
 import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
-import { ACTIVE_DEPARTMENTS, findDepartment, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
+import { ACTIVE_DEPARTMENTS, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
@@ -100,7 +100,7 @@ export default function HomeScreen() {
           {searching ? (
             <SearchResults q={q} width={mainW} />
           ) : storeId ? (
-            <StoreView key={storeId} storeId={storeId} width={mainW} />
+            <StoreView key={`${storeId}/${world}`} storeId={storeId} world={world} width={mainW} />
           ) : cats ? (
             <CategoriesView onPick={(d, g) => select(d, g)} />
           ) : favsPage ? (
@@ -443,6 +443,8 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
 let storeCache: StoreCount[] | null = null;
 /** Shops that sell devices, games, phones and accessories (Fawaz 2026-12-22: Level Up is not consumer goods). */
 const NON_CONSUMER_STORES = new Set(['levelup', 'blink', 'mobile2000', 'telefonati', 'astore', 'xcite', 'best', 'eureka', 'abyat']);
+/** Shops that sell both (Sheeel: about half food and care, half devices): shown in both rows, each world its own goods. */
+const BOTH_WORLDS_STORES = new Set(['sheeel']);
 /** Row of markets at the top of the site: each world shows its own shops, most products first. */
 function StoreStrip({ world, selected, onPick }: { world: World; selected?: string; onPick: (id?: string) => void }) {
   const c = usePalette();
@@ -454,7 +456,7 @@ function StoreStrip({ world, selected, onPick }: { world: World; selected?: stri
       .then((s) => setStores((storeCache = s)))
       .catch(() => {});
   }, []);
-  const list = (stores ?? []).filter((s) => NON_CONSUMER_STORES.has(s.id) === (world === 'devices'));
+  const list = (stores ?? []).filter((s) => BOTH_WORLDS_STORES.has(s.id) || NON_CONSUMER_STORES.has(s.id) === (world === 'devices'));
   if (!list.length) return null;
   return (
     <View style={st.storeStrip}>
@@ -475,7 +477,7 @@ function StoreStrip({ world, selected, onPick }: { world: World; selected?: stri
   );
 }
 
-function StoreView({ storeId, width }: { storeId: string; width: number }) {
+function StoreView({ storeId, world, width }: { storeId: string; world: World; width: number }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
@@ -496,7 +498,8 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
     setRows(null);
     setError(false);
     storeProducts(storeId, 120, group ? [group] : dept?.groups)
-      .then((r) => alive && setRows(r))
+      // A shop in both worlds (Sheeel) shows only this world's goods.
+      .then((r) => alive && setRows(r.filter((x) => inDeviceWorld(x.gptPath) === (world === 'devices'))))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
@@ -508,7 +511,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
       <Text style={[st.storeChipText, on && { color: c.onSel }]}>{label}</Text>
     </Pressable>
   );
-  const depts = ACTIVE_DEPARTMENTS.filter((d) => counts?.[d.id]);
+  const depts = WORLD_DEPARTMENTS[world].filter((d) => counts?.[d.id]);
   const header = (
     <View style={{ marginBottom: Spacing.two }}>
       <View style={st.titleRow}>
@@ -518,7 +521,7 @@ function StoreView({ storeId, width }: { storeId: string; width: number }) {
       {depts.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 6 }}>
           {chip('الكل', !dept, () => { setDeptId(undefined); setGroupId(undefined); }, 'all')}
-          {depts.map((d) => chip(`${d.name} (${counts![d.id]})`, d.id === deptId, () => { setDeptId(d.id); setGroupId(undefined); }, d.id, d.id))}
+          {depts.map((d) => chip(d.name, d.id === deptId, () => { setDeptId(d.id); setGroupId(undefined); }, d.id, d.id))}
         </ScrollView>
       )}
       {dept && (
