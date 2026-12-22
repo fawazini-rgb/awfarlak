@@ -391,6 +391,8 @@ const NOT_CONSUMER_HIDDEN = [633, 637, 2677, 634, 6437, 2923,
   // makeup brushes and sponges, nail clippers, tweezers, nail and foot files, false lashes and nails, nail art kits,
   // cosmetic gift sets, bath sponges and brushes, tongue scrapers.
   487, 3025, 4106, 2828, 2656, 2734, 7190, 2761, 4218, 5975, 6069, 2875, 2876, 6441];
+/** The devices world's own Google categories (hidden ones left out). */
+export const DEVICE_WORLD_LIST = [...DEVICE_WORLD_GPT];
 export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT, ...NOT_CONSUMER_HIDDEN];
 /**
  * In the consumer world (Fawaz 2026-12-21: "جميع المنتجات الغير استهلاكية الغيها من قسم الاستهلاكي"): filed under a
