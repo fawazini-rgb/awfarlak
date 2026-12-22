@@ -383,6 +383,13 @@ export const DEVICE_WORLD_IDS = [...DEVICE_WORLD_GPT];
  */
 export const inConsumerWorld = (gptPath?: number[] | null) =>
   !!gptPath?.some((id) => CONSUMER_GPT.includes(id)) && !inDeviceWorld(gptPath);
+/** For word-picked consumer lists (home shelves, essentials, co-ops, store pages): a filed product must be filed as
+ * consumer goods; one not filed yet may stay (the words already chose it). */
+const PERFUME_RE = /(^|\s)(عطر|عطور|بخاخ عطر|او دو|أو دو)(\s|$)|perfume|parfum|eau de (toilette|parfum)|\bedp\b|\bedt\b/i;
+/** Perfume by its name (Fawaz 2026-12-22: perfume is non-consumer); "معطر" (air freshener, softener) is not perfume. */
+export const isPerfumeName = (name?: string) => !!name && PERFUME_RE.test(name);
+export const consumerOk = (gptPath?: number[] | null, name?: string) =>
+  !isPerfumeName(name) && (gptPath?.length ? inConsumerWorld(gptPath) : true);
 /** Services and vouchers (massage, facials, salon visits "لدى ..."), not products: never shown. */
 const SERVICE_RE = /(^|\s)(لدى|مساج|جلسة|جلسات|هيدرافيشل|صالون|سبا)(\s|$)|\b(spa|salon)\b|حمام مغربي|لمدة \d+ دقيقة/i;
 export const isService = (name: string) => SERVICE_RE.test(name);

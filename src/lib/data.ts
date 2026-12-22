@@ -1,7 +1,7 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
 import { stripSlogan } from './filters';
-import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, DEVICE_WORLD_IDS, inDeviceWorld, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, inDeviceWorld, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Group } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
@@ -185,7 +185,7 @@ export async function biggestSavings(limit = 20): Promise<SearchRow[]> {
   const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', data.map((d) => d.product_id));
   const order = new Map(data.map((d, i) => [d.product_id, i]));
   const rows: SearchRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[])
-    .filter((r) => strictlyInScope(r.name_ar) && !inDeviceWorld(r.gpt_path))
+    .filter((r) => strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar))
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
     .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
     .slice(0, limit);
@@ -332,7 +332,9 @@ function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, groups: Group
   // Departments with a Google category of their own: words alone put crisps ("بطاطس") with vegetables.
   const ids = groups.map((g) => DEPT_GPT[groupKey(g).split('/')[0]]);
   const own = ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
-  return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`);
+  // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
+  const norm = col.replace('gpt_path', 'search_norm');
+  return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`).not(norm, 'imatch', '(^| )(عطر|عطور)( |$)|perfume|parfum|eau de');
 }
 /** Fresh food departments and their Google categories (fruit & veg 430, meat 4628, seafood 4629, dairy 428 + eggs 4627). */
 const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627] };
@@ -396,7 +398,7 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
   const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best.map((b) => b.product_id));
   const order = new Map(best.map((b, i) => [b.product_id, i]));
   const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
-    .filter((r) => strictlyInScope(r.name_ar))
+    .filter((r) => strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar))
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
     .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
     .slice(0, limit);
@@ -551,7 +553,7 @@ export async function coopProducts(perStore = 60): Promise<BrowseRow[]> {
   const coops = (await coopStores()).filter((s) => s.count > 0);
   const lists = await Promise.all(coops.map((s) => storeProducts(s.id, perStore).catch(() => [] as BrowseRow[])));
   // Co-ops are a consumer page: their phones, toys and perfumes stay out.
-  return lists.flat().filter((r) => !inDeviceWorld(r.gptPath)).sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0));
+  return lists.flat().filter((r) => consumerOk(r.gptPath, r.nameAr)).sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0));
 }
 
 /** True once products carry group tags (0024): category filters then use an index instead of a regex scan. */
@@ -642,7 +644,7 @@ export async function essentialRows(id: string, limit = 12): Promise<BrowseRow[]
   const anyRe = new RegExp(`(^|[\\s(\\-–/])(و|ب)?(ال)?(${e.any.map((w) => esc(normAr(w))).join('|')})(ه|ات)?(?=$|[\\s,()\\-–/0-9])`);
   const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null; search_norm: string })[])
     // Whole words only (optionally with ال / و / ب in front): "روب" must not match "تروبيكال" or "دروب".
-    .filter((r) => anyRe.test(r.search_norm) && !not.some((w) => r.search_norm.includes(w)))
+    .filter((r) => anyRe.test(r.search_norm) && !not.some((w) => r.search_norm.includes(w)) && consumerOk(r.gpt_path, r.name_ar))
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
   const priced = (await withPrices(rows)).filter((r) => r.minPrice != null || r.bestUnitPrice != null);
   // Liquids by container price (Fawaz's choice), the rest by price per kg / piece.
