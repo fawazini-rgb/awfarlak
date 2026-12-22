@@ -48,7 +48,7 @@ export default function ProductScreen() {
   }, [id]);
 
   // Fake deals are hidden completely, not just labelled.
-  const rows = useMemo(() => (product ? compare(offers, product.freshnessClass, prefs, Date.now(), product.unit).filter((e) => !e.fakeDeal) : []), [offers, product, prefs]);
+  const rows = useMemo(() => (product ? compare(offers, product.freshnessClass, prefs, Date.now(), product.unit).filter((e) => !e.fakeDeal && e.inStock) : []), [offers, product, prefs]);  // out-of-stock stores are not shown (Fawaz 2026-12-22)
   const live = rows.filter(isLive);
   const best = live[0];
   const dearest = live.length > 1 ? live[live.length - 1] : undefined;
@@ -137,7 +137,6 @@ export default function ProductScreen() {
             </View>
             <View style={st.rowBottom}>
               <View style={st.tags}>
-                {!e.inStock && <Tag c={c} label="غير متوفر" />}
                 {e.age === 'stale' && <Tag c={c} label="يحتاج تأكيد" />}
                 {e.age === 'gone' && <Tag c={c} label="قديم" />}
                 {e.verified && <Tag c={c} label="موثّق" color={c.ok} />}

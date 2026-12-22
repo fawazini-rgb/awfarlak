@@ -657,7 +657,7 @@ function ComparedView({ world, width }: { world: World; width: number }) {
   useEffect(() => {
     let alive = true;
     setError(false);
-    comparedProducts(world).then((r) => alive && setRows(r)).catch(() => alive && setError(true));
+    comparedProducts(world, (r) => alive && setRows(r)).then((r) => alive && setRows(r)).catch(() => alive && setError(true));
     return () => { alive = false; };
   }, [world, retry]);
   const header = (

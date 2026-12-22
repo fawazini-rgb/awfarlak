@@ -91,7 +91,6 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
               {logos.map((id) => <StoreLogo key={id} id={id} name={names?.get(id) ?? id} size={18} />)}
               <Text style={st.storeText} numberOfLines={1}>{many ? `متوفر في ${n} متاجر` : store ?? ''}</Text>
             </View>
-            {item.atStore && !item.atStore.inStock ? <Text style={[st.per, { color: c.warn }]}>غير متوفر حالياً</Text> : null}
             <View style={st.cta}>
               <Text style={st.ctaText}>{many ? 'قارن الأسعار' : 'شوف السعر'}</Text>
             </View>
