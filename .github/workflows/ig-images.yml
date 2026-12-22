@@ -1,0 +1,43 @@
+name: Photos for Instagram products
+on:
+  schedule:
+    - cron: '20 4,10,16,22 * * *' # after the price runs
+  workflow_dispatch:
+    inputs:
+      max:
+        description: Posts to read in this run
+        default: '200'
+concurrency: ig-images
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
+      IG_IMG_MAX: ${{ github.event.inputs.max || '200' }}
+      IG_CROP_DIR: /tmp/igcrops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the Claude SDK and sharp
+        run: mkdir -p /tmp/sdk && npm install --prefix /tmp/sdk @anthropic-ai/sdk@^1.23.0 sharp@^0.34.0 && ln -s /tmp/sdk/node_modules node_modules
+      - name: Cut product photos from the posts
+        run: node --experimental-strip-types --no-warnings scripts/collect/ig-images.ts
+      - name: Publish the photos on the images branch
+        run: |
+          ls /tmp/igcrops/*.jpg >/dev/null 2>&1 || { echo "no new photos"; exit 0; }
+          git config user.name "awfrlkom-bot"; git config user.email "actions@users.noreply.github.com"
+          git fetch origin images:images 2>/dev/null && git worktree add /tmp/img images || { git worktree add --orphan -b images /tmp/img; }
+          mkdir -p /tmp/img/ig && cp /tmp/igcrops/*.jpg /tmp/img/ig/
+          cd /tmp/img && git add ig && git commit -qm "Product photos cut from Instagram offer posts" && git push origin images
+      - name: Put the photos on the products
+        run: sleep 20 && node --experimental-strip-types --no-warnings scripts/collect/ig-images-save.ts
