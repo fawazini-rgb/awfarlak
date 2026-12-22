@@ -322,7 +322,8 @@ const DEVICE_GPT: Record<string, number[]> = {
   // nebulizers, scales, heating pads, canes; breast pumps, bottle sterilisers, baby baths, potty seats, nursing pillows).
   'appliances/personalapp': [490, 532, 533, 3407, 488, 4510, 6715, 6260, 543596],
   'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165],
-  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552],
+  // Fawaz 2026-12-22 ("اطفال غير استهلاكي"): bottles, sippy cups, nipples, pacifiers, bibs, changing mats, wet bags too.
+  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971],
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   // Fawaz 2026-12-21: kids' toys join the non-consumer world (Toys & Games, 1239).
   'toys/toys': [1239],
