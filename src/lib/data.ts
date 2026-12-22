@@ -55,9 +55,13 @@ let cardsReady = true;
 let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = 'product_compare_fast';
 
 /** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
+/** A weight in kilograms or grams is part of the product's key ("|0.5kgx1"). */
+export const hasKg = (matchKey?: string | null) => /\|[\d.]+kgx\d+$/.test(matchKey ?? '');
 async function withPrices<T extends SearchRow>(all: T[]): Promise<T[]> {
   // Accessories and secondary goods (Fawaz 2026-12-21) and services: never shown, wherever the list comes from.
-  const rows = all.filter((r) => isShown(r.tags, r.gptPath) && !isService(r.nameAr));
+  // Fawaz 2026-12-22 (rule): every fruit and vegetable shows its weight in kilograms; one without a stated weight
+  // (a carton, a bag, "1 piece") is not shown at all.
+  const rows = all.filter((r) => isShown(r.tags, r.gptPath) && !isService(r.nameAr) && (!r.gptPath?.includes(430) || hasKg(r.matchKey)));
   if (!supabase || !rows.length) return rows;
   const ids = rows.map((r) => r.id);
   // One call: prices, stores and the best real discount, ready per product (0028, rebuilt after each collection).
@@ -328,12 +332,14 @@ export type BrowseRow = SearchRow;
 
 /** Consumer lists (word-tagged groups): only products filed under a consumer Google category, none non-consumer. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function consumerOnly<Q extends { overlaps: any; not: any }>(q: Q, groups: Group[], col = 'gpt_path'): Q {
+function consumerOnly<Q extends { overlaps: any; not: any; like: any }>(q: Q, groups: Group[], col = 'gpt_path'): Q {
   // Departments with a Google category of their own: words alone put crisps ("بطاطس") with vegetables.
   const ids = groups.map((g) => DEPT_GPT[groupKey(g).split('/')[0]]);
   const own = ids.length && ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
   // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
   const norm = col.replace('gpt_path', 'search_norm');
+  // Fruit and vegetables need a weight (Fawaz 2026-12-22): picked in the query, so the list is not emptied afterwards.
+  if (own.length === 1 && own[0] === 430) q = q.like(col.replace('gpt_path', 'match_key'), '%kgx%');
   return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`)
     .not(norm, 'imatch', `(^| )(عطر|عطور)( |$)|perfume|parfum|eau de|${NOT_CONSUMER_NAME.replace(/كهربائي/, 'كهربائي(?!.*(تعبئه|غيار|رؤوس))')}`);
 }
