@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
+import { fromSnapshot } from './snapshot';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -18,8 +19,11 @@ const viaCdn: typeof fetch = (input, init) => {
     const headers = new Headers(init?.headers);
     headers.delete('authorization');
     headers.delete('apikey');
+    const local = `/api/rest/${m[1]}${rest}`;
+    const plain = !headers.get('prefer') && /application\/json|^\*\/\*$|^$/.test(headers.get('accept') ?? '');
     // If the cache path ever fails, the same read goes straight to Supabase, so the page still works.
-    return fetch(`/api/rest/${m[1]}${rest}`, { ...init, headers })
+    return (plain ? fromSnapshot(local) : Promise.resolve(null))
+      .then((hit) => hit ?? fetch(local, { ...init, headers }))
       .then((r) => (r.ok ? r : fetch(input, init)))
       .catch(() => fetch(input, init));
   }

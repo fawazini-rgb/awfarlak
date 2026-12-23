@@ -3,6 +3,7 @@ import { DIALECT, expandQuery, matches, normalize } from './search';
 import { stripSlogan } from './filters';
 import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Department, type Group, type World } from './taxonomy';
 import { wordStartMatch } from './filters';
+import { fromSnapshot } from './snapshot';
 import { supabase } from './supabase';
 import type { Offer, Product, Store } from './types';
 
@@ -527,7 +528,7 @@ export async function topProducts(limit = 60): Promise<BrowseRow[]> {
   // On the live site one cached call (api/top.ts) brings all three reads; elsewhere, or if it fails, the reads run here.
   const live = typeof window !== 'undefined' && /(^|\.)awfrlkom\.com$/.test(window.location.hostname);
   const bundle: { best: { product_id: number }[]; products: unknown[]; cards: CardRow[] } | null = live
-    ? await fetch(`/api/top?n=${limit * 3}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ? await fromSnapshot(`/api/top?n=${limit * 3}`).then((hit) => hit ?? fetch(`/api/top?n=${limit * 3}`)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     : null;
   let best = bundle?.best;
   let data = bundle?.products as unknown[] | null | undefined;
