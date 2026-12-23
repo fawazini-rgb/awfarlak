@@ -41,3 +41,7 @@ jobs:
           cd /tmp/img && git add ig && { git diff --cached --quiet && exit 0; git commit -qm "Product photos cut from Instagram offer posts" && git push origin images; }
       - name: Put the photos on the products
         run: sleep 20 && node --experimental-strip-types --no-warnings scripts/collect/ig-images-save.ts
+      # Products still without a photo borrow one from a very similar product, labelled «صورة تقريبية» (0046).
+      - name: Similar photos for the rest
+        if: always()
+        run: node --experimental-strip-types --no-warnings scripts/maint/similar-images.ts
