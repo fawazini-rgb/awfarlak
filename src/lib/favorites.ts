@@ -82,11 +82,15 @@ export function useFavorites() {
   return Object.keys(w).map(Number).reverse();
 }
 
-export const getFavorites = () => favs;
-/** Replaces the list (the account sync uses this after joining device and account favourites). */
+export const getFavorites = () => Object.keys(watches).map(Number);
+/** Adds favourites joined from the account state (alerts keep their own settings). */
 export function setFavorites(next: number[]) {
-  favs = [...new Set(next)];
-  try { localStorage.setItem(KEY, JSON.stringify(favs)); } catch { /* private mode */ }
-  for (const l of listeners) l(favs);
+  const w = { ...watches };
+  for (const id of next) w[id] ??= { alert: false };
+  publish(w);
 }
-export function onFavorites(f: (list: number[]) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
+export function onFavorites(f: (list: number[]) => void) {
+  const l = (w: Watches) => f(Object.keys(w).map(Number));
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+}
