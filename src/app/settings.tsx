@@ -60,6 +60,7 @@ export default function SettingsScreen() {
           {session ? (
             <>
               <Text style={st.sub}>{session.user.email}</Text>
+              <Text style={[st.sub, { color: c.ok }]}>✓ كل شي محفوظ في حسابك: مشترياتك، سلتك، المفضلة، وتفضيلاتك.</Text>
               <Pressable onPress={signOut} style={st.btnGhost}>
                 <Text style={st.chipText}>تسجيل الخروج</Text>
               </Pressable>
@@ -81,7 +82,7 @@ export default function SettingsScreen() {
             </>
           ) : (
             <View style={{ gap: Spacing.two }}>
-              <Text style={st.sub}>سجّل دخول بإيميلك عشان تنحفظ مشترياتك وسلتك في حسابك للأبد، وتطلع لك على أي جهاز.</Text>
+              <Text style={st.sub}>سجّل دخول بإيميلك عشان ينحفظ كل شي في حسابك للأبد: مشترياتك السابقة، وسلتك، والمفضلة، ومنطقتك وجمعياتك، وتلقاها على أي جهاز.</Text>
               <TextInput value={email} onChangeText={setEmail} placeholder="إيميلك" autoCapitalize="none" keyboardType="email-address" style={st.input} accessibilityLabel="الإيميل" />
               <Pressable onPress={() => signInWithEmail(email.trim()).then(() => { setSent(true); setMsg('أرسلنا لك رابط دخول على إيميلك. افتحه من نفس هالجهاز.'); }).catch(() => setMsg('ما قدرنا نرسل الرابط. تأكد من الإيميل وحاول بعد دقيقة.'))} style={st.btn} disabled={!email.includes('@')}>
                 <Text style={st.btnText}>أرسل لي رابط الدخول</Text>

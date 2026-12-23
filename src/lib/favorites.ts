@@ -22,3 +22,12 @@ export function useFavorites() {
   }, []);
   return list;
 }
+
+export const getFavorites = () => favs;
+/** Replaces the list (the account sync uses this after joining device and account favourites). */
+export function setFavorites(next: number[]) {
+  favs = [...new Set(next)];
+  try { localStorage.setItem(KEY, JSON.stringify(favs)); } catch { /* private mode */ }
+  for (const l of listeners) l(favs);
+}
+export function onFavorites(f: (list: number[]) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
