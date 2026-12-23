@@ -1,0 +1,24 @@
+name: Check pages open
+# Builds the site and opens every page from its own link on a phone-sized browser (scripts/check/smoke.mjs).
+# Added 2026-12-23 after pages opened by link went blank. A failure emails Fawaz; fix it before the next publish.
+on:
+  push:
+    branches: [main, design-v5]
+    paths: ['src/**', 'app.json', 'package.json', 'package-lock.json', 'scripts/check/**', '.github/workflows/smoke.yml']
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npx expo export -p web --output-dir dist
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: node scripts/check/smoke.mjs dist

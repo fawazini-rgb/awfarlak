@@ -411,17 +411,18 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
   const [shelves, setShelves] = useState<Record<string, BrowseRow[]>>({});
 
   useEffect(() => {
-    if (!devices) {
-      biggestSavings(16).then(setSavings).catch(() => {});
-      topProducts(16).then(setTop).catch(() => setTop([]));
-    } else setTop([]);
+    let alive = true;
+    // Rule 4: the first shelf («الأكثر مقارنة») gets the database to itself, then the rest follow two at a time.
+    // Fifteen calls at once queued on the database and every shelf took 2-3 s (measured 2026-12-23).
+    const first = devices ? Promise.resolve() : topProducts(16).then((r) => { if (alive) setTop(r); }).catch(() => alive && setTop([]));
+    if (devices) setTop([]);
     // Devices: one shelf per kind of device (phones, laptops, TVs…); everyday goods: one per department.
     const shelvesOf = devices ? DEPARTMENTS.flatMap((d) => d.groups.map((g) => ({ key: `${d.id}/${g.id}`, groups: [g] }))) : DEPARTMENTS.map((d) => ({ key: d.id, groups: d.groups }));
-    // Four shelves at a time, top of the page first: the first screen fills fast instead of 30 calls at once.
-    let alive = true;
     (async () => {
-      for (let i = 0; i < shelvesOf.length && alive; i += 4) {
-        await Promise.allSettled(shelvesOf.slice(i, i + 4).map((sh) =>
+      await Promise.race([first, new Promise((r) => setTimeout(r, 2500))]);
+      if (!devices && alive) biggestSavings(16).then((r) => alive && setSavings(r)).catch(() => {});
+      for (let i = 0; i < shelvesOf.length && alive; i += 2) {
+        await Promise.allSettled(shelvesOf.slice(i, i + 2).map((sh) =>
           browseProducts(sh.groups, 14).then((rows) => alive && setShelves((s) => ({ ...s, [sh.key]: rows })))));
       }
     })();
