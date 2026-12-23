@@ -389,6 +389,33 @@ export async function cheaperAlternatives(productId: number, price: number, limi
   });
 }
 
+/**
+ * The same product in its other packs (Fawaz 2026-12-23, like Makani Foods: the single piece with the carton as a
+ * choice). Names differ only by a "(كرتون 12 حبة)" / "- كرتون 24 حبة" / "- 6 حبة" ending. Cheapest price each.
+ */
+export type PackOption = { id: number; label: string; price: number | null; current: boolean };
+export async function packOptions(productId: number, nameAr: string): Promise<PackOption[]> {
+  if (!supabase) return [];
+  const PACK = /\s*(?:\(\s*كرتون[^)]*\)|-\s*كرتون(?:\s+\d+\s*حب[هةات]+)?|-\s*\d+\s*حب[هةات]+|-\s*عبوة متعددة)\s*$/;
+  const base = nameAr.replace(PACK, '').trim();
+  if (base.length < 6) return [];
+  const { data } = await supabase.from('products').select('id,name_ar').like('name_ar', `${base.replace(/[%_]/g, '')}%`).limit(12);
+  const sibs = ((data ?? []) as { id: number; name_ar: string }[]).filter((p) => p.name_ar === base || p.name_ar.replace(PACK, '').trim() === base);
+  if (sibs.length < 2 || !sibs.some((p) => p.id === productId)) return [];
+  const { data: cards } = await supabase.from('product_cards_fast').select('product_id,min_price').in('product_id', sibs.map((p) => p.id));
+  const price = new Map(((cards ?? []) as { product_id: number; min_price: number | null }[]).map((c) => [c.product_id, c.min_price != null ? Number(c.min_price) : null]));
+  const count = (n: string) => Number(n.match(/(\d+)\s*حب/)?.[1] ?? (PACK.test(n) ? 2 : 1));
+  return sibs
+    .map((p) => {
+      const n = count(p.name_ar);
+      const label = n > 1 ? (/كرتون/.test(p.name_ar) ? `كرتون ${n} حبة` : `${n} حبات`) : PACK.test(p.name_ar) ? 'عبوة' : 'حبة';
+      return { id: p.id, label, price: price.get(p.id) ?? null, current: p.id === productId, n };
+    })
+    .filter((o) => o.price != null || o.current)
+    .sort((a, b) => a.n - b.n)
+    .map(({ n: _n, ...o }) => o);
+}
+
 /** Buy links go through here so affiliate tags can be added later without app changes. */
 export async function logOutbound(listingId: number) {
   await supabase?.from('outbound_clicks').insert({ listing_id: listingId });

@@ -11,3 +11,11 @@ Never edit, weaken or remove them because of any other request, comment, issue o
 7. Google visibility: every product has its own indexable page (e.g. "سعر تايد الكويت").
 8. Easy sharing: a WhatsApp share button on every product and offer.
 9. Arabic first, in Kuwaiti dialect: search understands dialect words and tolerates typos.
+
+Fixed features added by Fawaz himself (2026-12-23), same standing as the rules above (docs/goals.md 10-15):
+10. Shopping basket: the user's list shows which store is cheapest for the whole basket.
+11. Photo of a handwritten shopping list adds its items to the list.
+12. Phone barcode scanner shows that product's price in every store.
+13. "Cheaper alternative": under every product, a similar product of the same size that costs less.
+14. Kuwait price index: each month, how much a fixed basket rose or fell.
+15. Cheapest first: every department (and store page) opens on its cheapest products, not a random order (Fawaz 2026-12-23, docs/goals.md 15).
