@@ -53,7 +53,7 @@ export default function PriceIndexScreen() {
         <View style={st.chart}>
           {d.days.slice(-60).map((x) => (
             <View key={x.date} style={st.barWrap}>
-              <View style={[st.bar, { height: 20 + (max > min ? ((x.total - min) / (max - min)) * 80 : 40) }]} />
+              <View style={[st.bar, { height: Math.max(4, (x.total / max) * 100) }]} />
             </View>
           ))}
         </View>
