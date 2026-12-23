@@ -196,7 +196,7 @@ export default function BasketScreen() {
             <StoreLogo id={familyBest.storeId} name={familyBest.storeName} size={36} />
             <View style={{ flex: 1 }}>
               <Text style={st.winStore}>أرخص محل: {familyBest.storeName}</Text>
-              <Text style={st.sub}>{familyBest.have === familyLines.length ? 'عنده كل المنتجات' : `عنده ${familyBest.have} من ${familyLines.length}`} · لو تقسمها: {kwd(splitPlan(familyLines).total)}</Text>
+              <Text style={st.sub}>{familyBest.have === familyLines.length ? `عنده كل المنتجات · لو تقسمها على كذا محل: ${kwd(splitPlan(familyLines).total)}` : `السعر لـ ${familyBest.have} منتج عنده من ${familyLines.length} · كل الـ ${familyLines.length} من أرخص المحلات: ${kwd(splitPlan(familyLines).total)}`}</Text>
             </View>
             <Text style={st.winPrice}>{kwd(familyBest.total)}</Text>
           </View>
