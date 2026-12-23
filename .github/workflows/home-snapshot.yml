@@ -1,0 +1,37 @@
+name: Home snapshot
+# Speed (fixed rule 4): saves the home page's reads to the images branch (snap/home.json), so the first visit after
+# a deploy or a quiet spell does not wait on the database. See scripts/maint/home-snapshot.mjs.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_run:
+    workflows: ['Collect prices', 'Collect big catalogues', 'Daily data check', 'Tag products with their groups']
+    types: [completed]
+  workflow_dispatch:
+concurrency:
+  group: home-snapshot
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the new deploy
+        if: github.event_name == 'push'
+        run: sleep 240
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Save the home page's reads
+        run: |
+          git config user.name "awfrlkom-bot"; git config user.email "actions@users.noreply.github.com"
+          git fetch origin images:images && git worktree add /tmp/img images
+          mkdir -p /tmp/img/snap
+          node scripts/maint/home-snapshot.mjs /tmp/img/snap/home.json
+          cd /tmp/img && git add snap && { git diff --cached --quiet && exit 0; git commit -qm "Home snapshot $(date -u +%FT%H:%M)"; for i in 1 2 3; do git pull -q --rebase origin images && git push -q origin images && break; sleep 5; done; }
