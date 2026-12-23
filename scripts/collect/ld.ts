@@ -42,11 +42,19 @@ export function productFromLd(html: string, url: string): Item | null {
       // Mumzworld: "اشتر بأفضل الأسعار من ممزورلد | <real name>".
       name = name.replace(/^\s*اشتر[يِ]? بأفضل الأسعار من [^|]*\|\s*/, '');
       if (!name || !(price > 0) || (offer?.priceCurrency && offer.priceCurrency !== 'KWD')) return null;
+      const carton = /_carton$/i.test(url);
       // Drops names carry no size; the description ends with it ("... للطبخ والصلصات - 1 لتر"). The size is added
       // to the name, so it shows on the site and the item is compared pack for pack.
       const bare = (n: string) => { const z = parseSize(n); return z.unit === 'pc' && z.pack === 1; };
       const tail = decodeEntities(String(x.description ?? '')).split(/\s[-–]\s/).pop()?.trim() ?? '';
       if (bare(name) && tail.length <= 25 && /\d/.test(tail) && !bare(tail)) name = `${name} - ${tail}`;
+      // Drops cartons (".../KW050675_Carton") under the same name as the single item: the count is in the
+      // description ("- 24 حبة") or the picture's file name ("..._CARTON18_1.png"); without one it is still
+      // marked a carton, so it is never compared as one piece.
+      if (carton && bare(name)) {
+        const n = JSON.stringify(x.image ?? '').match(/CARTON(\d{1,3})/i)?.[1];
+        name = n && Number(n) > 1 ? `${name} - كرتون ${n} حبة` : `${name} - كرتون`;
+      }
       const image = [].concat(x.image ?? [])[0] as any;
       return makeItem({
         name,
@@ -56,9 +64,11 @@ export function productFromLd(html: string, url: string): Item | null {
         category: mapCategory(`${url} ${x.category ?? ""} ${name}`),
         image: typeof image === 'string' ? image : image?.url ?? null,
         in_stock: !/OutOfStock|SoldOut|Discontinued/i.test(String(offer?.availability ?? '')),
-        external_id: x.sku ? String(x.sku) : null,
+        // A carton is its own item: its own id, and no barcode join to the single piece (Drops gives cartons the
+        // single's barcode or a carton one).
+        external_id: x.sku ? String(x.sku) + (carton ? ':carton' : '') : null,
         // Some stores give the barcode as gtin13/gtin; others (Drops) use it as the sku.
-        gtin: normalizeGtin(x.gtin13 ?? x.gtin ?? x.gtin12 ?? x.gtin14 ?? x.gtin8 ?? offer?.gtin13 ?? offer?.gtin) ?? (/^\d{8,14}$/.test(String(x.sku ?? "")) ? normalizeGtin(x.sku) : null),
+        gtin: carton ? null : normalizeGtin(x.gtin13 ?? x.gtin ?? x.gtin12 ?? x.gtin14 ?? x.gtin8 ?? offer?.gtin13 ?? offer?.gtin) ?? (/^\d{8,14}$/.test(String(x.sku ?? "")) ? normalizeGtin(x.sku) : null),
       });
     }
   }

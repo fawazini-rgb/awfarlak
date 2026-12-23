@@ -123,3 +123,20 @@ test('City Hyper tight X: size × count, tea bags share the total', () => {
   assert.deepEqual(parseSize('شايزاب شاي كرك بالحليب سريع التحضير 20X10 جم'), { qty: 0.02, pack: 10, unit: 'kg' });
   assert.deepEqual(parseSize('ليبتون شاى أخضر بالليمون 32.5X25 جم'), { qty: 0.0013, pack: 25, unit: 'kg' });
 });
+
+test('Drops cartons carry their count or say carton', () => {
+  const page = (img: string, desc: string) => `<script type="application/ld+json">{"@type":"Product","name":"عصير تفاح من نادك","image":["${img}"],"description":"${desc}","sku":"6281057015726","offers":{"price":"1.71","priceCurrency":"KWD"}}</script>`;
+  const a = productFromLd(page('https://cdn.drops.me/r?f=kwt/p/KW088877_CARTON18_1.png', 'عصير نقي'), 'https://drops.me/ar-kw/p/KW088877_Carton')!;
+  assert.equal(a.pack_count, 18);
+  const b = productFromLd(page('https://cdn.drops.me/r?f=kwt/p/KW1_1.png', 'عصير نقي'), 'https://drops.me/ar-kw/p/KW1_Carton')!;
+  assert.match(b.name, /كرتون$/);
+  const c = productFromLd(page('https://cdn.drops.me/r?f=kwt/p/KW1_1.png', 'مكونات عالية الجودة - 24 حبة'), 'https://drops.me/ar-kw/p/KW1_Carton')!;
+  assert.equal(c.pack_count, 24);
+});
+
+test('Drops cartons are not joined to the single piece by barcode', () => {
+  const html = `<script type="application/ld+json">{"@type":"Product","name":"حليب","description":"لذيذ - 24 حبة","sku":"6271002162568","offers":{"price":"3","priceCurrency":"KWD"}}</script>`;
+  const it = productFromLd(html, 'https://drops.me/ar-kw/p/KW008618_Carton')!;
+  assert.equal(it.gtin, null);
+  assert.equal(it.external_id, '6271002162568:carton');
+});
