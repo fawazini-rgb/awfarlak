@@ -86,7 +86,7 @@ export default function BasketScreen() {
         <>
           {best && (
             <View style={[st.box, st.win]}>
-              <Text style={st.winLabel}>أرخص محل للسلة كلها</Text>
+              <Text style={st.winLabel}>{best.have === total ? 'أرخص محل للسلة كلها' : 'ما فيه محل عنده كل الأصناف. أقرب محل لسلتك:'}</Text>
               <View style={st.row}>
                 <StoreLogo id={best.storeId} name={best.storeName} size={40} />
                 <View style={{ flex: 1 }}>
