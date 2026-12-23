@@ -413,7 +413,8 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
   useEffect(() => {
     let alive = true;
     // Rule 4: the first shelf («الأكثر مقارنة») gets the database to itself, then the rest follow two at a time.
-    // Fifteen calls at once queued on the database and every shelf took 2-3 s (measured 2026-12-23).
+    // Fifteen calls at once queued on the database and every shelf took 2-3 s (measured 2026-12-23). Since reads
+    // are cached near the visitor (api/rest.ts), three at a time finish the page sooner without that queue.
     const first = devices ? Promise.resolve() : topProducts(16).then((r) => { if (alive) setTop(r); }).catch(() => alive && setTop([]));
     if (devices) setTop([]);
     // Devices: one shelf per kind of device (phones, laptops, TVs…); everyday goods: one per department.
@@ -421,8 +422,8 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
     (async () => {
       await Promise.race([first, new Promise((r) => setTimeout(r, 2500))]);
       if (!devices && alive) biggestSavings(16).then((r) => alive && setSavings(r)).catch(() => {});
-      for (let i = 0; i < shelvesOf.length && alive; i += 2) {
-        await Promise.allSettled(shelvesOf.slice(i, i + 2).map((sh) =>
+      for (let i = 0; i < shelvesOf.length && alive; i += 3) {
+        await Promise.allSettled(shelvesOf.slice(i, i + 3).map((sh) =>
           browseProducts(sh.groups, 14).then((rows) => alive && setShelves((s) => ({ ...s, [sh.key]: rows })))));
       }
     })();
