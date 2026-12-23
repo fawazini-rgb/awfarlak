@@ -20,6 +20,7 @@ export function useColumns(min = 2, tile = 170, available?: number) {
 
 /** Smaller picture where the store's image server can resize (Shopify: Blink, Level Up, Makani). */
 function thumb(url: string): string {
+  url = url.split('#')[0]; // "#similar" is only a label (similar-images.ts)
   if (/cdn\.shopify\.com\//.test(url)) return url + (url.includes('?') ? '&' : '?') + 'width=360';
   return url;
 }
@@ -63,7 +64,11 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
         <View style={st.card}>
           <View style={st.imgBox}>
             {item.imageUrl ? (
-              <Image source={{ uri: thumb(item.imageUrl) }} style={st.img} contentFit="contain" transition={150} />
+              <>
+                <Image source={{ uri: thumb(item.imageUrl) }} style={st.img} contentFit="contain" transition={150} />
+                {/* A photo borrowed from a similar product (similar-images.ts): said plainly (fixed rule 5). */}
+                {item.imageUrl.endsWith('#similar') ? <Text style={st.similar}>صورة تقريبية</Text> : null}
+              </>
             ) : (
               <Icon name="basket-outline" size={40} color={c.sel} />
             )}
@@ -162,6 +167,7 @@ const styles = (c: Palette) =>
     card: { flex: 1, backgroundColor: c.background, borderRadius: Radius.card, borderWidth: 1, borderColor: c.line, overflow: 'hidden' },
     imgBox: { aspectRatio: 1.15, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     img: { width: '78%', height: '82%' },
+    similar: { position: 'absolute', bottom: 4, left: 4, fontSize: 10, color: '#555', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 4, borderRadius: 4, overflow: 'hidden' },
     ribbon: { position: 'absolute', top: 10, right: 10, backgroundColor: c.deal, borderRadius: Radius.badge, paddingHorizontal: 9, paddingVertical: 3 },
     ribbonSave: { backgroundColor: c.sel },
     ribbonText: { color: '#ffffff', fontSize: 13, fontWeight: '700' },

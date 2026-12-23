@@ -85,6 +85,7 @@ export default function ProductScreen() {
       <View style={[st.top, wide && st.topWide]}>
         <View style={[st.gal, wide && st.galWide]}>
           {product.imageUrl ? <Image source={{ uri: product.imageUrl }} style={st.img} contentFit="contain" transition={150} /> : <Icon name="basket-outline" size={64} color={c.sel} />}
+          {product.imageUrl?.endsWith('#similar') ? <Text style={st.similar}>صورة تقريبية لمنتج مشابه</Text> : null}
           {best?.wasPrice ? <View style={st.disc}><Text style={st.discText}>-{Math.round((1 - best.paid / best.wasPrice) * 100)}%</Text></View> : null}
         </View>
         <View style={{ flex: 1, gap: 8 }}>
@@ -255,6 +256,7 @@ const styles = (c: Palette) =>
     gal: { backgroundColor: c.soft, borderRadius: Radius.card, aspectRatio: 1.4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     galWide: { width: '40%', aspectRatio: 1 },
     img: { width: '80%', height: '80%' },
+    similar: { position: 'absolute', bottom: 6, left: 6, fontSize: 11, color: '#555', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
     disc: { position: 'absolute', top: 14, right: 14, backgroundColor: c.deal, borderRadius: Radius.badge, paddingHorizontal: 10, paddingVertical: 3 },
     discText: { color: '#fff', fontSize: 14, fontWeight: '700' },
     lowBadge: { alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: Radius.badge, paddingHorizontal: 10, paddingVertical: 3 },
