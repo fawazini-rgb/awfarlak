@@ -48,13 +48,22 @@ export function ListPhoto({ c }: { c: Palette }) {
     }
   };
 
-  const pick = (i: number, r: SearchRow) => {
-    const f = found[i];
+  const put = (f: Found, r: SearchRow) => {
     if (!basket.some((b) => b.id === r.id)) addToBasket(r.id);
     if (f.qty > 1) setBasketCount(r.id, f.qty);
-    setFound(found.map((x, k) => (k === i ? { ...x, added: r.id } : x)));
   };
-  const addAll = () => found.forEach((f, i) => { if (!f.added && f.options[0]) pick(i, f.options[0]); });
+  const pick = (i: number, r: SearchRow) => {
+    put(found[i], r);
+    setFound((cur) => cur.map((x, k) => (k === i ? { ...x, added: r.id } : x)));
+  };
+  const addAll = () => {
+    const next = found.map((f) => {
+      if (f.added || !f.options[0]) return f;
+      put(f, f.options[0]);
+      return { ...f, added: f.options[0].id };
+    });
+    setFound(next);
+  };
 
   return (
     <View style={st.box}>
