@@ -96,9 +96,10 @@ export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRo
 }
 
 /** A product grid with the sort and filter bar under its header. Filters reset when `resetKey` or the rows change. */
-export function FilteredGrid({ rows, width, header, empty, resetKey }: { rows: BrowseRow[]; width: number; header?: ReactElement; empty?: ReactElement; resetKey?: string }) {
-  const [picks, setPicks] = useState<Picks>({ sort: 'deals' });
-  useEffect(() => setPicks({ sort: 'deals' }), [resetKey, rows]);
+// Departments and store pages open cheapest first (Fawaz 2026-12-23, a site rule); other lists keep 'deals'.
+export function FilteredGrid({ rows, width, header, empty, resetKey, sort = 'deals' }: { rows: BrowseRow[]; width: number; header?: ReactElement; empty?: ReactElement; resetKey?: string; sort?: Sort }) {
+  const [picks, setPicks] = useState<Picks>({ sort });
+  useEffect(() => setPicks({ sort }), [resetKey, rows, sort]);
   const shown = useMemo(() => applyPicks(rows, picks), [rows, picks]);
   const bar = rows.length > 1 ? <SearchFilters rows={rows} picks={picks} onChange={setPicks} shown={shown.length} /> : null;
   return <ProductGrid rows={shown} width={width} header={<>{header}{bar}</>} empty={empty} />;
