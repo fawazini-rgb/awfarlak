@@ -18,10 +18,12 @@ const me = pages.data.find((p) => p.instagram_business_account)?.instagram_busin
 if (!me) { console.log('no Instagram account linked'); process.exit(0); }
 for (const u of names) {
   try {
-    const r = await graph<{ business_discovery: { username: string; name?: string; biography?: string; followers_count?: number; media_count?: number; media?: { data: { timestamp: string }[] } } }>(
-      `${me}?fields=business_discovery.username(${encodeURIComponent(u)}){username,name,biography,followers_count,media_count,media.limit(1){timestamp}}`);
+    const r = await graph<{ business_discovery: { username: string; name?: string; biography?: string; followers_count?: number; media_count?: number; website?: string; media?: { data: { timestamp: string; caption?: string; media_type?: string; media_url?: string }[] } } }>(
+      `${me}?fields=business_discovery.username(${encodeURIComponent(u)}){username,name,biography,website,followers_count,media_count,media.limit(5){timestamp,caption,media_type,media_url}}`);
     const b = r.business_discovery;
-    console.log(`FOUND ${b.username} | ${b.name ?? ''} | ${b.followers_count ?? 0} followers | ${b.media_count ?? 0} posts | newest ${b.media?.data[0]?.timestamp?.slice(0, 10) ?? '-'} | ${(b.biography ?? '').replace(/\s+/g, ' ').slice(0, 120)}`);
+    // Captions show the country (prices in د.ك or another currency); media_url shows if videos can be read.
+    for (const m of b.media?.data ?? []) console.log(`  ${m.timestamp.slice(0, 10)} ${m.media_type} video_url=${m.media_type === 'VIDEO' ? !!m.media_url : '-'} | ${(m.caption ?? '').replace(/\s+/g, ' ').slice(0, 160)}`);
+    console.log(`FOUND ${b.username} | ${b.name ?? ''} | ${b.followers_count ?? 0} followers | ${b.media_count ?? 0} posts | newest ${b.media?.data[0]?.timestamp?.slice(0, 10) ?? '-'} | ${b.website ?? ''} | ${(b.biography ?? '').replace(/\s+/g, ' ').slice(0, 120)}`);
   } catch (e) {
     console.log(`no ${u}: ${(e as Error).message.slice(0, 80)}`);
   }
