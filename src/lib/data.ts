@@ -334,6 +334,36 @@ export async function productsPlain(ids: number[]): Promise<(Product & { imageUr
   return ((data ?? []) as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
 }
 
+export type Alternative = { id: number; nameAr: string; imageUrl?: string | null; price: number; storeId: string; storeName: string };
+
+/** «بديل أرخص» (fixed feature 13): products of the same kind and the same size that cost less than `price`. */
+export async function cheaperAlternatives(productId: number, price: number, limit = 3): Promise<Alternative[]> {
+  if (!supabase || !(price > 0)) return [];
+  const { data: me } = await supabase.from('products').select('name_ar,tags,match_key').eq('id', productId).maybeSingle();
+  const size = (me?.match_key as string | null)?.split('|')[1];
+  // A bare "1 piece" says nothing about size, so nothing can be called the same size.
+  if (!me || !size || /^1pcx1$/.test(size)) return [];
+  const tag = ((me.tags as string[] | null) ?? []).find((t) => t.includes('/'));
+  if (!tag) return [];
+  const group = ACTIVE_DEPARTMENTS.flatMap((d) => d.groups).find((g) => groupKey(g) === tag);
+  const nm = (me.name_ar as string).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  // Same finer kind too: a basmati rice is only replaced by another basmati.
+  const sub = group?.subs?.find((g) => inGroup(nm, g));
+  let q = supabase.from('products').select('id,name_ar,image_url').contains('tags', [tag]).like('match_key', `%|${size}`).neq('id', productId).limit(300);
+  if (sub) q = q.or(groupsOr([sub]));
+  const { data: cands } = await q;
+  if (!cands?.length) return [];
+  const { data: cmp } = await supabase.from('product_compare_fast').select('product_id,min_price,cheapest_store')
+    .in('product_id', cands.map((c) => c.id)).lt('min_price', price * 0.98).order('min_price').limit(limit);
+  if (!cmp?.length) return [];
+  const stores = await getStores().catch(() => [] as Store[]);
+  const byId = new Map(cands.map((c) => [c.id as number, c]));
+  return cmp.map((r) => {
+    const c = byId.get(r.product_id)!;
+    return { id: r.product_id, nameAr: c.name_ar, imageUrl: c.image_url, price: Number(r.min_price), storeId: r.cheapest_store, storeName: stores.find((s) => s.id === r.cheapest_store)?.nameAr ?? r.cheapest_store };
+  });
+}
+
 /** Buy links go through here so affiliate tags can be added later without app changes. */
 export async function logOutbound(listingId: number) {
   await supabase?.from('outbound_clicks').insert({ listing_id: listingId });

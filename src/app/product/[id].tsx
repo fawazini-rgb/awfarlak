@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -9,7 +9,7 @@ import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { addToBasket, useBasket } from '@/lib/basket';
 import { toggleAlert, toggleFavorite, useWatches } from '@/lib/favorites';
 import { usePalette } from '@/hooks/use-palette';
-import { getOffers, getProduct, logOutbound, priceHistory, usingSampleData } from '@/lib/data';
+import { cheaperAlternatives, getOffers, getProduct, logOutbound, priceHistory, usingSampleData, type Alternative } from '@/lib/data';
 import { agoText, compare, isLive, kwd, perContainer, perLabel, qtyText, type Evaluated } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
 import { useLang } from '@/lib/i18n';
@@ -58,6 +58,13 @@ export default function ProductScreen() {
   const dearest = live.length > 1 ? live[live.length - 1] : undefined;
   const save = best && dearest ? dearest.unitPrice - best.unitPrice : 0;
   const savePct = best && dearest && dearest.unitPrice > 0 ? Math.round((save / dearest.unitPrice) * 100) : 0;
+
+  const [alts, setAlts] = useState<Alternative[]>([]);
+  const bestPaid = best?.paid;
+  useEffect(() => {
+    setAlts([]);
+    if (bestPaid) cheaperAlternatives(Number(id), bestPaid).then(setAlts).catch(() => {});
+  }, [id, bestPaid]);
 
   if (failed) return <Text style={[st.text, st.pad]}>ما قدرنا نجيب الأسعار. حاول مرة ثانية.</Text>;
   if (product === undefined) return <ActivityIndicator style={{ marginTop: Spacing.five }} />;
@@ -167,6 +174,21 @@ export default function ProductScreen() {
       })}
       </View>
       {best ? <PriceChart listingId={best.listingId} store={best.store.nameAr} /> : null}
+      {alts.length > 0 && best && (
+        <View style={st.box}>
+          <Text style={st.section}>بديل أرخص بنفس الحجم</Text>
+          {alts.map((a) => (
+            <Pressable key={a.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(a.id) } })} style={st.alt} accessibilityRole="link">
+              {a.imageUrl ? <Image source={{ uri: a.imageUrl }} style={st.altImg} contentFit="contain" /> : <View style={st.altImg}><Icon name="basket-outline" size={22} color={c.sel} /></View>}
+              <View style={{ flex: 1 }}>
+                <Text style={st.store} numberOfLines={2}>{a.nameAr}</Text>
+                <Text style={st.sub}>من {a.storeName} · أرخص بـ {kwd(best.paid - a.price)}</Text>
+              </View>
+              <Text style={[st.price, { color: c.deal }]}>{kwd(a.price)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <Link href={{ pathname: '/add', params: { code: product.gtin ?? product.modelNo ?? '' } }} style={st.addLink}>
         شفت سعر ثاني؟ أضفه
       </Link>
@@ -274,5 +296,7 @@ const styles = (c: Palette) =>
     tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 },
     buy: { backgroundColor: c.background, borderColor: c.sel, borderWidth: 2, borderRadius: Radius.button, paddingHorizontal: 14, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
     buyText: { color: c.text, fontWeight: '500', fontSize: 15 },
+    alt: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line },
+    altImg: { width: 52, height: 52, borderRadius: 8, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' },
     addLink: { color: c.text, textDecorationLine: 'underline', textAlign: 'center', paddingVertical: Spacing.three, fontSize: 15 },
   });
