@@ -37,7 +37,9 @@ async function all<T>(path: string, cols: string): Promise<T[]> {
 
 // The pack size part of match_key, such as "0.5kgx1".
 const sizeKey = (mk: string) => mk.split('|')[1] ?? '';
-const words = (mk: string) => new Set((mk.split('|')[0] ?? '').split(' ').filter((w) => w.length >= 2 && !/^\d/.test(w)));
+// Same thing, different words across stores (Fawaz's survey 2026-12-24: KDD «روب ملكي» is City Hyper's «زبادي رويال»).
+const SAME: Record<string, string> = { روب: 'زبادي', رويال: 'ملكي', royale: 'ملكي', royal: 'ملكي', يوناي: 'يوناني', من: '' };
+const words = (mk: string) => new Set((mk.split('|')[0] ?? '').replace(/(^| )(ام اف|شركه المطاحن( الكويتيه)?)(?= |$)/g, ' المطاحن').split(' ').map((w) => SAME[w] ?? w).filter((w) => w.length >= 2 && !/^\d/.test(w)));
 // Words that make two otherwise similar names different products (milk is not laban, diet is not zero...).
 const CLASH: [RegExp, RegExp][] = [[/حليب/, /(^|\s)(ال)?لبن(\s|$)/], [/دايت|diet/i, /زيرو|zero/i], [/شبيه/, /^(?!.*شبيه)/], [/كفير|كيفير/, /^(?!.*(كفير|كيفير))/],
   // A multi-pack or carton whose count is unknown is never one piece (Drops packs, 2026-12-23).
