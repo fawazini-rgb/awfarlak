@@ -24,6 +24,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ title: 'أوفر لكم' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />
           <Stack.Screen name="settings" options={{ title: 'الإعدادات' }} />
+          <Stack.Screen name="scan" options={{ title: 'امسح الباركود' }} />
           <Stack.Screen name="basket" options={{ title: 'سلة المقاضي' }} />
           <Stack.Screen name="add" options={{ title: 'أضف سعر' }} />
         </Stack>
