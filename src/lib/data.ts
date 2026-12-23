@@ -224,8 +224,24 @@ export async function getCategories(): Promise<string[]> {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
 }
 
+/** On the live site, one cached call (api/product.ts) brings everything a product page needs; null elsewhere or on failure. */
+type PageBundle = { product: any; listings: any[]; prices: any[]; avgs: any[]; rating: any };
+const bundles = new Map<number, Promise<PageBundle | null>>();
+function pageBundle(id: number): Promise<PageBundle | null> {
+  if (typeof window === 'undefined' || !/(^|\.)awfrlkom\.com$/.test(window.location.hostname)) return Promise.resolve(null);
+  let p = bundles.get(id);
+  if (!p) {
+    p = fetch(`/api/product?id=${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    bundles.set(id, p);
+    setTimeout(() => bundles.delete(id), 60_000);
+  }
+  return p;
+}
+
 export async function getProduct(id: number): Promise<(Product & { imageUrl?: string | null }) | null> {
   if (!supabase) return PRODUCTS.find((p) => p.id === id) ?? null;
+  const b = await pageBundle(id);
+  if (b) return b.product ? { ...toProduct(b.product as DbProduct), imageUrl: b.product.image_url } : null;
   const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url').eq('id', id).maybeSingle();
   if (error) throw error;
   return data ? { ...toProduct(data as DbProduct), imageUrl: (data as { image_url?: string | null }).image_url } : null;
@@ -233,18 +249,25 @@ export async function getProduct(id: number): Promise<(Product & { imageUrl?: st
 
 export async function getOffers(productId: number): Promise<Offer[]> {
   if (!supabase) return OFFERS[productId] ?? [];
-  const { data: listings, error } = await supabase
-    .from('listings')
-    .select('id,url,qty,pack_count,store:stores(id,name_ar,kind,area,delivery_fee,min_order,website,is_coop)')
-    .eq('product_id', productId);
-  if (error) throw error;
-  const ids = (listings ?? []).map((l) => l.id);
-  if (!ids.length) return [];
-  const [{ data: prices }, { data: avgs }, { data: rating }] = await Promise.all([
-    supabase.from('latest_prices').select('*').in('listing_id', ids),
-    supabase.from('listing_avg30').select('*').in('listing_id', ids),
-    supabase.from('product_rating_summary').select('*').eq('product_id', productId).maybeSingle(),
-  ]);
+  const b = await pageBundle(productId);
+  let listings: any[] | null, prices: any[] | null, avgs: any[] | null, rating: any;
+  if (b) ({ listings, prices, avgs, rating } = b);
+  else {
+    const res = await supabase
+      .from('listings')
+      .select('id,url,qty,pack_count,store:stores(id,name_ar,kind,area,delivery_fee,min_order,website,is_coop)')
+      .eq('product_id', productId);
+    if (res.error) throw res.error;
+    listings = res.data;
+    const ids = (listings ?? []).map((l) => l.id);
+    if (!ids.length) return [];
+    [{ data: prices }, { data: avgs }, { data: rating }] = await Promise.all([
+      supabase.from('latest_prices').select('*').in('listing_id', ids),
+      supabase.from('listing_avg30').select('*').in('listing_id', ids),
+      supabase.from('product_rating_summary').select('*').eq('product_id', productId).maybeSingle(),
+    ]);
+  }
+  if (!listings?.length) return [];
   const out: Offer[] = [];
   for (const l of listings as any[]) {
     const regular = prices?.find((p) => p.listing_id === l.id && !p.shareholder_only);
@@ -326,7 +349,8 @@ export type Alternative = { id: number; nameAr: string; imageUrl?: string | null
 /** «بديل أرخص» (fixed feature 13): products of the same kind and the same size that cost less than `price`. */
 export async function cheaperAlternatives(productId: number, price: number, limit = 3): Promise<Alternative[]> {
   if (!supabase || !(price > 0)) return [];
-  const { data: me } = await supabase.from('products').select('name_ar,tags,match_key').eq('id', productId).maybeSingle();
+  const b = await pageBundle(productId);
+  const me = b?.product ?? (await supabase.from('products').select('name_ar,tags,match_key').eq('id', productId).maybeSingle()).data;
   const size = (me?.match_key as string | null)?.split('|')[1];
   // A bare "1 piece" says nothing about size, so nothing can be called the same size.
   if (!me || !size || /^1pcx1$/.test(size)) return [];
