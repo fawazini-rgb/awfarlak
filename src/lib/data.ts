@@ -499,7 +499,8 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group): 
 /** Products sold by the most stores (the best to compare), for the opening screen. */
 export async function topProducts(limit = 60): Promise<BrowseRow[]> {
   if (!supabase) return PRODUCTS.slice(0, limit);
-  const { data: best, error } = await supabase.from('product_best').select('product_id').order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit * 3);
+  // The ready copy (product_cards_fast), not the live product_best view: that one took 15-23 s (measured 2026-12-23).
+  const { data: best, error } = await supabase.from('product_cards_fast').select('product_id').gte('store_count', 2).order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit * 3);
   if (error) throw error;
   if (!best?.length) return [];
   const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best.map((b) => b.product_id));
@@ -519,11 +520,19 @@ export async function comparedProducts(world: World, onFirst?: (rows: BrowseRow[
   const sb = supabase;
   // Every product sold by 2+ stores (no cap: Fawaz wants this to be the biggest section), in pages of 1000 ids.
   // One call per 1000: the product rows come embedded with the ids (saves a round trip, rule 4).
+  // Ids from the ready copy (product_cards_fast), then the product rows in parallel chunks: the live product_best
+  // view with embedded products took 17 s for the first page (measured 2026-12-23).
   const page = async (from: number, to: number) => {
-    const { data, error } = await sb.from('product_best').select(`product_id,products!inner(${PRODUCT_COLS},image_url)`).gte('store_count', 2)
+    const { data: ids, error } = await sb.from('product_cards_fast').select('product_id').gte('store_count', 2)
       .order('store_count', { ascending: false }).order('product_id', { ascending: false }).range(from, to);
     if (error) throw error;
-    return ((data ?? []) as unknown as { products: DbProduct & { image_url: string | null } }[]).map((x) => x.products)
+    const list = (ids ?? []).map((x: { product_id: number }) => x.product_id);
+    const chunks: number[][] = [];
+    for (let i = 0; i < list.length; i += 200) chunks.push(list.slice(i, i + 200));
+    const got = (await Promise.all(chunks.map((c) => sb.from('products').select(`${PRODUCT_COLS},image_url`).in('id', c))))
+      .flatMap((r) => (r.data ?? []) as (DbProduct & { image_url: string | null })[]);
+    const order = new Map(list.map((id, i) => [id, i]));
+    return got.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
       .filter((r) => (world === 'devices' ? inDeviceWorld(r.gpt_path) : strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar)))
       .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }) as BrowseRow);
   };
@@ -801,10 +810,16 @@ export async function essentialRows(id: string, limit = 12): Promise<BrowseRow[]
 /** Site-wide numbers for the home page: products with a price, stores with products, last price time. */
 export async function siteStats(): Promise<{ products: number; stores: number; updated: string | null }> {
   if (!supabase) return { products: 0, stores: 0, updated: null };
-  const [{ count }, stores, last] = await Promise.all([
-    supabase.from('products').select('id', { count: 'exact', head: true }),
+  const [{ count }, stores] = await Promise.all([
+    // An estimate: an exact count over 130k+ products took 15 s (measured 2026-12-23).
+    supabase.from('products').select('id', { count: 'estimated', head: true }),
     storesWithProducts(),
-    supabase.from('price_observations').select('observed_at').order('observed_at', { ascending: false }).limit(1),
   ]);
-  return { products: count ?? 0, stores: stores.filter((s) => s.count > 0).length, updated: last.data?.[0]?.observed_at ?? null };
+  // Newest price time from the ready store counts: the price_observations sort took 5 s (measured 2026-12-23).
+  let updated = stores.map((s) => s.updated).filter(Boolean).sort().pop() ?? null;
+  if (!updated) {
+    const last = await supabase.from('price_observations').select('observed_at').order('observed_at', { ascending: false }).limit(1);
+    updated = last.data?.[0]?.observed_at ?? null;
+  }
+  return { products: count ?? 0, stores: stores.filter((s) => s.count > 0).length, updated };
 }
