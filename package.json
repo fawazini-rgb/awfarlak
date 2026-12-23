@@ -44,7 +44,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "smoke": "expo export -p web --output-dir dist && node scripts/check/smoke.mjs dist"
   },
   "private": true
 }
