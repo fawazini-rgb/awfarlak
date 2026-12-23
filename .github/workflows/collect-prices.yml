@@ -22,6 +22,15 @@ jobs:
           node-version: 22
       - name: Install the Claude SDK only
         run: mkdir -p /tmp/sdk && npm install --prefix /tmp/sdk --ignore-scripts @anthropic-ai/sdk@^1.23.0 && ln -s /tmp/sdk/node_modules node_modules
+      # Reels (Fawaz 2026-12-23): speech to text with the open faster-whisper model, on the runner, no API cost.
+      - name: Speech reader for reels
+        if: github.event.inputs.store == '' || github.event.inputs.store == 'all' || github.event.inputs.store == 'instagram'
+        run: pip install -q faster-whisper || echo "speech reader not installed, reels are read from pictures and captions"
+      - name: Keep the speech model between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small
       - name: Remember Instagram posts already read
         uses: actions/cache@v4
         with:

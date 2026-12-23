@@ -1,10 +1,13 @@
 // Store offer posts on Instagram, read the official way: Instagram Graph API "Business Discovery".
 // Needs GitHub secret IG_TOKEN (Meta system user token of the awfrlkom business account).
-// Each new post (photo or carousel) goes to Claude once; a post is "done" once a listing carries "ig:<media id>:<n>".
+// Each new post (photo, carousel or reel: frames + speech) goes to Claude once; a post is "done" once a listing carries "ig:<media id>:<n>".
 // Accounts to read: scripts/collect/ig-accounts.json (Instagram username -> store id).
 import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { mapCategory, matchKey, type Item } from './lib.ts';
 import { MODEL } from './ai.ts';
 import { schema, SYSTEM, toSize, type Store } from './uploads.ts';
@@ -56,6 +59,42 @@ async function image(url: string): Promise<Anthropic.ImageBlockParam | null> {
 }
 
 /** Read new offer posts from the listed store accounts; returns items grouped by store id. */
+/**
+ * A reel (Fawaz 2026-12-23: staff say the product and its price aloud, and show it): a few still frames from the
+ * video, plus the speech as text (scripts/collect/transcribe.py, open model on the runner). Needs ffmpeg; without
+ * it, or if anything fails, the reel is read from its cover picture and caption as before.
+ */
+async function readVideo(url: string): Promise<{ frames: Anthropic.ImageBlockParam[]; speech: string }> {
+  const none = { frames: [], speech: '' };
+  if (spawnSync('ffmpeg', ['-version']).status !== 0) return none;
+  const dir = mkdtempSync(join(tmpdir(), 'reel-'));
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return none;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > 150 * 1024 * 1024) return none;
+    const video = join(dir, 'v.mp4');
+    writeFileSync(video, buf);
+    const len = Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout) || 30;
+    // One frame every few seconds, at most 8, small enough for prices on screen to stay readable.
+    const every = Math.max(2, len / 8);
+    spawnSync('ffmpeg', ['-v', 'error', '-i', video, '-vf', `fps=1/${every.toFixed(2)},scale=768:-2`, '-frames:v', '8', '-q:v', '4', join(dir, 'f%02d.jpg')]);
+    const frames = readdirSync(dir).filter((f) => f.endsWith('.jpg')).sort().map((f) => ({
+      type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: readFileSync(join(dir, f)).toString('base64') },
+    }));
+    let speech = '';
+    if (spawnSync('ffmpeg', ['-v', 'error', '-i', video, '-vn', '-ac', '1', '-ar', '16000', join(dir, 'a.wav')]).status === 0) {
+      const t = spawnSync('python3', [join(import.meta.dirname, 'transcribe.py'), join(dir, 'a.wav')], { encoding: 'utf8', timeout: 180_000 });
+      speech = (t.stdout ?? '').trim();
+    }
+    return { frames, speech };
+  } catch {
+    return none;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 export async function collectInstagram(): Promise<Record<string, Item[]>> {
   const out: Record<string, Item[]> = {};
   if (!TOKEN || !process.env.ANTHROPIC_API_KEY || !URL_) { console.log('instagram: IG_TOKEN or ANTHROPIC_API_KEY missing, skipped'); return out; }
@@ -102,14 +141,17 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
         : m.media_type === 'VIDEO' ? (m.thumbnail_url ? [m.thumbnail_url] : [])
         : m.media_url ? [m.media_url] : [];
       const blocks = (await Promise.all(urls.slice(0, 10).map(image))).filter((b): b is Anthropic.ImageBlockParam => !!b);
-      if (!blocks.length && !m.caption) continue;
+      const reel = m.media_type === 'VIDEO' && m.media_url ? await readVideo(m.media_url) : { frames: [], speech: '' };
+      blocks.push(...reel.frames);
+      if (reel.frames.length || reel.speech) console.log(`instagram: ${m.permalink}: video read (${reel.frames.length} frames, ${reel.speech.length} chars of speech)`);
+      if (!blocks.length && !m.caption && !reel.speech) continue;
       try {
         const res = await client.messages.parse({
           model: MODEL,
           max_tokens: 16000,
           output_config: { effort: 'low', format: jsonSchemaOutputFormat(schema(ids)) },
-          system: SYSTEM + '\nThe input is an Instagram post from the store: its images plus the caption. Use prices from either; ignore posts that are not price offers (return no items).',
-          messages: [{ role: 'user', content: [...blocks, { type: 'text', text: `Stores:\n${storeList}\nThis post is from store ${store}, posted ${m.timestamp.slice(0, 10)}.\nCaption:\n${(m.caption ?? '').slice(0, 3000)}` }] }],
+          system: SYSTEM + '\nThe input is an Instagram post from the store: its images (for a video: frames from it) plus the caption, and for a video what is said in it (machine transcript, Kuwaiti Arabic, may have mistakes). Use prices from any of them; a price said aloud counts only when the product it belongs to is clear. Ignore posts that are not price offers (return no items).',
+          messages: [{ role: 'user', content: [...blocks, { type: 'text', text: `Stores:\n${storeList}\nThis post is from store ${store}, posted ${m.timestamp.slice(0, 10)}.\nCaption:\n${(m.caption ?? '').slice(0, 3000)}${reel.speech ? `\nSaid in the video:\n${reel.speech}` : ''}` }] }],
         });
         const r = res.parsed_output;
         if (!r) { console.log(`instagram: ${m.permalink}: no answer (${res.stop_reason})`); continue; }
