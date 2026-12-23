@@ -9,7 +9,7 @@ import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { addToBasket, useBasket } from '@/lib/basket';
 import { toggleFavorite, useFavorites } from '@/lib/favorites';
 import { usePalette } from '@/hooks/use-palette';
-import { cheaperAlternatives, getOffers, getProduct, logOutbound, usingSampleData, type Alternative } from '@/lib/data';
+import { cheaperAlternatives, getOffers, getProduct, logOutbound, packOptions, usingSampleData, type Alternative, type PackOption } from '@/lib/data';
 import { agoText, compare, isLive, kwd, perContainer, perLabel, qtyText, type Evaluated } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
 import type { Offer, Product } from '@/lib/types';
@@ -57,6 +57,12 @@ export default function ProductScreen() {
   const save = best && dearest ? dearest.unitPrice - best.unitPrice : 0;
   const savePct = best && dearest && dearest.unitPrice > 0 ? Math.round((save / dearest.unitPrice) * 100) : 0;
 
+  const [packs, setPacks] = useState<PackOption[]>([]);
+  useEffect(() => {
+    setPacks([]);
+    if (product) packOptions(product.id, product.nameAr).then(setPacks).catch(() => {});
+  }, [product]);
+
   const [alts, setAlts] = useState<Alternative[]>([]);
   const bestPaid = best?.paid;
   useEffect(() => {
@@ -89,6 +95,17 @@ export default function ProductScreen() {
         <View style={{ flex: 1, gap: 8 }}>
           {best ? <View style={st.lowBadge}><Text style={st.lowText}>أرخص سعر: {best.store.nameAr}</Text></View> : null}
           <Text style={st.name}>{product.nameAr}</Text>
+          {packs.length > 1 ? (
+            // Pack choice, like Makani Foods (Fawaz 2026-12-23): the single piece and the carton side by side.
+            <View style={st.packs}>
+              {packs.map((o) => (
+                <Pressable key={o.id} onPress={() => !o.current && router.replace({ pathname: '/product/[id]', params: { id: String(o.id) } })}
+                  style={[st.pack, o.current && st.packOn]} accessibilityRole="button" accessibilityState={{ selected: o.current }}>
+                  <Text style={[st.packText, o.current && st.packTextOn]}>{o.label}{o.price != null ? ` · ${kwd(o.price)}` : ''}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           {best && product.unit === 'kg' ? <Text style={st.weight}>الوزن: {qtyText(best, product.unit)}</Text> : null}
           {best ? (
             <>
@@ -220,6 +237,11 @@ const styles = (c: Palette) =>
     gal: { backgroundColor: c.soft, borderRadius: Radius.card, aspectRatio: 1.4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     galWide: { width: '40%', aspectRatio: 1 },
     img: { width: '80%', height: '80%' },
+    packs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    pack: { borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: c.card },
+    packOn: { borderColor: c.accent, backgroundColor: c.accent },
+    packText: { color: c.text, fontSize: 14, fontWeight: '600' },
+    packTextOn: { color: '#fff' },
     similar: { position: 'absolute', bottom: 6, left: 6, fontSize: 11, color: '#555', backgroundColor: 'rgba(255,255,255,0.85)', paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
     disc: { position: 'absolute', top: 14, right: 14, backgroundColor: c.deal, borderRadius: Radius.badge, paddingHorizontal: 10, paddingVertical: 3 },
     discText: { color: '#fff', fontSize: 14, fontWeight: '700' },
