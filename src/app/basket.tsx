@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { Icon, StoreLogo } from '@/components/ui';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { addToBasket, clearBasket, setBasketCount, splitPlan, storePlans, useBasket, type Line } from '@/lib/basket';
+import { addAllToBasket, addToBasket, boughtBefore, clearBasket, FAMILY_BASKET, saveTrip, setBasketCount, splitPlan, storePlans, usualItems, useBasket, useTrips, type Line } from '@/lib/basket';
 import { getOffersMany, productsPlain, searchProducts, type SearchRow } from '@/lib/data';
 import { compare, isLive, kwd, qtyText } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
@@ -20,13 +20,17 @@ export default function BasketScreen() {
   const [lines, setLines] = useState<Line[] | undefined>();
   const [q, setQ] = useState('');
   const [found, setFound] = useState<SearchRow[]>([]);
-  const ids = basket.map((b) => b.id).join(',');
+  const trips = useTrips();
+  const bought = useMemo(() => boughtBefore(trips), [trips]);
+  const [saved, setSaved] = useState(false);
+  // One price load for everything on the page: the basket, what was bought before, and the family basket.
+  const allIds = useMemo(() => [...new Set([...basket.map((b) => b.id), ...FAMILY_BASKET.map((f) => f.id), ...bought.map((b) => b.id)])].slice(0, 200), [basket, bought]);
+  const ids = allIds.join(',');
 
   // Prices load once per set of products; changing a count only changes the sums.
   const [priced, setPriced] = useState<Map<number, Omit<Line, 'n'>>>(new Map());
   useEffect(() => {
-    const list = basket.map((b) => b.id);
-    if (!list.length) { setPriced(new Map()); setLines([]); return; }
+    const list = allIds;
     let live = true;
     Promise.all([productsPlain(list), getOffersMany(list)]).then(([ps, offers]) => {
       if (!live) return;
@@ -58,6 +62,12 @@ export default function BasketScreen() {
   const split = useMemo(() => (lines ? splitPlan(lines) : undefined), [lines]);
   const best = plans[0];
   const total = lines?.length ?? 0;
+
+  const cheapest = (id: number) => { const o = priced.get(id)?.offers ?? []; return o.length ? Math.min(...o.map((x) => x.price)) : undefined; };
+  const usual = useMemo(() => usualItems(trips, basket.map((b) => b.id)), [trips, basket]);
+  const familyLines = useMemo(() => FAMILY_BASKET.filter((f) => priced.has(f.id)).map((f) => ({ ...priced.get(f.id)!, n: f.n })), [priced]);
+  const familyBest = useMemo(() => storePlans(familyLines)[0], [familyLines]);
+  const drops = bought.filter((b) => { const now = cheapest(b.id); return b.lastPrice != null && now != null && now < b.lastPrice - 0.0005; });
 
   return (
     <ScrollView style={st.screen} contentContainerStyle={st.inner} keyboardShouldPersistTaps="handled">
@@ -152,8 +162,66 @@ export default function BasketScreen() {
               );
             })}
           </View>
+          <Pressable onPress={() => { saveTrip(lines); setSaved(true); }} style={st.doneBtn} accessibilityRole="button">
+            <Text style={st.doneText}>✓ اشتريت هالسلة، احفظها في «اشتريته قبل»</Text>
+          </Pressable>
           <Text style={[st.sub, { textAlign: 'center' }]}>المجموع بدون رسوم التوصيل. الأسعار من مواقع المحلات نفسها، وكل سعر في صفحة المنتج يبين متى تحدّث.</Text>
         </>
+      )}
+      {saved && <Text style={[st.sub, { textAlign: 'center', color: c.ok }]}>حفظناها. تلقاها تحت في «اشتريته قبل»، ونبيّن لك إذا نزل سعر أي شي منها.</Text>}
+
+      {usual.length > 0 && (
+        <View style={st.box}>
+          <View style={[st.row, { justifyContent: 'space-between' }]}>
+            <Text style={st.h}>عادةً تشتري هذي، وما هي في سلتك</Text>
+            <Pressable onPress={() => addAllToBasket(usual.map((u) => ({ id: u.id, n: u.usualN })))}><Text style={st.linkText}>أضف الكل</Text></Pressable>
+          </View>
+          {usual.map((u) => (
+            <View key={u.id} style={st.splitRow}>
+              <Pressable onPress={() => addToBasket(u.id)} style={st.addBtn} accessibilityLabel={`أضف ${u.name}`}><Text style={st.stepText}>+</Text></Pressable>
+              <Text style={st.splitStore} numberOfLines={1}>{u.name}</Text>
+              <Text style={st.sub}>اشتريته {u.times} مرات</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {familyBest && (
+        <View style={[st.box, st.family]}>
+          <Text style={st.winLabel}>سلة الأسبوع للعايلة</Text>
+          <Text style={st.h}>{familyLines.length} منتج أساسي: رز، حليب، لبن، زبادي، جبن، ماي، توست، قهوة، وأكثر</Text>
+          <View style={st.row}>
+            <StoreLogo id={familyBest.storeId} name={familyBest.storeName} size={36} />
+            <View style={{ flex: 1 }}>
+              <Text style={st.winStore}>أرخص محل: {familyBest.storeName}</Text>
+              <Text style={st.sub}>{familyBest.have === familyLines.length ? 'عنده كل المنتجات' : `عنده ${familyBest.have} من ${familyLines.length}`} · لو تقسمها: {kwd(splitPlan(familyLines).total)}</Text>
+            </View>
+            <Text style={st.winPrice}>{kwd(familyBest.total)}</Text>
+          </View>
+          <Pressable onPress={() => addAllToBasket(FAMILY_BASKET)} style={st.doneBtn} accessibilityRole="button"><Text style={st.doneText}>أضفها لسلتي</Text></Pressable>
+          <Text style={st.sub}>الأسعار تتحدث كل يوم، فالسلة تطلع بأرخص محل لهالأسبوع.</Text>
+        </View>
+      )}
+
+      {bought.length > 0 && (
+        <View style={st.box}>
+          <Text style={st.h}>اشتريته قبل ({bought.length})</Text>
+          {drops.length > 0 && <Text style={[st.sub, { color: c.ok, fontWeight: '700' }]}>⬇ {drops.length} منها نزل سعره عن آخر مرة اشتريته</Text>}
+          {bought.map((b) => {
+            const now = cheapest(b.id);
+            const down = b.lastPrice != null && now != null && now < b.lastPrice - 0.0005;
+            return (
+              <View key={b.id} style={st.splitRow}>
+                <Pressable onPress={() => addToBasket(b.id)} style={st.addBtn} accessibilityLabel={`أضف ${b.name}`}><Text style={st.stepText}>+</Text></Pressable>
+                <Pressable onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(b.id) } })} style={{ flex: 1 }}>
+                  <Text style={st.splitStore} numberOfLines={1}>{b.name}</Text>
+                  <Text style={st.sub}>{b.times > 1 ? `${b.times} مرات · ` : ''}آخر مرة {new Date(b.lastDate).toLocaleDateString('ar-KW')}{b.lastPrice != null ? ` بـ ${kwd(b.lastPrice)}` : ''}</Text>
+                </Pressable>
+                {now != null && <Text style={[st.price, down && { color: c.ok }]}>{down ? '⬇ ' : ''}{kwd(now)}</Text>}
+              </View>
+            );
+          })}
+        </View>
       )}
     </ScrollView>
   );
@@ -185,5 +253,10 @@ const styles = (c: Palette) =>
     step: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     stepBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' },
     stepText: { color: c.text, fontSize: 18, fontWeight: '700' },
+    doneBtn: { backgroundColor: c.accent, borderRadius: Radius.button, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+    doneText: { color: c.onAccent, fontSize: 15, fontWeight: '600' },
+    family: { borderColor: c.sel, borderWidth: 2 },
+    linkText: { color: c.link, fontSize: 13, fontWeight: '700', textDecorationLine: 'underline' },
+    addBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: c.sel, alignItems: 'center', justifyContent: 'center' },
     stepN: { color: c.text, fontSize: 15, fontWeight: '700', minWidth: 18, textAlign: 'center' },
   });

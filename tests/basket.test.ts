@@ -23,3 +23,23 @@ test('split takes each item from its cheapest store', () => {
   assert.ok(Math.abs(s.total - 4.9) < 1e-9);
   assert.equal(s.stores.length, 2);
 });
+
+import { boughtBefore, usualItems, type Trip } from '../src/lib/basket.ts';
+
+const trips: Trip[] = [
+  { date: '2026-12-20', items: [{ id: 1, n: 1, name: 'حليب', price: 0.5 }, { id: 2, n: 1, name: 'رز' }] },
+  { date: '2026-12-13', items: [{ id: 1, n: 2, name: 'حليب', price: 0.6 }, { id: 3, n: 1, name: 'شاي' }] },
+  { date: '2026-12-06', items: [{ id: 1, n: 1, name: 'حليب' }, { id: 3, n: 1, name: 'شاي' }] },
+];
+
+test('bought before counts trips and keeps the latest price', () => {
+  const b = boughtBefore(trips);
+  assert.equal(b[0].id, 1);
+  assert.equal(b[0].times, 3);
+  assert.equal(b[0].lastPrice, 0.5);
+});
+
+test('usual items are the ones bought in most recent trips and missing now', () => {
+  assert.deepEqual(usualItems(trips, [1]).map((b) => b.id), [3]);
+  assert.deepEqual(usualItems(trips.slice(0, 1), []), []);
+});
