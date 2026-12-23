@@ -1,10 +1,20 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { I18nManager, Platform, useColorScheme } from 'react-native';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { I18nManager, Platform, Pressable, Text, useColorScheme } from 'react-native';
 
 import { AccountSync } from '@/lib/account-sync';
 import { AuthProvider } from '@/lib/auth';
 import { LangProvider } from '@/lib/i18n';
 import { PrefsProvider } from '@/lib/prefs';
+
+/** Back when there is somewhere to go back to; a page opened straight from a link (e.g. the sign-in email) gets a home button. */
+const HomeButton = () => {
+  const back = router.canGoBack();
+  return (
+    <Pressable onPress={() => (back ? router.back() : router.replace('/'))} accessibilityRole="link" accessibilityLabel={back ? 'رجوع' : 'الرئيسية'} style={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+      <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{back ? '→ رجوع' : '🏠 الرئيسية'}</Text>
+    </Pressable>
+  );
+};
 
 // Arabic first: right-to-left everywhere. On iOS/Android this takes effect after the first reload.
 if (Platform.OS !== 'web' && !I18nManager.isRTL) {
@@ -20,8 +30,8 @@ export default function RootLayout() {
       <AuthProvider>
       <PrefsProvider>
         <AccountSync />
-        <Stack screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: '#0B2545' }, headerTintColor: '#ffffff', headerTitleStyle: { fontWeight: '700' } }}>
-          <Stack.Screen name="index" options={{ title: 'أوفر لكم' }} />
+        <Stack screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: '#0B2545' }, headerTintColor: '#ffffff', headerTitleStyle: { fontWeight: '700' }, headerLeft: HomeButton }}>
+          <Stack.Screen name="index" options={{ title: 'أوفر لكم', headerLeft: () => null }} />
           <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />
           <Stack.Screen name="settings" options={{ title: 'الإعدادات' }} />
           <Stack.Screen name="price-index" options={{ title: 'مؤشر غلاء الكويت' }} />
