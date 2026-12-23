@@ -46,7 +46,7 @@ export function productFromLd(html: string, url: string): Item | null {
       // Drops multi-packs (".../KW004661_Pack", picture "..._PACK6_1.png") were stored as one piece: a 6-pack of
       // Al Safi ayran at 0.900 next to one bottle at 0.150 elsewhere (found 2026-12-23). Like cartons, a pack is its
       // own item with its count in the name.
-      const multi = /_pack$/i.test(url);
+      const multi = /_(promo)?pack$/i.test(url);
       // City Hyper sometimes leaves the count out of the name but not the page address: "m&m's ... 45 جم" at
       // ".../m-m-s-peanut-chocolate-36x45g/" is a box of 36. Used only when one number is the size in the name.
       const slug = url.match(/(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:g|gm|ml|kg|l|ltr)\/?$/i);
