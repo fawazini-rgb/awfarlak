@@ -5,9 +5,13 @@ import os, sys
 
 try:
     from faster_whisper import WhisperModel
-except ImportError:
+except ImportError as e:
+    print(f"faster-whisper missing: {e}", file=sys.stderr)
     sys.exit(0)
 
 _model = WhisperModel(os.environ.get("WHISPER_MODEL", "small"), device="cpu", compute_type="int8")
-segments, _ = _model.transcribe(sys.argv[1], language="ar", beam_size=1, vad_filter=True)
+segments, info = _model.transcribe(sys.argv[1], language="ar", beam_size=1, vad_filter=True)
+segments = list(segments)
+if not segments:
+    print(f"no speech found ({info.duration:.0f} s of audio)", file=sys.stderr)
 print(" ".join(s.text.strip() for s in segments)[:4000])

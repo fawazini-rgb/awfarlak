@@ -86,6 +86,7 @@ async function readVideo(url: string): Promise<{ frames: Anthropic.ImageBlockPar
     if (spawnSync('ffmpeg', ['-v', 'error', '-i', video, '-vn', '-ac', '1', '-ar', '16000', join(dir, 'a.wav')]).status === 0) {
       const t = spawnSync('python3', [join(import.meta.dirname, 'transcribe.py'), join(dir, 'a.wav')], { encoding: 'utf8', timeout: 180_000 });
       speech = (t.stdout ?? '').trim();
+      if (!speech && t.stderr) console.log(`instagram: speech not read: ${t.stderr.trim().split('\n').slice(-2).join(' | ').slice(0, 200)}`);
     }
     return { frames, speech };
   } catch (e) {
