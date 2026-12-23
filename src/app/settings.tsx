@@ -6,10 +6,11 @@ import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { useAuth } from '@/lib/auth';
 import { usingSampleData } from '@/lib/data';
-import { usePrefs } from '@/lib/prefs';
+import { GOVERNORATES, usePrefs } from '@/lib/prefs';
 import { STORES } from '@/lib/sample-data';
 
-const AREAS = ['الجهراء', 'المنطقة الرابعة', 'العاصمة', 'حولي', 'الفروانية', 'الأحمدي', 'مبارك الكبير', 'الكويت كلها'];
+// Kuwait's six governorates only (Fawaz 2026-12-23).
+const AREAS = GOVERNORATES;
 
 export default function SettingsScreen() {
   const c = usePalette();
