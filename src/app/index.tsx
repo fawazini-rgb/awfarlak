@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
 import { DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { BrandLogo } from '@/components/brand';
+import { useBasket } from '@/lib/basket';
 import { useFavorites } from '@/lib/favorites';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -42,6 +43,7 @@ export default function HomeScreen() {
   const cats = params.dept === CATS;
   const favsPage = params.dept === FAVS;
   const favs = useFavorites();
+  const basketN = useBasket().length;
   const dept = params.dept && !hot && !basics && !coops && !compared && !cats && !favsPage ? findDepartment(params.dept) : undefined;
   const groupId = params.group;
   // Two worlds (Fawaz 2026-12-21): everyday goods and food first, main devices second.
@@ -84,6 +86,10 @@ export default function HomeScreen() {
                 <Text style={st.topBtnText}>المفضلة</Text>
                 {favs.length > 0 && <Text style={st.count}>{favs.length}</Text>}
               </Pressable>
+              <Pressable onPress={() => router.push('/basket')} style={st.topBtn} accessibilityRole="link">
+                <Text style={st.topBtnText}>سلة المقاضي</Text>
+                {basketN > 0 && <Text style={st.count}>{basketN}</Text>}
+              </Pressable>
               <Link href="/settings" asChild>
                 <Pressable style={st.topBtn} accessibilityRole="link"><Text style={st.topBtnText}>حسابي</Text></Pressable>
               </Link>
@@ -122,7 +128,7 @@ export default function HomeScreen() {
           )}
         </View>
       </View>
-      {!wide && <BottomBar home={!dept && !hot && !basics && !coops && !cats && !favsPage && !storeId && !searching} cats={cats || !!dept} hot={hot} favs={favsPage} favCount={favs.length} onSelect={(d) => { setQ(''); select(d); }} />}
+      {!wide && <BottomBar home={!dept && !hot && !basics && !coops && !cats && !favsPage && !storeId && !searching} cats={cats || !!dept} hot={hot} favs={favsPage} favCount={favs.length} basketCount={basketN} onSelect={(d) => { setQ(''); select(d); }} />}
     </View>
   );
 }
@@ -153,7 +159,7 @@ function CategoryChips({ world, dept, hot, basics, storeSelected, onSelect }: { 
 }
 
 /** Phones: the main places, always one tap away (design v5: home, categories, deals, favourites, account). */
-function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolean; cats: boolean; hot: boolean; favs: boolean; favCount: number; onSelect: (d?: string) => void }) {
+function BottomBar({ home, cats, hot, favs, favCount, basketCount, onSelect }: { home: boolean; cats: boolean; hot: boolean; favs: boolean; favCount: number; basketCount: number; onSelect: (d?: string) => void }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const tab = (on: boolean, icon: React.ComponentProps<typeof Icon>["name"], label: string, onPress: () => void, badge = 0) => (
@@ -171,6 +177,7 @@ function BottomBar({ home, cats, hot, favs, favCount, onSelect }: { home: boolea
       {tab(home, 'home-variant-outline', 'الرئيسية', () => onSelect())}
       {tab(cats, 'view-grid-outline', 'الأقسام', () => onSelect(CATS))}
       {tab(favs, 'heart-outline', 'المفضلة', () => onSelect(FAVS), favCount)}
+      {tab(false, 'cart-outline', 'السلة', () => router.push('/basket'), basketCount)}
       {tab(false, 'account-outline', 'حسابي', () => router.push('/settings'))}
     </View>
   );

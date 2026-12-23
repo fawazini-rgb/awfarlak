@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 
 import { Icon, StoreLogo } from '@/components/ui';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
+import { addToBasket, useBasket } from '@/lib/basket';
 import { toggleFavorite, useFavorites } from '@/lib/favorites';
 import { usePalette } from '@/hooks/use-palette';
 import { getOffers, getProduct, logOutbound, usingSampleData } from '@/lib/data';
@@ -33,6 +34,7 @@ export default function ProductScreen() {
   const { width } = useWindowDimensions();
   const wide = width > 900;
   const favs = useFavorites();
+  const basket = useBasket();
   const [product, setProduct] = useState<(Product & { imageUrl?: string | null }) | null | undefined>();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState(false);
@@ -102,6 +104,9 @@ export default function ProductScreen() {
                 <Text style={st.primaryText}>{best.url.includes('instagram.com') ? 'شوف العرض ↗' : `اشترِ من ${best.store.nameAr} ↗`}</Text>
               </Pressable>
             ) : null}
+            <Pressable onPress={() => addToBasket(product.id)} style={st.secondary} accessibilityRole="button">
+              <Text style={st.secondaryText}>{(() => { const n = basket.find((b) => b.id === product.id)?.n; return n ? `🛒 في السلة (${n}) +` : '🛒 أضف للسلة'; })()}</Text>
+            </Pressable>
             <Pressable onPress={() => toggleFavorite(product.id)} style={st.secondary} accessibilityRole="button">
               <Text style={st.secondaryText}>{favs.includes(product.id) ? '♥ في المفضلة' : '♡ أضف للمفضلة'}</Text>
             </Pressable>
