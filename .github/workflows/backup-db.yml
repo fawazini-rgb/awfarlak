@@ -29,6 +29,8 @@ jobs:
           TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
         run: |
           test -n "$DB_URL" && test -n "$PASS" && test -n "$TOKEN" || { echo "Add the three secrets first"; exit 1; }
+          # A pasted secret can end with a newline or space ("database \"postgres\n\" does not exist"): trim it.
+          DB_URL=$(printf '%s' "$DB_URL" | tr -d '[:space:]')
           /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n auth -f /tmp/backup.dump
           ls -lh /tmp/backup.dump
           name=awfrlkom-$(date -u +%Y-%m-%d).dump.gpg
