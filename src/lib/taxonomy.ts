@@ -4,6 +4,7 @@
  * Words are written already normalized (ا not أ, ه not ة, ي not ى) to match `search_norm`.
  */
 export type Group = { id: string; name: string; words: string[]; not?: string[]; /** Google Product Taxonomy ids: when set, browse by these (products.gpt_path) instead of words. */ gpt?: number[];
+  /** Word-tagged food groups: the product must also be filed under one of these Google categories (Fawaz 2026-12-23: «أرزكو جبنة» in rice, «تفاح سكري» in sugar). */ needGpt?: number[];
   /** A finer level inside the group, like Lulu's «أرز ← بسمتي» (Fawaz 2026-12-23): picked by words within the group. */ subs?: Group[] };
 export type Department = { id: string; name: string; icon: string; groups: Group[] };
 
@@ -75,21 +76,21 @@ export const DEPARTMENTS: Department[] = [
   {
     id: 'pantry', name: 'مواد غذائية أساسية', icon: '🍚',
     groups: [
-      { id: 'rice', name: 'أرز', words: ['ارز', 'رز=', 'بسمتي', 'rice=', 'basmati'], not: ['حليب', 'طحين ارز', 'حلوي', 'زيت'], subs: [
+      { id: 'rice', name: 'أرز', needGpt: [431], words: ['ارز', 'رز=', 'بسمتي', 'rice=', 'basmati'], not: ['حليب', 'طحين ارز', 'حلوي', 'زيت'], subs: [
         { id: 'basmati', name: 'بسمتي', words: ['بسمتي', 'basmati'] },
         { id: 'white', name: 'أبيض وحبة طويلة', words: ['ابيض', 'حبه طويله', 'long grain', 'white rice'], not: ['بسمتي'] },
         { id: 'brown', name: 'بني', words: ['بني', 'اسمر', 'brown'] },
         { id: 'egyptian', name: 'مصري وحبة قصيرة', words: ['مصري', 'كالروز', 'حبه قصيره', 'egyptian', 'calrose'] },
         { id: 'sushi', name: 'ياباني وسوشي', words: ['سوشي', 'ياباني', 'sushi', 'jasmine', 'ياسمين'] },
       ] },
-      { id: 'oil', name: 'زيوت وسمن', words: ['زيت', 'سمن', 'oil=', 'ghee'], not: ['زيت شعر', 'زيت محرك', 'زيت اطفال', 'تونه', 'سردين', 'sardine', 'tuna'], subs: [
+      { id: 'oil', name: 'زيوت وسمن', needGpt: [2660, 428], words: ['زيت', 'سمن', 'oil=', 'ghee'], not: ['زيت شعر', 'زيت محرك', 'زيت اطفال', 'تونه', 'سردين', 'sardine', 'tuna'], subs: [
         { id: 'sunflower', name: 'دوار الشمس', words: ['دوار الشمس', 'عباد الشمس', 'sunflower'] },
         { id: 'olive', name: 'زيت زيتون', words: ['زيتون', 'olive'] },
         { id: 'corn', name: 'ذرة', words: ['ذره', 'corn'] },
         { id: 'veg', name: 'نباتي وكانولا', words: ['كانولا', 'نباتي', 'canola', 'vegetable oil'] },
         { id: 'ghee', name: 'سمن', words: ['سمن', 'ghee'] },
       ] },
-      { id: 'sugar', name: 'سكر وملح', words: ['سكر', 'ملح', 'sugar', 'salt='], not: ['خال من السكر', 'خالي من السكر', 'بدون سكر', 'بدون اضافه', 'sugar free', 'شيبس', 'chips', 'نكتار', 'عصير', 'مشروب', 'زيرو', 'رقائق', 'مغطاه'], subs: [
+      { id: 'sugar', name: 'سكر وملح', needGpt: [2660, 4608], words: ['سكر', 'ملح', 'sugar', 'salt='], not: ['خال من السكر', 'خالي من السكر', 'بدون سكر', 'بدون اضافه', 'sugar free', 'شيبس', 'chips', 'نكتار', 'عصير', 'مشروب', 'زيرو', 'رقائق', 'مغطاه'], subs: [
         { id: 'sugar', name: 'سكر', words: ['سكر', 'sugar'] },
         { id: 'salt', name: 'ملح', words: ['ملح', 'salt='] },
       ] },

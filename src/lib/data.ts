@@ -427,10 +427,12 @@ export type BrowseRow = SearchRow;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function consumerOnly<Q extends { overlaps: any; not: any; like: any }>(q: Q, groups: Group[], col = 'gpt_path'): Q {
   // Departments with a Google category of their own: words alone put crisps ("بطاطس") with vegetables.
-  const ids = groups.map((g) => DEPT_GPT[groupKey(g).split('/')[0]]);
+  const ids = groups.map((g) => g.needGpt ?? DEPT_GPT[groupKey(g).split('/')[0]]);
   const own = ids.length && ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
   // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
   const norm = col.replace('gpt_path', 'search_norm');
+  // Ghee is filed under dairy (428): let only ghee through there, not feta or labneh kept in oil.
+  if (groups.length === 1 && groups[0].id === 'oil') q = q.not(norm, 'imatch', '(جبن|لبنه|قشطه|فيتا)');
   // Fruit and vegetables need a weight (Fawaz 2026-12-22): picked in the query, so the list is not emptied afterwards.
   if (own.length === 1 && own[0] === 430) q = q.like(col.replace('gpt_path', 'match_key'), '%kgx%');
   return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`)
