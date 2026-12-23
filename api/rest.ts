@@ -31,6 +31,6 @@ export default async function handler(request: Request): Promise<Response> {
   // Prices change a few times a day; every price carries its own update time on the page (fixed rule 5).
   // Vary on the headers that change the answer, so a count request never gets a plain list back.
   out.set('vary', 'prefer, range, accept');
-  out.set('cache-control', up.ok ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400' : 'no-store');
+  out.set('cache-control', up.ok ? 'public, max-age=0, s-maxage=1800, stale-while-revalidate=86400' : 'no-store');
   return new Response(request.method === 'HEAD' ? null : up.body, { status: up.status, headers: out });
 }
