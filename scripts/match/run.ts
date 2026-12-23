@@ -7,19 +7,27 @@ import { plan, type P } from './lib.ts';
 const URL_ = process.env.SUPABASE_URL!, KEY = process.env.SUPABASE_ANON_KEY!;
 const H = { apikey: KEY, authorization: `Bearer ${KEY}` };
 
-async function all<T>(path: string): Promise<T[]> {
+// Pages by id (id > last), not by offset: deep offsets over 120k+ products hit the 20 s statement timeout
+// (Collect prices failed 2026-12-23). Each page is retried twice before giving up.
+async function all<T extends { id: number }>(path: string): Promise<T[]> {
   const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    const r = await fetch(`${URL_}/rest/v1/${path}`, { headers: { ...H, Range: `${from}-${from + 999}` } });
-    if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
-    const page = (await r.json()) as T[];
+  for (let last = 0; ; ) {
+    let page: T[] | null = null;
+    for (const wait of [0, 5000, 20000]) {
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      const r = await fetch(`${URL_}/rest/v1/${path}&id=gt.${last}&limit=1000`, { headers: H });
+      if (r.ok) { page = (await r.json()) as T[]; break; }
+      console.log(`${path} after id ${last}: ${r.status} ${(await r.text()).slice(0, 200)}`);
+    }
+    if (!page) throw new Error(`${path}: failed after id ${last}`);
     out.push(...page);
     if (page.length < 1000) return out;
+    last = page[page.length - 1].id;
   }
 }
 
 const products = await all<{ id: number; name_ar: string; name_en: string | null; unit: string }>('products?select=id,name_ar,name_en,unit&order=id');
-const listings = await all<{ product_id: number; store_id: string; qty: number; pack_count: number }>('listings?select=product_id,store_id,qty,pack_count&order=id');
+const listings = await all<{ id: number; product_id: number; store_id: string; qty: number; pack_count: number }>('listings?select=id,product_id,store_id,qty,pack_count&order=id');
 const byProduct = new Map<number, typeof listings>();
 for (const l of listings) byProduct.set(l.product_id, [...(byProduct.get(l.product_id) ?? []), l]);
 
