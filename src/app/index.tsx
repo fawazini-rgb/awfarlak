@@ -425,7 +425,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
     setRows(null);
     setError(false);
     const groups = groupId ? dept.groups.filter((g) => g.id === groupId) : dept.groups;
-    browseProducts(groups, groupId ? 150 : 120, sub)
+    browseProducts(groups, groupId ? 150 : 120, sub, true)
       .then((r) => alive && setRows(r))
       .catch(() => alive && setError(true));
     return () => {
@@ -478,7 +478,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <FilteredGrid rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}/${subId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
+  return <FilteredGrid sort="cheap" rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}/${subId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
 }
 
 let storeCache: StoreCount[] | null = null;
@@ -606,7 +606,7 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <FilteredGrid rows={rows} width={width} header={header} resetKey={`${storeId}/${deptId ?? ''}/${groupId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني من هالسوق للحين.</Text>} />;
+  return <FilteredGrid sort="cheap" rows={rows} width={width} header={header} resetKey={`${storeId}/${deptId ?? ''}/${groupId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني من هالسوق للحين.</Text>} />;
 }
 
 /** Daily essentials: one shelf per item, cheapest real price first. */

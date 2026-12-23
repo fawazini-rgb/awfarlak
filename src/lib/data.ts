@@ -457,7 +457,7 @@ const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood
   bakery: [422], pantry: [422], drinks: [413], snacks: [422], frozen: [422, 413] };
 
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
-export async function browseProducts(groups: Group[], limit = 60, sub?: Group): Promise<BrowseRow[]> {
+export async function browseProducts(groups: Group[], limit = 60, sub?: Group, cheapest = false): Promise<BrowseRow[]> {
   if (!supabase) {
     return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)) && (!sub || inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), sub)));
   }
@@ -476,6 +476,26 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group): 
     if (sub) q = q.or(groupsOr([sub])); // the finer level (بسمتي inside أرز): words within the tagged group
     const fg = foodGuard(groups);
     if (fg) q = q.not('search_norm', 'imatch', fg);
+    // Rule (Fawaz 2026-12-23): a department opens on its cheapest products, not a random handful. Up to 2,000
+    // of the department's products are priced from the ready copy and the cheapest in stock are shown.
+    if (cheapest) {
+      let iq = consumerOnly(supabase.from('products').select('id').overlaps('tags', groups.map(groupKey)), groups);
+      if (sub) iq = iq.or(groupsOr([sub]));
+      if (fg) iq = iq.not('search_norm', 'imatch', fg);
+      const { data: idRows } = await iq.order('id').limit(2000);
+      const all = (idRows ?? []).map((r: { id: number }) => r.id);
+      const parts = await Promise.all(Array.from({ length: Math.ceil(all.length / 300) }, (_, i) =>
+        supabase!.from('product_cards_fast').select('*').in('product_id', all.slice(i * 300, i * 300 + 300)).not('min_price', 'is', null)));
+      const cards = parts.flatMap((r) => (r.data ?? []) as CardRow[])
+        .sort((a, b) => Number(a.min_price) - Number(b.min_price)).slice(0, limit * 2);
+      const best = cards.map((r) => r.product_id);
+      if (best.length) {
+        const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best);
+        const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+        const priced = (await withPrices(rows, cards)).filter((r) => r.minPrice != null);
+        return priced.sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity)).slice(0, limit);
+      }
+    }
     const { data, error } = await q.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
     if (!error && data?.length) {
       const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
