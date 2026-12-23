@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import createIconSet from '@expo/vector-icons/createIconSet';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -10,7 +10,13 @@ import { useLang } from '@/lib/i18n';
 import type { BrowseRow } from '@/lib/data';
 import { kwd } from '@/lib/pricing';
 
-type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
+import glyphs from './awf-icons.json';
+
+// Only the ~150 Material Community icons the site uses (Fawaz rule 4: speed): the full font was 1.3 MB on every
+// phone visit, this one is 22 KB. A new icon name fails the type check: add it to awf-icons.json and rebuild
+// assets/fonts/awf-icons.ttf with pyftsubset (see git log of this file).
+const MaterialCommunityIcons = createIconSet(glyphs, 'awf-icons', require('../../assets/fonts/awf-icons.ttf'));
+type IconName = keyof typeof glyphs;
 
 /** Icon and tint for each department and special page. */
 export const DEPT_ICON: Record<string, { icon: IconName; tint: string }> = {
