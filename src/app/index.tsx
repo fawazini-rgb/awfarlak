@@ -100,7 +100,7 @@ export default function HomeScreen() {
                 {favs.length > 0 && <Text style={st.count}>{favs.length}</Text>}
               </Pressable>
               <Pressable onPress={() => router.push('/price-index')} style={st.topBtn} accessibilityRole="link">
-                <Text style={st.topBtnText}>مؤشر الغلاء</Text>
+                <Text style={st.topBtnText}>{tr('مؤشر الغلاء', 'Price index')}</Text>
               </Pressable>
               <Pressable onPress={() => router.push('/basket')} style={st.topBtn} accessibilityRole="link">
                 <Text style={st.topBtnText}>{tr('سلة المقاضي', 'Basket')}</Text>
