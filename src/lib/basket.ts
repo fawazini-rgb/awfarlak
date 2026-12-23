@@ -92,11 +92,33 @@ const hListeners = new Set<(t: Trip[]) => void>();
 export function saveTrip(lines: Line[]) {
   if (!lines.length) return;
   const items = lines.map((l) => ({ id: l.id, n: l.n, name: l.name, price: l.offers.length ? Math.min(...l.offers.map((o) => o.price)) : undefined }));
-  trips = [{ date: new Date().toISOString(), items }, ...trips];
-  try { localStorage.setItem(HKEY, JSON.stringify(trips)); } catch { /* private mode */ }
-  for (const l of hListeners) l(trips);
+  const trip = { date: new Date().toISOString(), items };
+  setTrips([trip, ...trips]);
+  for (const f of tripSavers) f(trip);
   clearBasket();
 }
+
+function setTrips(next: Trip[]) {
+  trips = next;
+  try { localStorage.setItem(HKEY, JSON.stringify(trips)); } catch { /* private mode */ }
+  for (const l of hListeners) l(trips);
+}
+
+/** Called with each newly bought basket (the account sync listens here). */
+export const tripSavers = new Set<(t: Trip) => void>();
+
+/** Joins trips kept in the account with the ones on this device; same moment means same trip. Returns those only on the device. */
+export function mergeTrips(remote: Trip[]): Trip[] {
+  const at = (d: string) => new Date(d).getTime();
+  const have = new Set(trips.map((t) => at(t.date)));
+  const remoteAt = new Set(remote.map((t) => at(t.date)));
+  const onlyHere = trips.filter((t) => !remoteAt.has(at(t.date)));
+  const add = remote.filter((t) => !have.has(at(t.date)));
+  if (add.length) setTrips([...trips, ...add].sort((a, b) => at(b.date) - at(a.date)));
+  return onlyHere;
+}
+
+export const getTrips = () => trips;
 
 export function useTrips() {
   const [list, setList] = useState(trips);

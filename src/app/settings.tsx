@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -16,7 +16,10 @@ export default function SettingsScreen() {
   const st = useMemo(() => styles(c), [c]);
   const { prefs, setPrefs } = usePrefs();
   const coops = STORES.filter((s) => s.isCoop);
-  const { session, signInWithGoogle, signOut, deleteAccount } = useAuth();
+  const { session, signInWithEmail, verifyEmailCode, signOut, deleteAccount } = useAuth();
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -77,9 +80,23 @@ export default function SettingsScreen() {
               )}
             </>
           ) : (
-            <Pressable onPress={() => signInWithGoogle().catch(() => setMsg('ما قدرنا نسجّل الدخول.'))} style={st.btn}>
-              <Text style={st.btnText}>الدخول بحساب Google</Text>
-            </Pressable>
+            <View style={{ gap: Spacing.two }}>
+              <Text style={st.sub}>سجّل دخول بإيميلك عشان تنحفظ مشترياتك وسلتك في حسابك للأبد، وتطلع لك على أي جهاز.</Text>
+              <TextInput value={email} onChangeText={setEmail} placeholder="إيميلك" autoCapitalize="none" keyboardType="email-address" style={st.input} accessibilityLabel="الإيميل" />
+              <Pressable onPress={() => signInWithEmail(email.trim()).then(() => { setSent(true); setMsg('أرسلنا لك رابط دخول على إيميلك. افتحه من نفس هالجهاز.'); }).catch(() => setMsg('ما قدرنا نرسل الرابط. تأكد من الإيميل وحاول بعد دقيقة.'))} style={st.btn} disabled={!email.includes('@')}>
+                <Text style={st.btnText}>أرسل لي رابط الدخول</Text>
+              </Pressable>
+              {sent && (
+                <>
+                  <TextInput value={code} onChangeText={setCode} placeholder="أو اكتب الرمز اللي في الإيميل" keyboardType="number-pad" style={st.input} accessibilityLabel="رمز الدخول" />
+                  {code.length >= 6 && (
+                    <Pressable onPress={() => verifyEmailCode(email.trim(), code.trim()).catch(() => setMsg('الرمز غلط أو انتهى.'))} style={st.btnGhost}>
+                      <Text style={st.chipText}>ادخل بالرمز</Text>
+                    </Pressable>
+                  )}
+                </>
+              )}
+            </View>
           )}
           {msg && <Text style={st.sub}>{msg}</Text>}
         </>
@@ -101,6 +118,7 @@ const styles = (c: Palette) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.background },
     inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.two },
+    input: { borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, color: c.text, textAlign: 'right', fontSize: 15 },
     h: { color: c.text, fontSize: 18, fontWeight: '700', marginTop: Spacing.three, textAlign: 'right' },
     sub: { color: c.textSecondary, fontSize: 13, textAlign: 'right' },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

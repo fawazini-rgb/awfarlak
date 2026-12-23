@@ -11,6 +11,7 @@ import { addAllToBasket, addToBasket, boughtBefore, clearBasket, FAMILY_BASKET, 
 import { getOffersMany, productsPlain, searchProducts, type SearchRow } from '@/lib/data';
 import { compare, isLive, kwd, qtyText } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
+import { useTripSync } from '@/lib/trip-sync';
 
 export default function BasketScreen() {
   const c = usePalette();
@@ -21,6 +22,7 @@ export default function BasketScreen() {
   const [q, setQ] = useState('');
   const [found, setFound] = useState<SearchRow[]>([]);
   const trips = useTrips();
+  const sync = useTripSync();
   const bought = useMemo(() => boughtBefore(trips), [trips]);
   const [saved, setSaved] = useState(false);
   // One price load for everything on the page: the basket, what was bought before, and the family basket.
@@ -206,6 +208,9 @@ export default function BasketScreen() {
       {bought.length > 0 && (
         <View style={st.box}>
           <Text style={st.h}>اشتريته قبل ({bought.length})</Text>
+          {sync === 'account' ? <Text style={[st.sub, { color: c.ok }]}>✓ محفوظة في حسابك للأبد</Text> : (
+            <Pressable onPress={() => router.push('/settings')}><Text style={st.linkText}>محفوظة على هالجهاز بس. سجّل دخول بإيميلك عشان تنحفظ للأبد ›</Text></Pressable>
+          )}
           {drops.length > 0 && <Text style={[st.sub, { color: c.ok, fontWeight: '700' }]}>⬇ {drops.length} منها نزل سعره عن آخر مرة اشتريته</Text>}
           {bought.map((b) => {
             const now = cheapest(b.id);
