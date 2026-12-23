@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -21,6 +22,10 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={st.screen} contentContainerStyle={st.inner}>
+      <Pressable onPress={() => router.push('/price-index')} style={st.row} accessibilityRole="link">
+        <Text style={st.label}>📈 مؤشر غلاء الكويت</Text>
+        <Text style={st.sub}>كم صار سعر سلة المقاضي هالشهر ›</Text>
+      </Pressable>
       <Text style={st.h}>منطقتي</Text>
       <View style={st.chips}>
         {AREAS.map((a) => (

@@ -99,6 +99,9 @@ export default function HomeScreen() {
                 <Text style={st.topBtnText}>{tr('تنبيهاتي', 'My alerts')}</Text>
                 {favs.length > 0 && <Text style={st.count}>{favs.length}</Text>}
               </Pressable>
+              <Pressable onPress={() => router.push('/price-index')} style={st.topBtn} accessibilityRole="link">
+                <Text style={st.topBtnText}>مؤشر الغلاء</Text>
+              </Pressable>
               <Pressable onPress={() => router.push('/basket')} style={st.topBtn} accessibilityRole="link">
                 <Text style={st.topBtnText}>{tr('سلة المقاضي', 'Basket')}</Text>
                 {basketN > 0 && <Text style={st.count}>{basketN}</Text>}
