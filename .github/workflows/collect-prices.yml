@@ -8,6 +8,12 @@ on:
       store:
         description: 'maqadhe, sheeel, makani, blink, levelup, mobile2000, telefonati, astore, kdd, kdcow, uploads, instagram or all'
         default: 'all'
+      ig_only:
+        description: 'Instagram: only these accounts (space separated), empty = all'
+        default: ''
+      ig_reread_videos:
+        description: 'Instagram: read recent reels again (1 = yes)'
+        default: ''
 
 concurrency: collect-prices
 
@@ -25,7 +31,7 @@ jobs:
       # Reels (Fawaz 2026-12-23): speech to text with the open faster-whisper model, on the runner, no API cost.
       - name: Speech reader for reels
         if: github.event.inputs.store == '' || github.event.inputs.store == 'all' || github.event.inputs.store == 'instagram'
-        run: pip install -q faster-whisper || echo "speech reader not installed, reels are read from pictures and captions"
+        run: (command -v ffmpeg || sudo apt-get install -y -q ffmpeg) && pip install -q faster-whisper || echo "speech reader not installed, reels are read from pictures and captions"
       - name: Keep the speech model between runs
         uses: actions/cache@v4
         with:
@@ -48,6 +54,8 @@ jobs:
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-haiku-5-5' }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_MAX: ${{ vars.IG_MAX || '80' }}
+          IG_ONLY: ${{ github.event.inputs.ig_only }}
+          IG_REREAD_VIDEOS: ${{ github.event.inputs.ig_reread_videos }}
         run: node --experimental-strip-types --no-warnings scripts/collect/run.ts ${{ github.event.inputs.store || 'all' }}
       - name: Join the same product across stores
         if: always()

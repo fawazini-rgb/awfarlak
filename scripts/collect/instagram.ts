@@ -66,11 +66,11 @@ async function image(url: string): Promise<Anthropic.ImageBlockParam | null> {
  */
 async function readVideo(url: string): Promise<{ frames: Anthropic.ImageBlockParam[]; speech: string }> {
   const none = { frames: [], speech: '' };
-  if (spawnSync('ffmpeg', ['-version']).status !== 0) return none;
+  if (spawnSync('ffmpeg', ['-version']).status !== 0) { console.log('instagram: no ffmpeg, reels read from cover and caption'); return none; }
   const dir = mkdtempSync(join(tmpdir(), 'reel-'));
   try {
     const res = await fetch(url);
-    if (!res.ok) return none;
+    if (!res.ok) { console.log(`instagram: video download ${res.status}`); return none; }
     const buf = Buffer.from(await res.arrayBuffer());
     if (buf.length > 150 * 1024 * 1024) return none;
     const video = join(dir, 'v.mp4');
@@ -88,7 +88,8 @@ async function readVideo(url: string): Promise<{ frames: Anthropic.ImageBlockPar
       speech = (t.stdout ?? '').trim();
     }
     return { frames, speech };
-  } catch {
+  } catch (e) {
+    console.log(`instagram: video not read: ${(e as Error).message.slice(0, 120)}`);
     return none;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -112,6 +113,7 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
   // Random order, so the per-run post limit is shared fairly between accounts.
   const order = Object.entries(accounts).filter(([u]) => !u.startsWith('_')).sort(() => Math.random() - 0.5);
   for (const [username, store] of order) {
+    if (process.env.IG_ONLY && !process.env.IG_ONLY.split(/[ ,]+/).includes(username)) continue;
     if (!ids.includes(store)) { console.log(`instagram: @${username}: unknown store id ${store}`); continue; }
     let media: Media[];
     try {
@@ -130,7 +132,8 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
       continue;
     }
     // Reels/videos: their cover picture plus the caption usually carry the offer.
-    const fresh = media.filter((m) => !done.has(m.id) && Date.parse(m.timestamp) >= since);
+    // IG_REREAD_VIDEOS=1 (a manual run) reads recent reels again, e.g. after reel reading improved.
+    const fresh = media.filter((m) => (!done.has(m.id) || (process.env.IG_REREAD_VIDEOS === '1' && m.media_type === 'VIDEO')) && Date.parse(m.timestamp) >= since);
     const newest = media[0]?.timestamp?.slice(0, 10) ?? '-';
     console.log(`instagram: @${username}: ${media.length} posts seen (newest ${newest}), ${fresh.length} new within ${MAX_AGE_DAYS} days`);
     for (const m of fresh) {
