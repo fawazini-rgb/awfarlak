@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/rest/:table",
+      "destination": "/api/rest?t=:table"
+    },
+    {
       "source": "/((?!api/).*)",
       "has": [
         {
