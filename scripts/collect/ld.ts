@@ -43,6 +43,10 @@ export function productFromLd(html: string, url: string): Item | null {
       name = name.replace(/^\s*اشتر[يِ]? بأفضل الأسعار من [^|]*\|\s*/, '');
       if (!name || !(price > 0) || (offer?.priceCurrency && offer.priceCurrency !== 'KWD')) return null;
       const carton = /_carton$/i.test(url);
+      // Drops multi-packs (".../KW004661_Pack", picture "..._PACK6_1.png") were stored as one piece: a 6-pack of
+      // Al Safi ayran at 0.900 next to one bottle at 0.150 elsewhere (found 2026-12-23). Like cartons, a pack is its
+      // own item with its count in the name.
+      const multi = /_pack$/i.test(url);
       // City Hyper sometimes leaves the count out of the name but not the page address: "m&m's ... 45 جم" at
       // ".../m-m-s-peanut-chocolate-36x45g/" is a box of 36. Used only when one number is the size in the name.
       const slug = url.match(/(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:g|gm|ml|kg|l|ltr)\/?$/i);
@@ -64,6 +68,10 @@ export function productFromLd(html: string, url: string): Item | null {
         const n = JSON.stringify(x.image ?? '').match(/CARTON(\d{1,3})/i)?.[1];
         name = n && Number(n) > 1 ? `${name} - كرتون ${n} حبة` : `${name} - كرتون`;
       }
+      if (multi && parseSize(name).pack === 1) {
+        const n = JSON.stringify(x.image ?? '').match(/PACK(\d{1,3})/i)?.[1];
+        name = n && Number(n) > 1 ? `${name} - ${n} حبة` : `${name} - عبوة متعددة`;
+      }
       const image = [].concat(x.image ?? [])[0] as any;
       return makeItem({
         name,
@@ -75,9 +83,9 @@ export function productFromLd(html: string, url: string): Item | null {
         in_stock: !/OutOfStock|SoldOut|Discontinued/i.test(String(offer?.availability ?? '')),
         // A carton is its own item: its own id, and no barcode join to the single piece (Drops gives cartons the
         // single's barcode or a carton one).
-        external_id: x.sku ? String(x.sku) + (carton ? ':carton' : '') : null,
+        external_id: x.sku ? String(x.sku) + (carton ? ':carton' : multi ? ':pack' : '') : null,
         // Some stores give the barcode as gtin13/gtin; others (Drops) use it as the sku.
-        gtin: carton ? null : normalizeGtin(x.gtin13 ?? x.gtin ?? x.gtin12 ?? x.gtin14 ?? x.gtin8 ?? offer?.gtin13 ?? offer?.gtin) ?? (/^\d{8,14}$/.test(String(x.sku ?? "")) ? normalizeGtin(x.sku) : null),
+        gtin: carton || multi ? null : normalizeGtin(x.gtin13 ?? x.gtin ?? x.gtin12 ?? x.gtin14 ?? x.gtin8 ?? offer?.gtin13 ?? offer?.gtin) ?? (/^\d{8,14}$/.test(String(x.sku ?? "")) ? normalizeGtin(x.sku) : null),
       });
     }
   }

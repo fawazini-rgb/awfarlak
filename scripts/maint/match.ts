@@ -39,7 +39,9 @@ async function all<T>(path: string, cols: string): Promise<T[]> {
 const sizeKey = (mk: string) => mk.split('|')[1] ?? '';
 const words = (mk: string) => new Set((mk.split('|')[0] ?? '').split(' ').filter((w) => w.length >= 2 && !/^\d/.test(w)));
 // Words that make two otherwise similar names different products (milk is not laban, diet is not zero...).
-const CLASH: [RegExp, RegExp][] = [[/حليب/, /(^|\s)(ال)?لبن(\s|$)/], [/دايت|diet/i, /زيرو|zero/i], [/شبيه/, /^(?!.*شبيه)/], [/كفير|كيفير/, /^(?!.*(كفير|كيفير))/]];
+const CLASH: [RegExp, RegExp][] = [[/حليب/, /(^|\s)(ال)?لبن(\s|$)/], [/دايت|diet/i, /زيرو|zero/i], [/شبيه/, /^(?!.*شبيه)/], [/كفير|كيفير/, /^(?!.*(كفير|كيفير))/],
+  // A multi-pack or carton whose count is unknown is never one piece (Drops packs, 2026-12-23).
+  [/عبوه متعدده|عبوة متعددة|كرتون/, /^(?!.*(عبوه متعدده|عبوة متعددة|كرتون))/]];
 const clash = (a: string, b: string) => CLASH.some(([x, y]) => (x.test(a) && y.test(b) && !x.test(b)) || (x.test(b) && y.test(a) && !x.test(a)));
 const jaccard = (a: Set<string>, b: Set<string>) => {
   let n = 0;
