@@ -1,5 +1,5 @@
 // Reads schema.org Product data (JSON-LD) from a product page.
-import { decodeEntities, makeItem, mapCategory, normalizeGtin, parseSize, type Item } from './lib.ts';
+import { decodeEntities, makeItem, mapCategory, normalizeGtin, parseSize, westernDigits, type Item } from './lib.ts';
 
 /** schema.org Product on a page: name, price, stock, image, sku. */
 /**
@@ -43,6 +43,15 @@ export function productFromLd(html: string, url: string): Item | null {
       name = name.replace(/^\s*اشتر[يِ]? بأفضل الأسعار من [^|]*\|\s*/, '');
       if (!name || !(price > 0) || (offer?.priceCurrency && offer.priceCurrency !== 'KWD')) return null;
       const carton = /_carton$/i.test(url);
+      // City Hyper sometimes leaves the count out of the name but not the page address: "m&m's ... 45 جم" at
+      // ".../m-m-s-peanut-chocolate-36x45g/" is a box of 36. Used only when one number is the size in the name.
+      const slug = url.match(/(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:g|gm|ml|kg|l|ltr)\/?$/i);
+      if (slug && parseSize(name).pack === 1) {
+        const [a, b] = [slug[1], slug[2]];
+        const sizeIn = (v: string) => new RegExp(`(^|[^\\d.])${v.replace('.', '\\.')}\\s*(جم|غم|غرام|مل|كجم|لتر|g|ml)`, 'i').test(westernDigits(name));
+        const count = sizeIn(b) && !sizeIn(a) ? Number(a) : sizeIn(a) && !sizeIn(b) ? Number(b) : 0;
+        if (Number.isInteger(count) && count > 1 && count <= 100) name = `${name} (${count} حبة)`;
+      }
       // Drops names carry no size; the description ends with it ("... للطبخ والصلصات - 1 لتر"). The size is added
       // to the name, so it shows on the site and the item is compared pack for pack.
       const bare = (n: string) => { const z = parseSize(n); return z.unit === 'pc' && z.pack === 1; };

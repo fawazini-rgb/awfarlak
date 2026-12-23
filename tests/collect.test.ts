@@ -140,3 +140,11 @@ test('Drops cartons are not joined to the single piece by barcode', () => {
   assert.equal(it.gtin, null);
   assert.equal(it.external_id, '6271002162568:carton');
 });
+
+test('City Hyper: the count from the page address when the name has none', () => {
+  const html = `<script type="application/ld+json">{"@type":"Product","name":"ام اند امز شوكولاتة بالفول السوداني 45 جم","sku":"5000159461801","offers":{"price":"14.22","priceCurrency":"KWD"}}</script>`;
+  const it = productFromLd(html, 'https://www.cityhyper.com/ar/grocery/m-m-s-peanut-chocolate-36x45g/')!;
+  assert.equal(it.pack_count, 36); assert.equal(it.qty, 0.045);
+  const one = productFromLd(html, 'https://www.cityhyper.com/ar/grocery/m-m-s-peanut-chocolate-45g/')!;
+  assert.equal(one.pack_count, 1);
+});
