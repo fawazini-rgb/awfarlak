@@ -337,9 +337,9 @@ const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood
   bakery: [422], pantry: [422], drinks: [413], snacks: [422], frozen: [422, 413] };
 
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
-export async function browseProducts(groups: Group[], limit = 60): Promise<BrowseRow[]> {
+export async function browseProducts(groups: Group[], limit = 60, sub?: Group): Promise<BrowseRow[]> {
   if (!supabase) {
-    return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)));
+    return PRODUCTS.filter((p) => groups.some((g) => inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), g)) && (!sub || inGroup(normalize(`${p.nameAr} ${p.nameEn ?? ''}`), sub)));
   }
   // Devices: by Google category only (words confuse "جالكسي" ice cream with Galaxy phones). No word fallback.
   if (groups.every((g) => g.gpt?.length)) {
@@ -353,6 +353,7 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   // Fast path: products are tagged with their groups in the database (0024); one indexed lookup.
   {
     let q = consumerOnly(supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('tags', groups.map(groupKey)), groups);
+    if (sub) q = q.or(groupsOr([sub])); // the finer level (بسمتي inside أرز): words within the tagged group
     const fg = foodGuard(groups);
     if (fg) q = q.not('search_norm', 'imatch', fg);
     const { data, error } = await q.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
@@ -368,6 +369,7 @@ export async function browseProducts(groups: Group[], limit = 60): Promise<Brows
   const results = await Promise.allSettled(
     groups.map(async (g) => {
       let q = consumerOnly(supabase!.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr([g])), [g]);
+      if (sub) q = q.or(groupsOr([sub]));
       if (guard) q = q.not('search_norm', 'imatch', guard);
       const { data, error } = await q.limit(per);
       if (error) throw error;

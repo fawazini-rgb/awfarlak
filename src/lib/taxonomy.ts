@@ -3,7 +3,8 @@
  * normalized name contains one of the group's words (and none of its `not` words).
  * Words are written already normalized (ا not أ, ه not ة, ي not ى) to match `search_norm`.
  */
-export type Group = { id: string; name: string; words: string[]; not?: string[]; /** Google Product Taxonomy ids: when set, browse by these (products.gpt_path) instead of words. */ gpt?: number[] };
+export type Group = { id: string; name: string; words: string[]; not?: string[]; /** Google Product Taxonomy ids: when set, browse by these (products.gpt_path) instead of words. */ gpt?: number[];
+  /** A finer level inside the group, like Lulu's «أرز ← بسمتي» (Fawaz 2026-12-23): picked by words within the group. */ subs?: Group[] };
 export type Department = { id: string; name: string; icon: string; groups: Group[] };
 
 export const DEPARTMENTS: Department[] = [
@@ -56,14 +57,49 @@ export const DEPARTMENTS: Department[] = [
   {
     id: 'pantry', name: 'مواد غذائية أساسية', icon: '🍚',
     groups: [
-      { id: 'rice', name: 'أرز', words: ['ارز', 'رز=', 'بسمتي', 'rice=', 'basmati'], not: ['حليب', 'طحين ارز', 'حلوي', 'زيت'] },
-      { id: 'oil', name: 'زيوت وسمن', words: ['زيت', 'سمن', 'oil=', 'ghee'], not: ['زيت شعر', 'زيت محرك', 'زيت اطفال', 'تونه', 'سردين', 'sardine', 'tuna'] },
-      { id: 'sugar', name: 'سكر وملح', words: ['سكر', 'ملح', 'sugar', 'salt='], not: ['خال من السكر', 'خالي من السكر', 'بدون سكر', 'بدون اضافه', 'sugar free', 'شيبس', 'chips', 'نكتار', 'عصير', 'مشروب', 'زيرو', 'رقائق', 'مغطاه'] },
+      { id: 'rice', name: 'أرز', words: ['ارز', 'رز=', 'بسمتي', 'rice=', 'basmati'], not: ['حليب', 'طحين ارز', 'حلوي', 'زيت'], subs: [
+        { id: 'basmati', name: 'بسمتي', words: ['بسمتي', 'basmati'] },
+        { id: 'white', name: 'أبيض وحبة طويلة', words: ['ابيض', 'حبه طويله', 'long grain', 'white rice'], not: ['بسمتي'] },
+        { id: 'brown', name: 'بني', words: ['بني', 'اسمر', 'brown'] },
+        { id: 'egyptian', name: 'مصري وحبة قصيرة', words: ['مصري', 'كالروز', 'حبه قصيره', 'egyptian', 'calrose'] },
+        { id: 'sushi', name: 'ياباني وسوشي', words: ['سوشي', 'ياباني', 'sushi', 'jasmine', 'ياسمين'] },
+      ] },
+      { id: 'oil', name: 'زيوت وسمن', words: ['زيت', 'سمن', 'oil=', 'ghee'], not: ['زيت شعر', 'زيت محرك', 'زيت اطفال', 'تونه', 'سردين', 'sardine', 'tuna'], subs: [
+        { id: 'sunflower', name: 'دوار الشمس', words: ['دوار الشمس', 'عباد الشمس', 'sunflower'] },
+        { id: 'olive', name: 'زيت زيتون', words: ['زيتون', 'olive'] },
+        { id: 'corn', name: 'ذرة', words: ['ذره', 'corn'] },
+        { id: 'veg', name: 'نباتي وكانولا', words: ['كانولا', 'نباتي', 'canola', 'vegetable oil'] },
+        { id: 'ghee', name: 'سمن', words: ['سمن', 'ghee'] },
+      ] },
+      { id: 'sugar', name: 'سكر وملح', words: ['سكر', 'ملح', 'sugar', 'salt='], not: ['خال من السكر', 'خالي من السكر', 'بدون سكر', 'بدون اضافه', 'sugar free', 'شيبس', 'chips', 'نكتار', 'عصير', 'مشروب', 'زيرو', 'رقائق', 'مغطاه'], subs: [
+        { id: 'sugar', name: 'سكر', words: ['سكر', 'sugar'] },
+        { id: 'salt', name: 'ملح', words: ['ملح', 'salt='] },
+      ] },
       { id: 'flour', name: 'طحين وخلطات', words: ['طحين=', 'دقيق=', 'خميره', 'بيكنج', 'خليط كيك', 'flour'], not: ['معكرونه'] },
-      { id: 'pasta', name: 'معكرونة ونودلز', words: ['معكرونه', 'مكرونه', 'باستا', 'سباغيتي', 'اسباجيتي', 'شعيريه', 'اندومي', 'نودلز', 'pasta', 'noodle', 'spaghetti'] },
-      { id: 'legumes', name: 'بقوليات', words: ['عدس', 'حمص', 'فول=', 'فاصوليا', 'لوبيا', 'برغل', 'lentil', 'chickpea'], not: ['فول سوداني', 'peanut'] },
-      { id: 'canned', name: 'معلبات', words: ['ذره حلوه', 'فول مدمس', 'معلب', 'فطر', 'زيتون', 'مخلل', 'canned', 'olives', 'pickles'], not: ['تونه', 'سردين', 'زيت زيتون'] },
-      { id: 'sauces', name: 'صلصات ومعجون', words: ['صلصه', 'معجون طماطم', 'كاتشب', 'مايونيز', 'خردل', 'مرق', 'ketchup', 'mayonnaise', 'sauce'], not: ['معجون اسنان'] },
+      { id: 'pasta', name: 'معكرونة ونودلز', words: ['معكرونه', 'مكرونه', 'باستا', 'سباغيتي', 'اسباجيتي', 'شعيريه', 'اندومي', 'نودلز', 'pasta', 'noodle', 'spaghetti'], subs: [
+        { id: 'pasta', name: 'معكرونة', words: ['معكرونه', 'مكرونه', 'باستا', 'سباغيتي', 'اسباجيتي', 'pasta', 'spaghetti', 'penne'] },
+        { id: 'vermicelli', name: 'شعيرية', words: ['شعيريه', 'vermicelli'] },
+        { id: 'noodles', name: 'نودلز', words: ['نودلز', 'اندومي', 'noodles', 'indomie'] },
+      ] },
+      { id: 'legumes', name: 'بقوليات', words: ['عدس', 'حمص', 'فول=', 'فاصوليا', 'لوبيا', 'برغل', 'lentil', 'chickpea'], not: ['فول سوداني', 'peanut'], subs: [
+        { id: 'lentils', name: 'عدس', words: ['عدس', 'lentil'] },
+        { id: 'chickpeas', name: 'حمص', words: ['حمص', 'chickpea'] },
+        { id: 'beans', name: 'فول وفاصوليا', words: ['فول=', 'فاصوليا', 'لوبيا', 'beans'] },
+        { id: 'bulgur', name: 'برغل', words: ['برغل', 'bulgur'] },
+      ] },
+      { id: 'canned', name: 'معلبات', words: ['ذره حلوه', 'فول مدمس', 'معلب', 'فطر', 'زيتون', 'مخلل', 'canned', 'olives', 'pickles'], not: ['تونه', 'سردين', 'زيت زيتون'], subs: [
+        { id: 'corn', name: 'ذرة', words: ['ذره حلوه', 'sweet corn'] },
+        { id: 'mushroom', name: 'فطر', words: ['فطر', 'mushroom'] },
+        { id: 'olives', name: 'زيتون', words: ['زيتون', 'olives'] },
+        { id: 'pickles', name: 'مخللات', words: ['مخلل', 'pickles'] },
+        { id: 'foul', name: 'فول مدمس', words: ['فول مدمس', 'foul'] },
+      ] },
+      { id: 'sauces', name: 'صلصات ومعجون', words: ['صلصه', 'معجون طماطم', 'كاتشب', 'مايونيز', 'خردل', 'مرق', 'ketchup', 'mayonnaise', 'sauce'], not: ['معجون اسنان'], subs: [
+        { id: 'ketchup', name: 'كاتشب', words: ['كاتشب', 'ketchup'] },
+        { id: 'mayo', name: 'مايونيز', words: ['مايونيز', 'mayonnaise'] },
+        { id: 'paste', name: 'معجون طماطم', words: ['معجون طماطم', 'tomato paste'] },
+        { id: 'stock', name: 'مرق', words: ['مرق', 'stock'] },
+      ] },
       { id: 'spices', name: 'بهارات', words: ['بهارات', 'بهار', 'كمون', 'كركم', 'فلفل اسود', 'هيل=', 'زعفران', 'قرفه', 'لومي', 'spice', 'cumin', 'saffron', 'cardamom'], not: ['شاي', 'قهوه', 'مشروب'] },
     ],
   },
