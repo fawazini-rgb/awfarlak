@@ -1,0 +1,42 @@
+name: Back up the database
+# Supabase's Free plan keeps no backups (Fawaz approved this backup 2026-12-23). Private repos have no free
+# Actions minutes, so the job runs here, but the dump is encrypted with BACKUP_PASSPHRASE and committed to the
+# PRIVATE repo fawazini-rgb/awfarlak-backups. Nothing is uploaded to this public repo.
+# Secrets: SUPABASE_DB_URL (Session pooler URI), BACKUP_PASSPHRASE, BACKUP_REPO_TOKEN (fine-grained token,
+# Contents: read and write on awfarlak-backups only). The last 8 dumps are kept.
+# Restore: gpg -d backup.dump.gpg > backup.dump && pg_restore --no-owner -d "<db url>" backup.dump
+on:
+  schedule:
+    - cron: '0 1 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Install pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump, encrypt, store in the private repo
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          test -n "$DB_URL" && test -n "$PASS" && test -n "$TOKEN" || { echo "Add the three secrets first"; exit 1; }
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n auth -f /tmp/backup.dump
+          ls -lh /tmp/backup.dump
+          name=awfrlkom-$(date -u +%Y-%m-%d).dump.gpg
+          gpg --batch --yes --pinentry-mode loopback --cipher-algo AES256 --passphrase "$PASS" -c -o "/tmp/$name" /tmp/backup.dump
+          rm /tmp/backup.dump
+          git clone -q --depth 1 "https://x-access-token:$TOKEN@github.com/fawazini-rgb/awfarlak-backups" /tmp/bk
+          cd /tmp/bk && mkdir -p dumps && mv "/tmp/$name" dumps/
+          ls -1 dumps/*.gpg | sort | head -n -8 | xargs -r git rm -q
+          git add dumps && git -c user.name=backup-bot -c user.email=backup-bot@users.noreply.github.com commit -qm "Backup $name"
+          git push -q origin HEAD:main
+          echo "Stored $name"
