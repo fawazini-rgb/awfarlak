@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { I18nManager, Platform, useColorScheme } from 'react-native';
 
+import { AccountSync } from '@/lib/account-sync';
 import { AuthProvider } from '@/lib/auth';
 import { LangProvider } from '@/lib/i18n';
 import { PrefsProvider } from '@/lib/prefs';
@@ -18,6 +19,7 @@ export default function RootLayout() {
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
       <PrefsProvider>
+        <AccountSync />
         <Stack screenOptions={{ headerTitleAlign: 'center', headerStyle: { backgroundColor: '#0B2545' }, headerTintColor: '#ffffff', headerTitleStyle: { fontWeight: '700' } }}>
           <Stack.Screen name="index" options={{ title: 'أوفر لكم' }} />
           <Stack.Screen name="product/[id]" options={{ title: 'المقارنة' }} />

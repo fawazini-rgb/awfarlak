@@ -26,6 +26,9 @@ export function setBasketCount(id: number, n: number) {
 }
 
 export function clearBasket() { save([]); }
+export const getBasket = () => items;
+export function setBasket(next: BasketItem[]) { save(next.map((x) => ({ ...x }))); }
+export function onBasket(f: (b: BasketItem[]) => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 
 export function useBasket() {
   const [list, setList] = useState(items);
