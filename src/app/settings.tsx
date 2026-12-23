@@ -19,6 +19,23 @@ export default function SettingsScreen() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const send = async () => {
+    setBusy(true); setNote(null);
+    try {
+      await signInWithEmail(email.trim());
+      setSent(true);
+      setNote({ ok: true, text: `✓ انرسل الرابط إلى ${email.trim()}. افتح إيميلك (وشوف مجلد Spam إذا ما لقيته)، واضغط الرابط من نفس هالجهاز وبنفس المتصفح.` });
+    } catch (e) {
+      const m = String((e as Error)?.message ?? '');
+      setNote({ ok: false, text: /rate|limit|seconds|security/i.test(m)
+        ? '✗ ما انرسل: طلبت روابط كثيرة ورا بعض. انتظر شوي (دقيقة إلى ساعة) وجرّب مرة ثانية، أو استخدم آخر رابط وصلك.'
+        : '✗ ما انرسل. تأكد إن الإيميل مكتوب صح وجرّب مرة ثانية.' });
+    } finally {
+      setBusy(false);
+    }
+  };
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -71,14 +88,19 @@ export default function SettingsScreen() {
             <View style={{ gap: Spacing.two }}>
               <Text style={st.sub}>سجّل دخول بإيميلك عشان ينحفظ كل شي في حسابك للأبد: مشترياتك السابقة، وسلتك، والمفضلة، ومنطقتك وجمعياتك، وتلقاها على أي جهاز.</Text>
               <TextInput value={email} onChangeText={setEmail} placeholder="إيميلك" autoCapitalize="none" keyboardType="email-address" style={st.input} accessibilityLabel="الإيميل" />
-              <Pressable onPress={() => signInWithEmail(email.trim()).then(() => { setSent(true); setMsg('أرسلنا لك رابط دخول على إيميلك. افتحه من نفس هالجهاز.'); }).catch(() => setMsg('ما قدرنا نرسل الرابط. تأكد من الإيميل وحاول بعد دقيقة.'))} style={st.btn} disabled={!email.includes('@')}>
-                <Text style={st.btnText}>أرسل لي رابط الدخول</Text>
+              <Pressable onPress={send} style={[st.btn, (busy || !email.includes('@')) && { opacity: 0.6 }]} disabled={busy || !email.includes('@')} accessibilityRole="button">
+                <Text style={st.btnText}>{busy ? 'جاري الإرسال...' : sent ? 'أرسل الرابط مرة ثانية' : 'أرسل لي رابط الدخول'}</Text>
               </Pressable>
+              {note && (
+                <View style={[st.note, { borderColor: note.ok ? c.ok : c.warn }]}>
+                  <Text style={[st.noteText, { color: note.ok ? c.ok : c.warn }]}>{note.text}</Text>
+                </View>
+              )}
               {sent && (
                 <>
                   <TextInput value={code} onChangeText={setCode} placeholder="أو اكتب الرمز اللي في الإيميل" keyboardType="number-pad" style={st.input} accessibilityLabel="رمز الدخول" />
                   {code.length >= 6 && (
-                    <Pressable onPress={() => verifyEmailCode(email.trim(), code.trim()).catch(() => setMsg('الرمز غلط أو انتهى.'))} style={st.btnGhost}>
+                    <Pressable onPress={() => verifyEmailCode(email.trim(), code.trim()).catch(() => setNote({ ok: false, text: '✗ الرمز غلط أو انتهى.' }))} style={st.btnGhost}>
                       <Text style={st.chipText}>ادخل بالرمز</Text>
                     </Pressable>
                   )}
@@ -106,6 +128,8 @@ const styles = (c: Palette) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.background },
     inner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.two },
+    note: { borderWidth: 1.5, borderRadius: 10, padding: 12 },
+    noteText: { fontSize: 14, fontWeight: '600', textAlign: 'right', lineHeight: 21 },
     input: { borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, color: c.text, textAlign: 'right', fontSize: 15 },
     h: { color: c.text, fontSize: 18, fontWeight: '700', marginTop: Spacing.three, textAlign: 'right' },
     sub: { color: c.textSecondary, fontSize: 13, textAlign: 'right' },
