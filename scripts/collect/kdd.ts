@@ -17,20 +17,35 @@ export function parseKddCategory(html: string, category: string): Card[] {
     const id = card.match(/data-update='price-(\d+)'/)?.[1] ?? link?.[1].match(/-(\d+)(?:\?|$)/)?.[1];
     if (!link || !id) continue;
     const img = card.match(/<img src="([^"]+)"/)?.[1] ?? null;
-    out.push({ id, name: decodeEntities(link[2]).trim(), url: link[1].replace(/^http:/, 'https:').replace(/\?.*$/, ''), image: img, category });
+    // Some cards link as "<category>?product_id=10330&limit=100": the product id must stay in the address, or every
+    // product of the category was read from (and linked to) the category page (found 2026-12-23: 63 listings).
+    const raw = decodeEntities(link[1]).replace(/^http:/, 'https:');
+    const pid = raw.match(/[?&]product_id=(\d+)/)?.[1];
+    const url = pid ? `${raw.replace(/\?.*$/, '')}?product_id=${pid}` : raw.replace(/\?.*$/, '');
+    out.push({ id, name: decodeEntities(link[2]).trim(), url, image: img, category });
   }
   return out;
 }
 
-/** The pack and price on a product page: the selected option, e.g. "كرتون - 30 حبة (KD 2.850)". */
-export function parseKddProduct(html: string): { pack: string; count: number; price: number; inStock: boolean } | null {
-  const opt = html.match(/<option value="\d+"(?: selected)?>\s*([^<(]+?)\s*\(KD ([0-9.]+)\)/);
-  const price = opt ? Number(opt[2]) : Number(html.match(/class="price">KD ([0-9.]+)/)?.[1] ?? NaN);
-  if (!Number.isFinite(price) || price <= 0) return null;
-  const pack = opt?.[1].trim() ?? '';
-  const count = Number(pack.match(/(\d+)\s*(?:حبة|حبات|قطع|قطعة|pcs|pieces)/i)?.[1] ?? 1);
+/**
+ * Every pack a product page sells, e.g. "كرتون - 12 حبات (KD 12.000)" and "حبة (KD 1.000)" (Fawaz 2026-12-23: show
+ * the single piece too, with the carton as another choice). Only the options of this page's own product.
+ */
+export function parseKddProduct(html: string, pid?: string): { packs: { option: string; pack: string; count: number; price: number }[]; inStock: boolean } | null {
+  const sel = (pid ? html.match(new RegExp(`<select[^>]*data-pid="${pid}"[^>]*>([\\s\\S]*?)</select>`)) : null)?.[1]
+    ?? html.match(/<select name="option\[\d+\]"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
+  const packs = [...sel.matchAll(/<option value="(\d+)"[^>]*>\s*([^<(]+?)\s*\(KD ([0-9.]+)\)/g)].map((m) => {
+    const pack = m[2].trim();
+    const count = /كرتون|صندوق|علبة كبيرة/.test(pack) || /\d/.test(pack) ? Number(pack.match(/(\d+)\s*(?:حبة|حبات|قطع|قطعة|pcs|pieces)/i)?.[1] ?? 1) : 1;
+    return { option: m[1], pack, count, price: Number(m[3]) };
+  }).filter((x) => x.price > 0);
+  if (!packs.length) {
+    const price = Number(html.match(/class="price">KD ([0-9.]+)/)?.[1] ?? NaN);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    packs.push({ option: '', pack: '', count: 1, price });
+  }
   const stock = html.match(/التوفر:<\/span>\s*<span[^>]*>\s*([^<]+)/)?.[1] ?? '';
-  return { pack, count, price, inStock: !/غير|نفذ|نفد|out/i.test(stock) };
+  return { packs, inStock: !/غير|نفذ|نفد|out/i.test(stock) };
 }
 
 export async function collectKdd(): Promise<Item[]> {
@@ -49,21 +64,24 @@ export async function collectKdd(): Promise<Item[]> {
   const items: Item[] = [];
   for (const c of cards.values()) {
     const html = await politeGet(encodeURI(decodeURI(c.url)));
-    const p = html && parseKddProduct(html);
+    const p = html && parseKddProduct(html, c.id);
     if (!p) continue;
     // KDD names carry no brand; the pack goes in the name so the size parser counts the carton.
     const brand = /^(كي دي دي|KDD)/i.test(c.name) ? '' : 'كي دي دي ';
-    const pack = p.count > 1 ? ` (كرتون ${p.count} حبة)` : '';
-    items.push(makeItem({
-      name: `${brand}${c.name}${pack}`,
-      url: c.url,
-      price: p.price,
-      old_price: null,
-      image: c.image,
-      in_stock: p.inStock,
-      external_id: c.id,
-      category: mapCategory(`${c.category} ${c.name}`),
-    }));
+    // The carton keeps the product's old id (its listing stays); a single piece is its own item.
+    const carton = p.packs.find((x) => x.count > 1);
+    for (const x of p.packs) {
+      items.push(makeItem({
+        name: `${brand}${c.name}${x.count > 1 ? ` (كرتون ${x.count} حبة)` : ''}`,
+        url: c.url,
+        price: x.price,
+        old_price: null,
+        image: c.image,
+        in_stock: p.inStock,
+        external_id: x === carton || (!carton && x === p.packs[0]) ? c.id : `${c.id}:${x.option || 'piece'}`,
+        category: mapCategory(`${c.category} ${c.name}`),
+      }));
+    }
   }
   console.log(`kdd: ${items.length} items with prices`);
   return items;
