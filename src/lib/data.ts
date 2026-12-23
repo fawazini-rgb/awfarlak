@@ -57,7 +57,7 @@ let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = '
 /** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
 /** A weight in kilograms or grams is part of the product's key ("|0.5kgx1"). */
 export const hasKg = (matchKey?: string | null) => /\|[\d.]+kgx\d+$/.test(matchKey ?? '');
-async function withPrices<T extends SearchRow>(all: T[]): Promise<T[]> {
+async function withPrices<T extends SearchRow>(all: T[], prefetched?: CardRow[]): Promise<T[]> {
   // Accessories and secondary goods (Fawaz 2026-12-21) and services: never shown, wherever the list comes from.
   // Fawaz 2026-12-22 (rule): every fruit and vegetable shows its weight in kilograms; one without a stated weight
   // (a carton, a bag, "1 piece") is not shown at all.
@@ -66,7 +66,7 @@ async function withPrices<T extends SearchRow>(all: T[]): Promise<T[]> {
   const ids = rows.map((r) => r.id);
   // One call: prices, stores and the best real discount, ready per product (0028, rebuilt after each collection).
   if (cardsReady) {
-    const fast = await supabase.from('product_cards_fast').select('*').in('product_id', ids);
+    const fast = prefetched ? { data: prefetched, error: null } : await supabase.from('product_cards_fast').select('*').in('product_id', ids);
     if (!fast.error) {
       const by = new Map(((fast.data ?? []) as CardRow[]).map((b) => [b.product_id, b]));
       return rows.map((r) => {
@@ -524,17 +524,28 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group): 
 export async function topProducts(limit = 60): Promise<BrowseRow[]> {
   if (!supabase) return PRODUCTS.slice(0, limit);
   // The ready copy (product_cards_fast), not the live product_best view: that one took 15-23 s (measured 2026-12-23).
-  const { data: best, error } = await supabase.from('product_cards_fast').select('product_id').gte('store_count', 2).order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit * 3);
-  if (error) throw error;
+  // On the live site one cached call (api/top.ts) brings all three reads; elsewhere, or if it fails, the reads run here.
+  const live = typeof window !== 'undefined' && /(^|\.)awfrlkom\.com$/.test(window.location.hostname);
+  const bundle: { best: { product_id: number }[]; products: unknown[]; cards: CardRow[] } | null = live
+    ? await fetch(`/api/top?n=${limit * 3}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    : null;
+  let best = bundle?.best;
+  let data = bundle?.products as unknown[] | null | undefined;
+  if (!bundle) {
+    const res = await supabase.from('product_cards_fast').select('product_id').gte('store_count', 2).order('store_count', { ascending: false }).order('product_id', { ascending: false }).limit(limit * 3);
+    if (res.error) throw res.error;
+    best = res.data ?? [];
+    if (!best.length) return [];
+    data = (await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best.map((b) => b.product_id))).data;
+  }
   if (!best?.length) return [];
-  const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best.map((b) => b.product_id));
   const order = new Map(best.map((b, i) => [b.product_id, i]));
   const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[])
     .filter((r) => strictlyInScope(r.name_ar) && consumerOk(r.gpt_path, r.name_ar))
     .map((r) => ({ ...toProduct(r), imageUrl: r.image_url }))
     .sort((a, b) => order.get(a.id)! - order.get(b.id)!)
     .slice(0, limit);
-  return withPrices(rows);
+  return withPrices(rows, bundle?.cards);
 }
 
 /** «الأكثر مقارنة» as a full page (Fawaz 2026-12-22: it should become the fullest section): every product sold by two
