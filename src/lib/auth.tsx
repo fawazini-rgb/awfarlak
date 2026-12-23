@@ -13,6 +13,8 @@ type Auth = {
   session: Session | null;
   ready: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string) => Promise<void>;
+  verifyEmailCode: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 };
@@ -21,6 +23,8 @@ const Ctx = createContext<Auth>({
   session: null,
   ready: false,
   signInWithGoogle: async () => {},
+  signInWithEmail: async () => {},
+  verifyEmailCode: async () => {},
   signOut: async () => {},
   deleteAccount: async () => {},
 });
@@ -64,6 +68,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  /** Email sign-in: Supabase sends a link (and, if the email template shows it, a 6-digit code). No password. */
+  async function signInWithEmail(email: string) {
+    if (!supabase) throw new Error('not configured');
+    const redirect = Platform.OS === 'web' ? window.location.origin + window.location.pathname : Linking.createURL('auth-callback');
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
+    if (error) throw error;
+  }
+
+  async function verifyEmailCode(email: string, code: string) {
+    if (!supabase) throw new Error('not configured');
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
+    if (error) throw error;
+  }
+
   async function signOut() {
     await supabase?.auth.signOut();
   }
@@ -76,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   }
 
-  return <Ctx.Provider value={{ session, ready, signInWithGoogle, signOut, deleteAccount }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ session, ready, signInWithGoogle, signInWithEmail, verifyEmailCode, signOut, deleteAccount }}>{children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);
