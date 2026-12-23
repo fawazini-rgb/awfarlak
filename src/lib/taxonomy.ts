@@ -67,10 +67,10 @@ export const DEPARTMENTS: Department[] = [
   {
     id: 'bakery', name: 'مخبوزات وفطور', icon: '🍞',
     groups: [
-      { id: 'bread', name: 'خبز وصمون وتوست', words: ['خبز', 'صمون', 'توست', 'تورتيلا', 'كرواسون', 'رقاق', 'bread', 'buns'], not: ['فتات', 'محمصه'] },
-      { id: 'cereal', name: 'حبوب الإفطار', words: ['كورن فليكس', 'شوفان', 'cereal', 'oats', 'كورنفليكس', 'جرانولا'] },
-      { id: 'spreads', name: 'عسل ومربى وأدهان', words: ['عسل', 'مربي', 'نوتيلا', 'طحينه', 'زبده فول سوداني', 'honey', 'jam=', 'nutella'], not: ['شامبو', 'صابون', 'حبوب', 'تشيريوز', 'رقائق', 'حمص'] },
-      { id: 'cake', name: 'كيك ومعجنات', words: ['كيك', 'كعك', 'مافن', 'دونات', 'cake='], not: ['خليط كيك'] },
+      { id: 'bread', name: 'خبز وصمون وتوست', needGpt: [1876], words: ['خبز', 'صمون', 'توست', 'تورتيلا', 'كرواسون', 'رقاق', 'bread', 'buns'], not: ['فتات', 'محمصه'] },
+      { id: 'cereal', name: 'حبوب الإفطار', needGpt: [431], words: ['كورن فليكس', 'شوفان', 'cereal', 'oats', 'كورنفليكس', 'جرانولا'] },
+      { id: 'spreads', name: 'عسل ومربى وأدهان', needGpt: [427, 5740, 4748], words: ['عسل', 'مربي', 'نوتيلا', 'طحينه', 'زبده فول سوداني', 'honey', 'jam=', 'nutella'], not: ['شامبو', 'صابون', 'حبوب', 'تشيريوز', 'رقائق', 'حمص'] },
+      { id: 'cake', name: 'كيك ومعجنات', needGpt: [1876, 2660], words: ['كيك', 'كعك', 'مافن', 'دونات', 'cake='], not: ['خليط كيك'] },
     ],
   },
   {
@@ -94,53 +94,53 @@ export const DEPARTMENTS: Department[] = [
         { id: 'sugar', name: 'سكر', words: ['سكر', 'sugar'] },
         { id: 'salt', name: 'ملح', words: ['ملح', 'salt='] },
       ] },
-      { id: 'flour', name: 'طحين وخلطات', words: ['طحين=', 'دقيق=', 'خميره', 'بيكنج', 'خليط كيك', 'flour'], not: ['معكرونه'] },
-      { id: 'pasta', name: 'معكرونة ونودلز', words: ['معكرونه', 'مكرونه', 'باستا', 'سباغيتي', 'اسباجيتي', 'شعيريه', 'اندومي', 'نودلز', 'pasta', 'noodle', 'spaghetti'], subs: [
+      { id: 'flour', name: 'طحين وخلطات', needGpt: [2660, 431], words: ['طحين=', 'دقيق=', 'خميره', 'بيكنج', 'خليط كيك', 'flour'], not: ['معكرونه'] },
+      { id: 'pasta', name: 'معكرونة ونودلز', needGpt: [434], words: ['معكرونه', 'مكرونه', 'باستا', 'سباغيتي', 'اسباجيتي', 'شعيريه', 'اندومي', 'نودلز', 'pasta', 'noodle', 'spaghetti'], subs: [
         { id: 'pasta', name: 'معكرونة', words: ['معكرونه', 'مكرونه', 'باستا', 'سباغيتي', 'اسباجيتي', 'pasta', 'spaghetti', 'penne'] },
         { id: 'vermicelli', name: 'شعيرية', words: ['شعيريه', 'vermicelli'] },
         { id: 'noodles', name: 'نودلز', words: ['نودلز', 'اندومي', 'noodles', 'indomie'] },
       ] },
-      { id: 'legumes', name: 'بقوليات', words: ['عدس', 'حمص', 'فول=', 'فاصوليا', 'لوبيا', 'برغل', 'lentil', 'chickpea'], not: ['فول سوداني', 'peanut'], subs: [
+      { id: 'legumes', name: 'بقوليات', needGpt: [430, 431], words: ['عدس', 'حمص', 'فول=', 'فاصوليا', 'لوبيا', 'برغل', 'lentil', 'chickpea'], not: ['فول سوداني', 'peanut'], subs: [
         { id: 'lentils', name: 'عدس', words: ['عدس', 'lentil'] },
         { id: 'chickpeas', name: 'حمص', words: ['حمص', 'chickpea'] },
         { id: 'beans', name: 'فول وفاصوليا', words: ['فول=', 'فاصوليا', 'لوبيا', 'beans'] },
         { id: 'bulgur', name: 'برغل', words: ['برغل', 'bulgur'] },
       ] },
-      { id: 'canned', name: 'معلبات', words: ['ذره حلوه', 'فول مدمس', 'معلب', 'فطر', 'زيتون', 'مخلل', 'canned', 'olives', 'pickles'], not: ['تونه', 'سردين', 'زيت زيتون'], subs: [
+      { id: 'canned', name: 'معلبات', needGpt: [427, 430, 432, 2423], words: ['ذره حلوه', 'فول مدمس', 'معلب', 'فطر', 'زيتون', 'مخلل', 'canned', 'olives', 'pickles'], not: ['تونه', 'سردين', 'زيت زيتون'], subs: [
         { id: 'corn', name: 'ذرة', words: ['ذره حلوه', 'sweet corn'] },
         { id: 'mushroom', name: 'فطر', words: ['فطر', 'mushroom'] },
         { id: 'olives', name: 'زيتون', words: ['زيتون', 'olives'] },
         { id: 'pickles', name: 'مخللات', words: ['مخلل', 'pickles'] },
         { id: 'foul', name: 'فول مدمس', words: ['فول مدمس', 'foul'] },
       ] },
-      { id: 'sauces', name: 'صلصات ومعجون', words: ['صلصه', 'معجون طماطم', 'كاتشب', 'مايونيز', 'خردل', 'مرق', 'ketchup', 'mayonnaise', 'sauce'], not: ['معجون اسنان'], subs: [
+      { id: 'sauces', name: 'صلصات ومعجون', needGpt: [427, 2660], words: ['صلصه', 'معجون طماطم', 'كاتشب', 'مايونيز', 'خردل', 'مرق', 'ketchup', 'mayonnaise', 'sauce'], not: ['معجون اسنان'], subs: [
         { id: 'ketchup', name: 'كاتشب', words: ['كاتشب', 'ketchup'] },
         { id: 'mayo', name: 'مايونيز', words: ['مايونيز', 'mayonnaise'] },
         { id: 'paste', name: 'معجون طماطم', words: ['معجون طماطم', 'tomato paste'] },
         { id: 'stock', name: 'مرق', words: ['مرق', 'stock'] },
       ] },
-      { id: 'spices', name: 'بهارات', words: ['بهارات', 'بهار', 'كمون', 'كركم', 'فلفل اسود', 'هيل=', 'زعفران', 'قرفه', 'لومي', 'spice', 'cumin', 'saffron', 'cardamom'], not: ['شاي', 'قهوه', 'مشروب'] },
+      { id: 'spices', name: 'بهارات', needGpt: [4608], words: ['بهارات', 'بهار', 'كمون', 'كركم', 'فلفل اسود', 'هيل=', 'زعفران', 'قرفه', 'لومي', 'spice', 'cumin', 'saffron', 'cardamom'], not: ['شاي', 'قهوه', 'مشروب'] },
     ],
   },
   {
     id: 'drinks', name: 'مشروبات', icon: '🥤',
     groups: [
-      { id: 'water', name: 'مياه', words: ['مياه', 'ماء=', 'water='], not: ['ماء ورد', 'مزيل عرق', 'micellar', 'تواليت', 'عطر', 'edt'], subs: [
+      { id: 'water', name: 'مياه', needGpt: [420], words: ['مياه', 'ماء=', 'water='], not: ['ماء ورد', 'مزيل عرق', 'micellar', 'تواليت', 'عطر', 'edt'], subs: [
         { id: 'still', name: 'مياه شرب', words: ['مياه', 'ماء=', 'water='], not: ['فوار', 'غازيه', 'sparkling'] },
         { id: 'sparkling', name: 'مياه فوارة', words: ['فوار', 'غازيه', 'sparkling'] },
       ] },
-      { id: 'juice', name: 'عصائر', words: ['عصير', 'نكتار', 'juice', 'nectar', 'شراب'], subs: [
+      { id: 'juice', name: 'عصائر', needGpt: [2887, 8036, 6848], words: ['عصير', 'نكتار', 'juice', 'nectar', 'شراب'], subs: [
         { id: 'orange', name: 'برتقال', words: ['برتقال', 'orange'] },
         { id: 'apple', name: 'تفاح', words: ['تفاح', 'apple'] },
         { id: 'mango', name: 'مانجو', words: ['مانجو', 'mango'] },
         { id: 'mixed', name: 'مشكل وكوكتيل', words: ['مشكل', 'كوكتيل', 'mixed', 'cocktail', 'فواكه'] },
       ] },
-      { id: 'soda', name: 'مشروبات غازية', words: ['بيبسي', 'كولا', 'سفن اب', 'ميرندا', 'سبرايت', 'فانتا', 'ماونتن', 'غازي', 'pepsi', 'cola', '7up', 'sprite', 'fanta'], subs: [
+      { id: 'soda', name: 'مشروبات غازية', needGpt: [2628, 420, 8036], words: ['بيبسي', 'كولا', 'سفن اب', 'ميرندا', 'سبرايت', 'فانتا', 'ماونتن', 'غازي', 'pepsi', 'cola', '7up', 'sprite', 'fanta'], subs: [
         { id: 'cola', name: 'كولا', words: ['بيبسي', 'كولا', 'pepsi', 'cola'], not: ['دايت', 'زيرو', 'diet', 'zero'] },
         { id: 'lemon', name: 'ليمون', words: ['سفن اب', 'سبرايت', '7up', 'sprite', 'ليمون'], not: ['دايت', 'زيرو', 'diet', 'zero'] },
         { id: 'diet', name: 'دايت وزيرو', words: ['دايت', 'زيرو', 'diet', 'zero'] },
       ] },
-      { id: 'hot', name: 'شاي وقهوة', words: ['شاي', 'قهوه', 'نسكافيه', 'كابتشينو', 'هيل=', 'tea=', 'coffee', 'nescafe'], not: ['ملعقه شاي', 'كوب='], subs: [
+      { id: 'hot', name: 'شاي وقهوة', needGpt: [1868, 2073], words: ['شاي', 'قهوه', 'نسكافيه', 'كابتشينو', 'هيل=', 'tea=', 'coffee', 'nescafe'], not: ['ملعقه شاي', 'كوب='], subs: [
         { id: 'tea', name: 'شاي', words: ['شاي', 'tea='], not: ['كرك'] },
         { id: 'karak', name: 'كرك', words: ['كرك', 'karak'] },
         { id: 'instant', name: 'قهوة سريعة', words: ['سريعه', 'نسكافيه', 'nescafe', 'instant', '3 في 1', '3in1'] },
@@ -153,30 +153,30 @@ export const DEPARTMENTS: Department[] = [
   {
     id: 'snacks', name: 'سناكات وحلويات', icon: '🍫',
     groups: [
-      { id: 'chips', name: 'شيبس', words: ['شيبس', 'chips', 'برينجلز', 'pringles', 'دوريتوس', 'ليز=', 'بفك', 'فشار', 'popcorn'], subs: [
+      { id: 'chips', name: 'شيبس', needGpt: [423], words: ['شيبس', 'chips', 'برينجلز', 'pringles', 'دوريتوس', 'ليز=', 'بفك', 'فشار', 'popcorn'], subs: [
         { id: 'potato', name: 'شيبس بطاطس', words: ['شيبس', 'chips', 'برينجلز', 'pringles', 'ليز='], not: ['دوريتوس', 'tortilla'] },
         { id: 'tortilla', name: 'تورتيلا وذرة', words: ['دوريتوس', 'تورتيلا', 'tortilla', 'بفك', 'ذره'] },
         { id: 'popcorn', name: 'فشار', words: ['فشار', 'popcorn'] },
       ] },
-      { id: 'choc', name: 'شوكولاتة', words: ['شوكولا', 'chocolate', 'كيت كات', 'سنيكرز', 'جالكسي', 'مارس=', 'كيندر', 'kitkat', 'snickers'], not: ['قهوه', 'نسكافيه', 'رقائق', 'مشروب', 'حليب كاكاو', 'موكا', 'حبوب'], subs: [
+      { id: 'choc', name: 'شوكولاتة', needGpt: [4748, 1876], words: ['شوكولا', 'chocolate', 'كيت كات', 'سنيكرز', 'جالكسي', 'مارس=', 'كيندر', 'kitkat', 'snickers'], not: ['قهوه', 'نسكافيه', 'رقائق', 'مشروب', 'حليب كاكاو', 'موكا', 'حبوب'], subs: [
         { id: 'bars', name: 'ألواح', words: ['كيت كات', 'سنيكرز', 'مارس=', 'kitkat', 'snickers', 'لوح', 'bar='] },
         { id: 'boxes', name: 'علب وهدايا', words: ['علبه', 'هديه', 'box', 'gift', 'تشكيله'] },
         { id: 'dark', name: 'داكنة', words: ['داكن', 'dark'] },
         { id: 'kids', name: 'للأطفال', words: ['كيندر', 'kinder', 'سمارتيز', 'smarties'] },
       ] },
-      { id: 'biscuit', name: 'بسكويت وويفر', words: ['بسكويت', 'biscuit', 'كوكيز', 'cookies', 'ويفر', 'wafer', 'اوريو', 'oreo'], subs: [
+      { id: 'biscuit', name: 'بسكويت وويفر', needGpt: [1876, 4748], words: ['بسكويت', 'biscuit', 'كوكيز', 'cookies', 'ويفر', 'wafer', 'اوريو', 'oreo'], subs: [
         { id: 'cookies', name: 'كوكيز', words: ['كوكيز', 'cookies'] },
         { id: 'wafer', name: 'ويفر', words: ['ويفر', 'wafer'] },
         { id: 'sandwich', name: 'محشي', words: ['اوريو', 'oreo', 'محشي', 'كريمه', 'cream'] },
         { id: 'plain', name: 'سادة وشاي', words: ['شاي', 'دايجستف', 'digestive', 'ماري', 'marie', 'سادة'] },
       ] },
-      { id: 'nuts', name: 'مكسرات وتمور', words: ['مكسرات', 'فستق', 'كاجو', 'لوز', 'فول سوداني', 'بندق', 'تمر', 'nuts', 'dates', 'almond', 'cashew', 'pistachio'], not: ['حليب لوز', 'شوكولا', 'نوتيلا', 'كريمه', 'حلاوه', 'حبوب', 'موسيلي'], subs: [
+      { id: 'nuts', name: 'مكسرات وتمور', needGpt: [433, 430, 423], words: ['مكسرات', 'فستق', 'كاجو', 'لوز', 'فول سوداني', 'بندق', 'تمر', 'nuts', 'dates', 'almond', 'cashew', 'pistachio'], not: ['حليب لوز', 'شوكولا', 'نوتيلا', 'كريمه', 'حلاوه', 'حبوب', 'موسيلي'], subs: [
         { id: 'dates', name: 'تمور', words: ['تمر', 'dates'] },
         { id: 'nutsmix', name: 'مكسرات مشكلة', words: ['مشكل', 'mix', 'مكسرات'] },
         { id: 'pist', name: 'فستق وكاجو ولوز', words: ['فستق', 'كاجو', 'لوز', 'pistachio', 'cashew', 'almond', 'بندق'] },
         { id: 'peanut', name: 'فول سوداني', words: ['فول سوداني', 'peanut'] },
       ] },
-      { id: 'sweets', name: 'حلويات وعلك', words: ['حلاوه', 'حلوي', 'علك', 'مصاص', 'جيلي', 'candy', 'gum=', 'جيلاتين'], not: ['مشروب'] },
+      { id: 'sweets', name: 'حلويات وعلك', needGpt: [4748, 5740], words: ['حلاوه', 'حلوي', 'علك', 'مصاص', 'جيلي', 'candy', 'gum=', 'جيلاتين'], not: ['مشروب'] },
     ],
   },
   {
@@ -185,7 +185,7 @@ export const DEPARTMENTS: Department[] = [
       { id: 'fchicken', name: 'دجاج مجمد', words: ['دجاج مجمد', 'دجاج كامل مجمد', 'صدور دجاج مجمد', 'frozen chicken', 'ناجتس', 'nuggets', 'تندرز', 'برجر دجاج'] },
       { id: 'fmeat', name: 'لحوم مجمدة', words: ['لحم مجمد', 'مفروم مجمد', 'برجر لحم', 'كباب مجمد', 'frozen beef', 'frozen meat'] },
       { id: 'fseafood', name: 'أسماك وروبيان مجمد', words: ['سمك مجمد', 'روبيان مجمد', 'فيليه سمك', 'اصابع سمك', 'frozen fish', 'frozen shrimp', 'fish fingers'] },
-      { id: 'icecream', name: 'آيس كريم', words: ['ايس كريم', 'ايسكريم', 'ice cream', 'مثلجات'] },
+      { id: 'icecream', name: 'آيس كريم', needGpt: [5788], words: ['ايس كريم', 'ايسكريم', 'ice cream', 'مثلجات'] },
       { id: 'frozenveg', name: 'خضار مجمدة وبطاطس', words: ['خضار مجمد', 'بطاطس مقلي', 'فرايز', 'fries', 'بازلاء مجمد', 'frozen vegetables'] },
       { id: 'ready', name: 'وجبات ومعجنات مجمدة', words: ['مجمد', 'frozen', 'سمبوسه', 'بيتزا', 'سبرنج رول', 'باراتا', 'برك=', 'paratha', 'samosa'], not: ['ايس كريم', 'دجاج', 'لحم', 'سمك', 'روبيان'] },
     ],
