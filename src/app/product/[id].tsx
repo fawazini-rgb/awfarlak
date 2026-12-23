@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDi
 
 import { Icon, StoreLogo } from '@/components/ui';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
+import { addToBasket, useBasket } from '@/lib/basket';
 import { toggleAlert, toggleFavorite, useWatches } from '@/lib/favorites';
 import { usePalette } from '@/hooks/use-palette';
 import { getOffers, getProduct, logOutbound, priceHistory, usingSampleData } from '@/lib/data';
@@ -35,6 +36,7 @@ export default function ProductScreen() {
   const wide = width > 900;
   const watches = useWatches();
   const { tr } = useLang();
+  const basket = useBasket();
   const [product, setProduct] = useState<(Product & { imageUrl?: string | null }) | null | undefined>();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState(false);
@@ -104,6 +106,9 @@ export default function ProductScreen() {
                 <Text style={st.primaryText}>{best.url.includes('instagram.com') ? tr('شوف العرض ↗', 'See offer ↗') : tr(`اشترِ من ${best.store.nameAr} ↗`, `Buy at ${best.store.nameAr} ↗`)}</Text>
               </Pressable>
             ) : null}
+            <Pressable onPress={() => addToBasket(product.id)} style={st.secondary} accessibilityRole="button">
+              <Text style={st.secondaryText}>{(() => { const n = basket.find((b) => b.id === product.id)?.n; return n ? `🛒 في السلة (${n}) +` : '🛒 أضف للسلة'; })()}</Text>
+            </Pressable>
             <Pressable onPress={() => toggleAlert(product.id, best?.paid)} style={[st.alertBtn, watches[product.id]?.alert && st.alertOn]} accessibilityRole="switch" accessibilityState={{ checked: !!watches[product.id]?.alert }}>
               <Text style={[st.secondaryText, watches[product.id]?.alert && { color: c.onAccent }]}>{watches[product.id]?.alert ? tr('✓ التنبيه مفعّل', '✓ Alert on') : tr('🔔 نبّهني إذا نزل', '🔔 Alert me on price drop')}</Text>
             </Pressable>

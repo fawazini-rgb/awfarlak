@@ -278,6 +278,62 @@ export async function getOffers(productId: number): Promise<Offer[]> {
   return out;
 }
 
+/** Store offers for many products at once (the shopping basket), in 4 calls instead of 4 per product. */
+export async function getOffersMany(productIds: number[]): Promise<Map<number, Offer[]>> {
+  const out = new Map<number, Offer[]>();
+  if (!productIds.length) return out;
+  if (!supabase) {
+    for (const id of productIds) out.set(id, OFFERS[id] ?? []);
+    return out;
+  }
+  const { data: listings, error } = await supabase
+    .from('listings')
+    .select('id,product_id,url,qty,pack_count,store:stores(id,name_ar,kind,area,delivery_fee,min_order,website,is_coop)')
+    .in('product_id', productIds.slice(0, 200));
+  if (error) throw error;
+  const ids = (listings ?? []).map((l) => l.id);
+  if (!ids.length) return out;
+  const prices: any[] = [];
+  const avgs: any[] = [];
+  for (let i = 0; i < ids.length; i += 300) {
+    const part = ids.slice(i, i + 300);
+    const [{ data: p }, { data: a }] = await Promise.all([
+      supabase.from('latest_prices').select('*').in('listing_id', part),
+      supabase.from('listing_avg30').select('*').in('listing_id', part),
+    ]);
+    prices.push(...(p ?? []));
+    avgs.push(...(a ?? []));
+  }
+  for (const l of listings as any[]) {
+    const regular = prices.find((p) => p.listing_id === l.id && !p.shareholder_only);
+    const share = prices.find((p) => p.listing_id === l.id && p.shareholder_only);
+    if (!regular) continue;
+    const st = l.store;
+    const store: Store = { id: st.id, nameAr: st.name_ar, kind: st.kind, area: st.area, deliveryFee: Number(st.delivery_fee), minOrder: st.min_order, website: st.website, isCoop: st.is_coop };
+    const a = avgs.find((x) => x.listing_id === l.id);
+    const list = out.get(l.product_id) ?? [];
+    list.push({
+      listingId: l.id, store, url: l.url ?? st.website, qty: Number(l.qty), packCount: l.pack_count,
+      price: Number(regular.price), wasPrice: regular.was_price, deal: regular.deal, inStock: regular.in_stock,
+      source: regular.source, observedAt: regular.observed_at, verified: regular.verified,
+      shareholderPrice: share ? Number(share.price) : null,
+      avg30: a && a.n >= 2 ? Number(a.avg_price) : null,
+      rating: null, ratingCount: 0,
+    });
+    out.set(l.product_id, list);
+  }
+  return out;
+}
+
+/** Products by id with their image, no prices (the basket prices them itself). */
+export async function productsPlain(ids: number[]): Promise<(Product & { imageUrl?: string | null })[]> {
+  if (!ids.length) return [];
+  if (!supabase) return PRODUCTS.filter((p) => ids.includes(p.id));
+  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url').in('id', ids.slice(0, 200));
+  if (error) throw error;
+  return ((data ?? []) as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+}
+
 /** Buy links go through here so affiliate tags can be added later without app changes. */
 export async function logOutbound(listingId: number) {
   await supabase?.from('outbound_clicks').insert({ listing_id: listingId });
