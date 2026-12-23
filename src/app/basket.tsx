@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ListPhoto } from '@/components/list-photo';
 import { Icon, StoreLogo } from '@/components/ui';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -62,6 +63,7 @@ export default function BasketScreen() {
   return (
     <ScrollView style={st.screen} contentContainerStyle={st.inner} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'سلة المقاضي' }} />
+      <ListPhoto c={c} />
       <View style={st.box}>
         <Text style={st.h}>أضف صنف</Text>
         <TextInput value={q} onChangeText={setQ} placeholder="اكتب اسم المنتج، مثلاً: حليب المراعي" placeholderTextColor={c.textSecondary} style={st.input} accessibilityLabel="أضف صنف للسلة" />
