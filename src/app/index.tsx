@@ -729,7 +729,7 @@ function CoopsView({ width, onPick }: { width: number; onPick: (id?: string) => 
   const header = (
     <View>
       <View style={st.titleRow}><DeptIcon id={COOPS} size={20} /><Text style={st.deptTitle}>الأسواق المركزية</Text></View>
-      <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>الجمعيات التعاونية بأسعارها وعروضها. اضغط على أي جمعية تشوف كل منتجاتها وأقسامها. السعر المعروض سعر الرف العادي، مو سعر المساهمين.</Text>
+      <Text style={[st.hint, { textAlign: 'right', marginBottom: Spacing.two }]}>الجمعيات التعاونية بأسعارها وعروضها. اضغط على أي جمعية تشوف كل منتجاتها وأقسامها.</Text>
       {stores && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 5, paddingBottom: Spacing.two }}>
           {stores.map((s) => (

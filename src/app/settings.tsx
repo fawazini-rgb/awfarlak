@@ -7,7 +7,6 @@ import { usePalette } from '@/hooks/use-palette';
 import { useAuth } from '@/lib/auth';
 import { usingSampleData } from '@/lib/data';
 import { GOVERNORATES, usePrefs } from '@/lib/prefs';
-import { STORES } from '@/lib/sample-data';
 
 // Kuwait's six governorates only (Fawaz 2026-12-23).
 const AREAS = GOVERNORATES;
@@ -16,7 +15,6 @@ export default function SettingsScreen() {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const { prefs, setPrefs } = usePrefs();
-  const coops = STORES.filter((s) => s.isCoop);
   const { session, signInWithEmail, verifyEmailCode, signOut, deleteAccount } = useAuth();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
@@ -40,20 +38,8 @@ export default function SettingsScreen() {
       </View>
       <Text style={st.sub}>متاجر منطقتك تطلع أول لما يتساوى السعر.</Text>
 
-      <Row st={st} label="احسب التوصيل في السعر النهائي" value={prefs.includeDelivery} onChange={(v) => setPrefs({ includeDelivery: v })} />
       <Row st={st} label="اعرض الأسعار القديمة بالمقارنة" value={prefs.showStale} onChange={(v) => setPrefs({ showStale: v })} />
 
-      <Text style={st.h}>أنا مساهم في</Text>
-      {coops.map((s) => (
-        <Row
-          key={s.id}
-          st={st}
-          label={s.nameAr}
-          value={prefs.coopIds.includes(s.id)}
-          onChange={(v) => setPrefs({ coopIds: v ? [...prefs.coopIds, s.id] : prefs.coopIds.filter((x) => x !== s.id) })}
-        />
-      ))}
-      <Text style={st.sub}>تشوف سعر المساهمين في جمعياتك، والترتيب يتغيّر لك أنت بس.</Text>
 
       {!usingSampleData && (
         <>
