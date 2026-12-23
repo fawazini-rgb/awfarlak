@@ -438,19 +438,24 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  // The finer level inside a group (أرز ← بسمتي), like Lulu's menu (Fawaz 2026-12-23).
+  const [subId, setSubId] = useState<string | undefined>();
+  const group = groupId ? dept.groups.find((g) => g.id === groupId) : undefined;
+  const sub = group?.subs?.find((x) => x.id === subId);
+  useEffect(() => setSubId(undefined), [dept, groupId]);
 
   useEffect(() => {
     let alive = true;
     setRows(null);
     setError(false);
     const groups = groupId ? dept.groups.filter((g) => g.id === groupId) : dept.groups;
-    browseProducts(groups, groupId ? 150 : 120)
+    browseProducts(groups, groupId ? 150 : 120, sub)
       .then((r) => alive && setRows(r))
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
     };
-  }, [dept, groupId, retry]);
+  }, [dept, groupId, sub, retry]);
 
   const header = (
     <View>
@@ -465,6 +470,18 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
           );
         })}
       </View>
+      {group?.subs?.length ? (
+        <View style={[st.chips, { marginTop: 6 }]}>
+          {[{ id: undefined as string | undefined, name: `كل ${group.name}` }, ...group.subs].map((g) => {
+            const on = subId === g.id;
+            return (
+              <Pressable key={g.id ?? 'all'} onPress={() => setSubId(g.id)} style={[st.subChip, on && st.chipOn]} accessibilityState={{ selected: on }}>
+                <Text style={[st.subChipText, on && { color: c.onSel, fontWeight: '700' }]}>{g.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 
@@ -485,7 +502,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <FilteredGrid rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
+  return <FilteredGrid rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}/${subId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
 }
 
 let storeCache: StoreCount[] | null = null;
@@ -891,6 +908,8 @@ const styles = (c: Palette) =>
     chip: { borderWidth: 1, borderColor: c.line, backgroundColor: c.background, borderRadius: Radius.chip, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
     chipOn: { backgroundColor: c.sel, borderColor: c.sel },
     chipText: { color: c.text, fontSize: 14 },
+    subChip: { borderWidth: 1, borderColor: c.line, backgroundColor: c.background, borderRadius: Radius.chip, paddingHorizontal: 12, paddingVertical: 6, minHeight: 34, justifyContent: 'center' },
+    subChipText: { color: c.text, fontSize: 13 },
     hint: { color: c.textSecondary, fontSize: 13, marginVertical: Spacing.two, textAlign: 'auto' },
     center: { alignItems: 'center', gap: Spacing.three },
     text: { color: c.text, textAlign: 'center' },
