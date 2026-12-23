@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BarcodeScanner } from '@/components/barcode-scanner';
 import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
@@ -31,7 +31,7 @@ export default function AddPriceScreen() {
   const [qty, setQty] = useState('1');
   const [pack, setPack] = useState('1');
   const [price, setPrice] = useState('');
-  const [shareholder, setShareholder] = useState(false);
+  const shareholder = false; // shareholder prices are not used any more (Fawaz 2026-12-23)
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -67,7 +67,6 @@ export default function AddPriceScreen() {
       });
       setMsg(status === 'held' ? 'وصلنا السعر! بس هو بعيد عن المعتاد، فبيطلع لما يأكده مستخدم ثاني.' : 'تم! أضفنا سعرك وكسبت نقطة.');
       setPrice('');
-      setShareholder(false);
       const found = await findByCode(code);
       setExisting(found);
     } catch {
@@ -149,12 +148,6 @@ export default function AddPriceScreen() {
       </View>
       <Text style={st.label}>السعر (د.ك)</Text>
       <TextInput value={price} onChangeText={setPrice} style={st.input} keyboardType="decimal-pad" placeholder="0.000" placeholderTextColor={c.textSecondary} />
-      {store?.isCoop && (
-        <View style={st.switchRow}>
-          <Text style={st.text}>هذا سعر مساهمين</Text>
-          <Switch value={shareholder} onValueChange={setShareholder} />
-        </View>
-      )}
       {p > 0 && q > 0 && (
         <Text style={st.sub}>
           {unit === 'L' ? `سعر العلبة: ${(p / n).toFixed(3)} د.ك` : `سعر الوحدة: ${(p / (q * n)).toFixed(3)} د.ك لكل ${UNIT_AR[unit]}`}

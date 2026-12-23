@@ -59,7 +59,7 @@ export type Prefs = {
 
 export const DEFAULT_PREFS: Prefs = {
   area: 'الجهراء',
-  includeDelivery: true,
+  includeDelivery: false,
   coopIds: [],
   showStale: false,
 };

@@ -21,10 +21,9 @@ test('unit price for multipacks and 1+1', () => {
   assert.equal(qtyText({ qty: 1.5, packCount: 6, deal: null }, 'L'), '6 × 1.5 لتر');
 });
 
-test('delivery included only when the user wants it', () => {
+test('delivery fees are never added (Fawaz 2026-12-23)', () => {
   const o = offer({ price: 1, store: store('b', { deliveryFee: 0.5 }) });
-  assert.equal(evaluate(o, 'grocery', DEFAULT_PREFS, now).final, 1.5);
-  assert.equal(evaluate(o, 'grocery', { ...DEFAULT_PREFS, includeDelivery: false }, now).final, 1);
+  assert.equal(evaluate(o, 'grocery', DEFAULT_PREFS, now).final, 1);
 });
 
 test('fake deal when the discounted price is not below the 30-day average', () => {
@@ -43,10 +42,9 @@ test('freshness: grocery 3/14 days, durable 7/30 days', () => {
   assert.equal(compare([offer({ observedAt: at(15) })], 'grocery', { ...DEFAULT_PREFS, showStale: true }, now).length, 1);
 });
 
-test('shareholder price only for the user\'s own co-ops', () => {
+test('shareholder prices are never used: the shelf price only (Fawaz 2026-12-23)', () => {
   const o = offer({ price: 1, shareholderPrice: 0.8, store: store('coop', { isCoop: true }) });
-  assert.equal(evaluate(o, 'grocery', DEFAULT_PREFS, now).paid, 1);
-  assert.equal(evaluate(o, 'grocery', { ...DEFAULT_PREFS, coopIds: ['coop'] }, now).paid, 0.8);
+  assert.equal(evaluate(o, 'grocery', { ...DEFAULT_PREFS, coopIds: ['coop'] }, now).paid, 1);
 });
 
 test('sort: in stock, fresh, cheapest unit, own area first on ties', () => {

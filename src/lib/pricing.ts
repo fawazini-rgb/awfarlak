@@ -44,9 +44,10 @@ export function agoText(hours: number): string {
 }
 
 export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated {
-  const usedShareholder = !!o.shareholderPrice && o.store.isCoop && prefs.coopIds.includes(o.store.id);
-  const paid = usedShareholder ? (o.shareholderPrice as number) : o.price;
-  const delivery = prefs.includeDelivery ? o.store.deliveryFee : 0;
+  // Delivery fees and co-op shareholder prices are not part of the site any more (Fawaz 2026-12-23): the shelf price only.
+  const usedShareholder = false;
+  const paid = o.price;
+  const delivery = 0;
   const final = paid + delivery;
   const items = o.deal === 'b1g1' ? o.packCount * 2 : o.packCount;
   const totalQty = o.qty * items;
