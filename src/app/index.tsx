@@ -84,6 +84,11 @@ export default function HomeScreen() {
                 <Icon name="close-circle" size={20} color={c.textSecondary} />
               </Pressable>
             )}
+            {!searching && (
+              <Pressable onPress={() => router.push('/scan')} style={st.clear} accessibilityRole="button" accessibilityLabel="امسح باركود منتج">
+                <Icon name="barcode-scan" size={22} color={c.textSecondary} />
+              </Pressable>
+            )}
           </View>
           <Pressable onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} style={st.topBtn} accessibilityRole="button" accessibilityLabel="Language">
             <Text style={st.topBtnText}>{lang === 'ar' ? 'English' : 'عربي'}</Text>

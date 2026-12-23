@@ -379,9 +379,16 @@ export async function findByCode(code: string): Promise<Product | null> {
   const c = code.trim();
   if (!c) return null;
   if (!supabase) return (await import('./sample-data')).PRODUCTS.find((p) => p.gtin === c || p.modelNo === c) ?? null;
-  const col = /^[0-9]{8,14}$/.test(c) ? 'gtin' : 'model_no';
-  const { data } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class').eq(col, c).maybeSingle();
-  return data ? toProduct(data as DbProduct) : null;
+  const cols = 'id,gtin,model_no,name_ar,name_en,category,unit,freshness_class';
+  if (!/^[0-9]{8,14}$/.test(c)) {
+    const { data } = await supabase.from('products').select(cols).eq('model_no', c).limit(1);
+    return data?.[0] ? toProduct(data[0] as DbProduct) : null;
+  }
+  // A scanner may read a UPC as 12 digits where the store wrote 13 (leading 0), or the other way round.
+  const bare = c.replace(/^0+/, '');
+  const variants = [...new Set([c, bare, ...[12, 13, 14].map((n) => bare.padStart(n, '0'))])];
+  const { data } = await supabase.from('products').select(cols).in('gtin', variants).limit(1);
+  return data?.[0] ? toProduct(data[0] as DbProduct) : null;
 }
 
 export type BrowseRow = SearchRow;
