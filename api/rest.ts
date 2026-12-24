@@ -5,7 +5,7 @@
 export const config = { runtime: 'edge' };
 
 const PUBLIC = new Set([
-  'products', 'listings', 'latest_prices', 'listing_avg30', 'product_cards_fast', 'product_compare_fast',
+  'products', 'listings', 'latest_prices', 'listing_avg30', 'product_cards_fast', 'product_compare_fast', 'store_cards_fast',
   'product_rating_summary', 'stores', 'store_counts_fast', 'dialect_terms', 'gpt_categories',
 ]);
 

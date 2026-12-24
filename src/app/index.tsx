@@ -554,9 +554,24 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
     let alive = true;
     setRows(null);
     setError(false);
-    storeProducts(storeId, 120, group ? [group] : dept?.groups, world)
-      // A shop in both worlds (Sheeel) shows only this world's goods.
-      .then((r) => alive && setRows(r.filter((x) => (world === 'devices' ? inDeviceWorld(x.gptPath) : consumerOk(x.gptPath, x.nameAr)))))
+    const groups = group ? [group] : dept?.groups;
+    // A shop in both worlds (Sheeel) shows only this world's goods.
+    const keep = (r: BrowseRow[]) => r.filter((x) => (world === 'devices' ? inDeviceWorld(x.gptPath) : consumerOk(x.gptPath, x.nameAr)));
+    // First 300 cheapest on screen at once, then the rest of the store (Al-Nader showed only 120 of 1,286).
+    storeProducts(storeId, 300, groups, world)
+      .then(async (r) => {
+        if (!alive) return;
+        let all = keep(r);
+        setRows(all);
+        for (let off = 300; r.length >= 250 && off < 6000 && alive; off += 1000) {
+          r = await storeProducts(storeId, 1000, groups, world, off);
+          if (!r.length) break;
+          const seen = new Set(all.map((x) => x.id));
+          all = [...all, ...keep(r).filter((x) => !seen.has(x.id))];
+          if (alive) setRows(all);
+          if (r.length < 900) break;
+        }
+      })
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
