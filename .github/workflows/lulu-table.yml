@@ -1,4 +1,4 @@
-name: Load Lulu table
+name: Load store table
 # One-off load of Fawaz's Lulu product table (his request 2026-12-24). The table is kept in the private backups repo.
 on:
   workflow_dispatch:
@@ -6,6 +6,9 @@ on:
       file:
         description: Table file in the backups repo
         default: data/lulu-2026-12-23.json
+      store:
+        description: Store id (lulu or sultan)
+        default: lulu
       dry_run:
         description: Only count, send nothing
         default: 'false'
@@ -26,6 +29,7 @@ jobs:
       - run: node --experimental-strip-types --no-warnings scripts/collect/lulu-table.ts
         env:
           LULU_TABLE: private/${{ github.event.inputs.file }}
+          STORE: ${{ github.event.inputs.store || 'lulu' }}
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
           SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
