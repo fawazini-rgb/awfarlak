@@ -1,7 +1,11 @@
 // Sends collected items to the ingest_items RPC in chunks (or prints them when DRY_RUN is set).
 import type { Item } from './lib.ts';
 
+/** Stores Fawaz removed from the site with all their products (2026-12-25): never sent again, whatever reads them. */
+export const REMOVED_STORES = new Set(['drops', 'ananinja', 'mumzworld', 'lilbaby', 'gulfmart']);
+
 export async function sendItems(store: string, all: Item[]) {
+  if (REMOVED_STORES.has(store)) { console.log(`${store}: removed from the site by Fawaz; nothing sent`); return; }
   // All categories are collected (Fawaz 2026-12-21).
   // A size that rounds to 0 (e.g. "0.0004 kg") breaks the whole batch in the database: count it as one piece instead.
   const items = all.filter((i) => i.price > 0).map((i) => (i.qty > 0 && Number(i.qty.toFixed(3)) > 0 && i.pack_count >= 1 ? i : { ...i, qty: 1, unit: 'pc' as const, pack_count: Math.max(1, Math.round(i.pack_count) || 1) }));
