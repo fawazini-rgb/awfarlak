@@ -399,7 +399,13 @@ export async function packOptions(productId: number, nameAr: string): Promise<Pa
   const PACK = /\s*(?:\(\s*كرتون[^)]*\)|-\s*كرتون(?:\s+\d+\s*حب[هةات]+)?|-\s*\d+\s*حب[هةات]+|-\s*عبوة متعددة)\s*$/;
   const base = nameAr.replace(PACK, '').trim();
   if (base.length < 6) return [];
-  const { data } = await supabase.from('products').select('id,name_ar').like('name_ar', `${base.replace(/[%_]/g, '')}%`).limit(12);
+  // Words matched on search_norm (trigram index); a plain prefix LIKE on name_ar read the whole table (19 s).
+  const norm = (t: string) => t.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const words = norm(base).replace(/[%_*(),.]/g, ' ').split(/\s+/).filter((w) => w.length >= 3).slice(0, 4);
+  if (!words.length) return [];
+  let q = supabase.from('products').select('id,name_ar');
+  for (const w of words) q = q.ilike('search_norm', `%${w}%`);
+  const { data } = await q.limit(40);
   const sibs = ((data ?? []) as { id: number; name_ar: string }[]).filter((p) => p.name_ar === base || p.name_ar.replace(PACK, '').trim() === base);
   if (sibs.length < 2 || !sibs.some((p) => p.id === productId)) return [];
   const { data: cards } = await supabase.from('product_cards_fast').select('product_id,min_price').in('product_id', sibs.map((p) => p.id));
