@@ -36,6 +36,13 @@ jobs:
           # A busy database can leave the page half loaded: try twice, and keep the last good file if both fail.
           node scripts/maint/home-snapshot.mjs /tmp/img/snap/home.json || { sleep 60; node scripts/maint/home-snapshot.mjs /tmp/img/snap/home.json; } || echo "::warning::home snapshot not refreshed (database busy); the previous one stays"
           cd /tmp/img && git add snap && { git diff --cached --quiet && exit 0; git commit -qm "Home snapshot $(date -u +%FT%H:%M)"; for i in 1 2 3; do git pull -q --rebase origin images && git push -q origin images && break; sleep 5; done; }
+      - name: Save each department's first screen
+        # A department's first open waited on the database (36-41 s right after a deploy, measured 2026-12-24).
+        if: github.event_name != 'workflow_run'
+        run: |
+          ids=$(node --experimental-strip-types --no-warnings -e "import('./src/lib/taxonomy.ts').then((t) => console.log(Object.values(t.WORLD_DEPARTMENTS).flat().map((d) => d.id).join(' ')))")
+          for d in $ids; do node scripts/maint/home-snapshot.mjs /tmp/img/snap/dept-$d.json dept:$d || true; done
+          cd /tmp/img && git add snap && { git diff --cached --quiet && exit 0; git commit -qm "Department snapshots $(date -u +%FT%H:%M)"; for i in 1 2 3; do git pull -q --rebase origin images && git push -q origin images && break; sleep 5; done; }
       - name: Save each store page's first screen
         # Store pages too (Fawaz 2026-12-24: store pages were slow). Not after every collector run: every 2 hours,
         # and after a deploy. Stores with at least 20 products shown.

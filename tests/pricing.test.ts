@@ -83,3 +83,14 @@ test('a pack with no count in its name is compared as the same pack (Sebamed wip
   assert.equal(list.length, 2);
   assert.equal(list[0].store.id, 'mumzworld');
 });
+
+test('a carton or a misread size never becomes the best price (0052)', () => {
+  const shelf = (list: Partial<Offer>[]) => compare(list.map((o, i) => offer({ listingId: i, store: store(`s${i}`), ...o })), 'grocery', DEFAULT_PREFS, now, 'kg').map((e) => e.price);
+  // M&M's 45 g: a box of 36 saved as one bag.
+  assert.deepEqual(shelf([{ price: 14.22, qty: 0.045 }, { price: 0.425, qty: 0.045 }, { price: 0.42, qty: 0.045 }]), [0.42, 0.425]);
+  assert.deepEqual(shelf([{ price: 7.4, qty: 0.8 }, { price: 0.84, qty: 0.8 }]), [0.84]);
+  // Same shelf price, one size misread: both stores stay, cheapest first.
+  assert.deepEqual(shelf([{ price: 0.4, qty: 0.002 }, { price: 0.385, qty: 2.25 }]), [0.385, 0.4]);
+  // A single can joined to a carton is still left out.
+  assert.deepEqual(shelf([{ price: 0.2, qty: 0.25, packCount: 24 }, { price: 2.5, qty: 0.25, packCount: 24 }]), [2.5]);
+});

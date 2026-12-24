@@ -148,3 +148,14 @@ test('City Hyper: the count from the page address when the name has none', () =>
   const one = productFromLd(html, 'https://www.cityhyper.com/ar/grocery/m-m-s-peanut-chocolate-45g/')!;
   assert.equal(one.pack_count, 1);
 });
+
+test('sizes: decimal thousands and litres written as ml', () => {
+  const size = (n: string) => { const z = parseSize(n); return [z.qty, z.pack, z.unit]; };
+  assert.deepEqual(size('ميرندا برتقال 1.250 مل'), [1.25, 1, 'L']);
+  assert.deepEqual(size('ندى لبن كامل الدسم 1.750 مل'), [1.75, 1, 'L']);
+  assert.deepEqual(size('سفن أب مشروب غازي خالي من السكر 1.25ml'), [1.25, 1, 'L']);
+  assert.deepEqual(size('سيارا دجاج كامل 1.3 جم'), [1.3, 1, 'kg']);
+  assert.deepEqual(size('سجا شاي أسود - 100 كيس × 1.5 جم'), [0.0015, 100, 'kg']);
+  assert.deepEqual(size('ليبتون شاي بالليمون 20 x 1.6 gm'), [0.0016, 20, 'kg']);
+  assert.deepEqual(size('ارز 1.500 كجم'), [1.5, 1, 'kg']);
+});
