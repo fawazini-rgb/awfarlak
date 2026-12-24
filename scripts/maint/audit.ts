@@ -4,18 +4,20 @@
 const url = process.env.SUPABASE_URL!, key = process.env.SUPABASE_ANON_KEY!;
 const H = { apikey: key, authorization: `Bearer ${key}` };
 
-async function all<T>(path: string): Promise<T[]> {
+// Paged by key (id or listing_id), not by row offset: offsets past ~100k rows timed out (2026-12-24).
+async function all<T>(path: string, keyCol = 'id'): Promise<T[]> {
   const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
+  for (let last = 0; ; ) {
     let page: T[] | null = null;
-    for (const wait of [0, 5000, 20000]) {
+    for (const wait of [0, 5000, 20000, 60000]) {
       if (wait) await new Promise((r) => setTimeout(r, wait));
-      const res = await fetch(`${url}/rest/v1/${path}`, { headers: { ...H, range: `${from}-${from + 999}` } });
-      if (res.ok) { page = await res.json(); break; }
+      const res = await fetch(`${url}/rest/v1/${path}&${keyCol}=gt.${last}&limit=1000`, { headers: H }).catch(() => null);
+      if (res?.ok) { page = await res.json(); break; }
     }
-    if (!page) throw new Error(`${path} page ${from} failed`);
+    if (!page) throw new Error(`${path} page after ${keyCol} ${last} failed`);
     out.push(...page);
     if (page.length < 1000) return out;
+    last = (page[page.length - 1] as Record<string, number>)[keyCol];
   }
 }
 
@@ -25,7 +27,7 @@ type O = { listing_id: number; price: number; in_stock: boolean; observed_at: st
 const [products, listings, prices] = await Promise.all([
   all<P>('products?select=id,name_ar,unit,gpt_id,image_url&order=id.asc'),
   all<L>('listings?select=id,store_id,product_id,qty,pack_count&order=id.asc'),
-  all<O>('latest_prices?select=listing_id,price,in_stock,observed_at,shareholder_only&shareholder_only=eq.false&order=listing_id.asc'),
+  all<O>('latest_prices?select=listing_id,price,in_stock,observed_at,shareholder_only&shareholder_only=eq.false&order=listing_id.asc', 'listing_id'),
 ]);
 const P = new Map(products.map((p) => [p.id, p]));
 const O = new Map(prices.map((o) => [o.listing_id, o]));
