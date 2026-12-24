@@ -181,6 +181,11 @@ function parseOne(name: string): { qty: number; pack: number; unit: 'kg' | 'L' |
     .replace(/(\d)[،,](\d{3})(?!\d)/g, '$1$2')
     .replace(/(\d)[،,](\d)/g, '$1.$2')
     .replace(/[،,]/g, ' ')
+    // Al-Nader and City Hyper: "1.250 مل" is 1,250 ml, and "بيبسي 1.25ml", "دجاج كامل 1.3 جم" are litres and kilos
+    // (a drink or a chicken under 5 ml or 5 g does not exist).
+    .replace(/(?<![\d.])([1-9]\d?)\.(\d{3})(?=\s*(?:مل|ملل|ml|جم|غم|غ|جرام|غرام|g|gm)(?![\p{L}]))/giu, '$1$2')
+    .replace(/(?<![\d.])([1-4]\.\d{1,2})\s*(?:مل|ml)(?![\p{L}])/giu, (m, v) => (/غازي|بيبسي|كولا|عصير|حليب|لبن|pepsi|cola|juice|milk/i.test(name) ? `${v} لتر` : m))
+    .replace(/(?<![\d.])([1-4]\.\d{1,2})\s*(?:جم|غم|g|gm)(?![\p{L}])/giu, (m, v) => (/دجاج[ةه]? (?:كامل|مجمد)|whole chicken/i.test(name) ? `${v} كجم` : m))
     // "(30-48 كجم)", "18-30 كغ": a body-weight range (pants, diapers, seats), not the pack's weight.
     .replace(/\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(?:كجم|كغ|كيلو|kg)/gi, ' ');
   // Devices: "5G", "256GB", "100W" are specs, not weights. Each one is a piece.

@@ -13,6 +13,7 @@ import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
 import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, comparedProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS, consumerOk, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
+import { openDeptSnapshot } from '@/lib/snapshot';
 
 const PAGE_MAX = 1320;
 const BASICS = 'basics'; // "السلع الأساسية" page id (?dept=basics)
@@ -425,6 +426,7 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
     setRows(null);
     setError(false);
     const groups = groupId ? dept.groups.filter((g) => g.id === groupId) : dept.groups;
+    if (!groupId) openDeptSnapshot(dept.id);
     browseProducts(groups, groupId ? 150 : 120, sub, true)
       .then((r) => alive && setRows(r))
       .catch(() => alive && setError(true));

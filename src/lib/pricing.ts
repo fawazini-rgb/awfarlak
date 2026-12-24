@@ -62,15 +62,35 @@ export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date
 }
 
 /**
- * Drops offers whose unit price is far from the others: almost always a size read wrongly
- * (a single can joined to a carton). A wrong "cheapest" price misleads, so it is hidden.
+ * Leaves out offers whose unit price is over 3x from the others: a size read wrongly or a carton joined to a
+ * single piece. Same rule as product_compare (0052).
  */
-export function dropOutliers<T extends { unitPrice: number }>(list: T[]): T[] {
+export function dropOutliers<T extends { unitPrice: number; qty?: number; packCount?: number }>(list: T[]): T[] {
   if (list.length < 2) return list;
   const sorted = list.map((e) => e.unitPrice).sort((a, b) => a - b);
-  if (list.length === 2) return sorted[1] > sorted[0] * 3 ? list.filter((e) => e.unitPrice === sorted[1]) : list;
+  const [lo, hi] = [sorted[0], sorted[sorted.length - 1]];
+  if (hi <= lo * 3) return list;
+  if (list.length === 2) {
+    // The same single size at both stores (250 ml at 0.165 and 4.200): the dear one is a carton. Otherwise the
+    // cheap one is the doubtful one (a can joined to a carton).
+    const single = list.every((e) => e.packCount === 1 && e.qty !== 1 && e.qty === list[0].qty);
+    return list.filter((e) => e.unitPrice === (single ? lo : hi));
+  }
   const mid = sorted[Math.floor(sorted.length / 2)];
   return list.filter((e) => e.unitPrice >= mid / 3 && e.unitPrice <= mid * 3);
+}
+
+/**
+ * Nearly the same shelf price everywhere (within 1.5x) but unit prices over 3x apart: one store's size was read
+ * wrongly (Al-Nader's 2.25 L Pepsi as 0.002 L), so all are compared as the same pack, the middle size.
+ */
+export function alignSamePack(offers: Offer[]): Offer[] {
+  if (offers.length < 2) return offers;
+  const prices = offers.map((o) => o.price), units = offers.map((o) => o.price / (o.qty * o.packCount));
+  if (Math.max(...prices) > 1.5 * Math.min(...prices) || Math.max(...units) <= 3 * Math.min(...units)) return offers;
+  const bySize = [...offers].sort((a, b) => a.qty * a.packCount - b.qty * b.packCount);
+  const { qty, packCount } = bySize[Math.floor(bySize.length / 2)];
+  return offers.map((o) => ({ ...o, qty, packCount }));
 }
 
 /**
@@ -92,7 +112,7 @@ export function alignUnknownCounts(offers: Offer[], unit?: Unit): Offer[] {
 
 /** Sort: in stock, fresh, cheapest unit price, then the user's own area first. */
 export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated[] {
-  return dropOutliers(alignUnknownCounts(offers, unit).map((o) => evaluate(o, cls, prefs, now, unit)))
+  return dropOutliers(alignSamePack(alignUnknownCounts(offers, unit)).map((o) => evaluate(o, cls, prefs, now, unit)))
     .filter((e) => e.age !== 'gone' || prefs.showStale)
     .sort(
       (a, b) =>
