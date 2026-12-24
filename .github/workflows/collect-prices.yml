@@ -64,10 +64,4 @@ jobs:
           SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
         run: node --experimental-strip-types --no-warnings scripts/match/run.ts
-      - name: Rebuild the store comparison
-        if: always()
-        env:
-          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
-          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
-          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
-        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
+      # The comparison is rebuilt only by classify-products.yml, 4 times a day (Supabase Disk IO warning, 2026-12-24).

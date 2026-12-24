@@ -1,10 +1,9 @@
 name: File products in the Google taxonomy
 on:
   schedule:
-    - cron: '35 3,9,15,21 * * *' # new products, after the collectors
-  workflow_run: # and right after each collector run, so new products get a department within the hour
-    workflows: ['Collect prices', 'Collect big catalogues']
-    types: [completed]
+    - cron: '35 3,9,15,21 * * *' # new products, after the collectors; also the ONLY scheduled comparison rebuild
+  # No workflow_run trigger any more: Supabase warned of running out of Disk IO budget (2026-12-24); each collector
+  # run set off another filing run and another full rebuild (about 16 rebuilds a day).
   workflow_dispatch:
     inputs:
       max:

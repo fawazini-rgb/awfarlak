@@ -2,7 +2,7 @@ name: Collect big catalogues
 
 on:
   schedule:
-    - cron: '47 */6 * * *'   # every 6 hours, half an hour after the main collector
+    - cron: '47 */12 * * *' # twice a day (was every 6 h; Supabase Disk IO warning 2026-12-24)   # every 6 hours, half an hour after the main collector
   workflow_dispatch:
     inputs:
       minutes:
@@ -74,10 +74,4 @@ jobs:
           SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
         run: node --experimental-strip-types --no-warnings scripts/match/run.ts
-      - name: Rebuild the store comparison
-        if: always()
-        env:
-          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
-          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
-          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
-        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
+      # The comparison is rebuilt only by classify-products.yml, 4 times a day (Supabase Disk IO warning, 2026-12-24).

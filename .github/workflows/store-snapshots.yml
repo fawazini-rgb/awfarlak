@@ -2,10 +2,8 @@ name: Department and store snapshots
 # Speed (fixed rule 4, Fawaz 2026-12-24): saves each store page's first screen (snap/store-<id>.json on the images
 # branch), like the home snapshot. Its own run, so the frequent home snapshot runs don't cancel it.
 on:
-  push:
-    branches: [main]
   schedule:
-    - cron: '47 */2 * * *'
+    - cron: '10 4,10,16,22 * * *' # every 6 h after the rebuild (was every 2 h and on every push; Supabase Disk IO warning 2026-12-24)
   workflow_dispatch:
 concurrency:
   group: store-snapshots
