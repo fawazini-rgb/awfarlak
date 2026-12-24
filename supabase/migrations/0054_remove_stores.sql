@@ -1,4 +1,4 @@
--- 0055: remove whole stores with all their products (Fawaz 2026-12-25: Drops, Ana Ninja, Mumzworld, Lil Baby,
+-- 0054 (given to Fawaz as step55.sql): remove whole stores with all their products (Fawaz 2026-12-25: Drops, Ana Ninja, Mumzworld, Lil Baby,
 -- Gulf Mart, from both worlds). Called in small chunks from remove-stores.yml so the database is not overloaded
 -- (Supabase Disk IO warning 2026-12-24) and no call runs into the 20 s statement limit.
 
