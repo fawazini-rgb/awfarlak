@@ -1,0 +1,36 @@
+name: Photos from a store table
+# Fills photos for products that have none, from the store tables in the private backups repo (Fawaz 2026-12-24).
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: CSV in the backups repo (data/raw/...)
+        required: true
+      store:
+        description: Store id (phonelogo, nader, ...)
+        required: true
+      dry_run:
+        description: Only count, change nothing
+        default: 'true'
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: fawazini-rgb/awfarlak-backups
+          token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          path: private
+          sparse-checkout: data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/maint/table-images.ts
+        env:
+          TABLE: private/${{ github.event.inputs.file }}
+          STORE: ${{ github.event.inputs.store }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'false' && '0' || '1' }}
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}

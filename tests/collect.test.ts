@@ -159,3 +159,9 @@ test('sizes: decimal thousands and litres written as ml', () => {
   assert.deepEqual(size('ليبتون شاي بالليمون 20 x 1.6 gm'), [0.0016, 20, 'kg']);
   assert.deepEqual(size('ارز 1.500 كجم'), [1.5, 1, 'kg']);
 });
+
+import { parseCsv } from '../scripts/collect/csv.ts';
+test('CSV: quoted commas, quotes, line breaks and a BOM', () => {
+  assert.deepEqual(parseCsv('\uFEFFSKU,الاسم,رابط_الصورة\r\n12,"شاحن, 20W ""سريع""\nأبيض",https://a/x.jpg\r\n'),
+    [{ SKU: '12', 'الاسم': 'شاحن, 20W "سريع"\nأبيض', 'رابط_الصورة': 'https://a/x.jpg' }]);
+});
