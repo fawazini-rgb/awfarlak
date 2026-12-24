@@ -587,6 +587,9 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
     </Pressable>
   );
   const depts = WORLD_DEPARTMENTS[world].filter((d) => counts?.[d.id]);
+  // The page holds the cheapest 2,300 at most: say how many the store really has, and how to reach the rest.
+  const total = !counts ? 0 : dept ? (group ? 0 : counts[dept.id] ?? 0) : depts.reduce((n, d) => n + (counts[d.id] ?? 0), 0);
+  const more = rows && total > rows.length + 50 ? total : 0;
   const header = (
     <View style={{ marginBottom: Spacing.two }}>
       <View style={st.titleRow}>
@@ -604,6 +607,11 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
           {chip(`كل ${dept.name}`, !group, () => setGroupId(undefined), 'gall')}
           {dept.groups.map((g) => chip(g.name, g.id === groupId, () => setGroupId(g.id), g.id))}
         </ScrollView>
+      )}
+      {more > 0 && (
+        <Text style={st.hint}>
+          في هالسوق {more.toLocaleString('en')} منتج، وهني أرخص {rows!.length.toLocaleString('en')}. {dept ? 'اختر قسم فرعي' : 'اختر قسم'} أو ابحث عشان تشوف الباقي.
+        </Text>
       )}
     </View>
   );
