@@ -806,6 +806,17 @@ export async function storeDepartmentCounts(storeId: string, depts: Department[]
   if (!supabase) return {};
   const out: Record<string, number> = {};
   const tags = await hasTags();
+  const fastOk = await supabase.from('store_cards_fast').select('id', { head: true, count: 'exact' }).eq('store_id', storeId).then((r) => !r.error, () => false);
+  if (fastOk) {
+    await Promise.all(depts.map(async (d) => {
+      let q = supabase!.from('store_cards_fast').select('id', { count: 'exact', head: true }).eq('store_id', storeId);
+      q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('gpt_path', d.groups.flatMap((g) => g.gpt!))
+        : consumerOnly(tags ? q.overlaps('tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups)), d.groups);
+      const { count } = await q.not('search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
+      if (count) out[d.id] = count;
+    }));
+    return out;
+  }
   await Promise.all(
     depts.map(async (d) => {
       let q = supabase!.from('listings').select('id,products!inner(id),latest_prices!inner(in_stock)', { count: 'exact', head: true }).eq('store_id', storeId).eq('latest_prices.in_stock', true);
@@ -818,9 +829,41 @@ export async function storeDepartmentCounts(storeId: string, depts: Department[]
   return out;
 }
 
+/** Store page from store_cards_fast (0051): in-stock items of one store, cheapest first (rule 15). */
+async function storeProductsFast(storeId: string, limit: number, groups?: Group[], world?: World, offset = 0): Promise<BrowseRow[]> {
+  let q = supabase!.from('store_cards_fast').select('product_id,price,was_price').eq('store_id', storeId);
+  if (!groups && world) q = world === 'devices' ? q.overlaps('gpt_path', DEVICE_WORLD_LIST) : consumerOnly(q, []);
+  if (groups) {
+    q = groups.every((g) => g.gpt?.length) ? q.overlaps('gpt_path', groups.flatMap((g) => g.gpt!))
+      : consumerOnly((await hasTags()) ? q.overlaps('tags', groups.map(groupKey)) : q.or(groupsOr(groups)), groups);
+    q = q.not('search_norm', 'imatch', foodGuard(groups) ?? '^$');
+  }
+  const { data: ls, error } = await q.order('price', { ascending: true }).order('id').range(offset, offset + limit - 1) as { data: { product_id: number; price: number; was_price: number | null }[] | null; error: unknown };
+  if (error) throw error;
+  const own = new Map<number, BrowseRow['atStore']>();
+  for (const l of ls ?? []) if (!own.has(l.product_id)) own.set(l.product_id, { store: storeId, price: Number(l.price), was: l.was_price != null ? Number(l.was_price) : null, inStock: true });
+  const ids = [...own.keys()];
+  if (!ids.length) return [];
+  const got: (DbProduct & { image_url: string | null })[] = [];
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data } = await supabase!.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids.slice(i, i + 300));
+    got.push(...((data ?? []) as (DbProduct & { image_url: string | null })[]));
+  }
+  const rows: BrowseRow[] = got.map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  return (await withPrices(rows)).filter((r) => own.has(r.id)).map((r) => {
+    const o = own.get(r.id)!;
+    const pct = o.was && o.was > o.price ? Math.round((1 - o.price / o.was) * 100) : 0;
+    return { ...r, atStore: o, discountPct: pct >= 5 && pct <= 85 ? pct : undefined, discountPrice: o.price, discountWas: o.was ?? undefined, discountStore: storeId };
+  }).sort((a, b) => a.atStore!.price - b.atStore!.price);
+}
+
 /** Products one store sells, newest first; only those in the given groups when groups are passed. */
-export async function storeProducts(storeId: string, limit = 90, groups?: Group[], world?: World): Promise<BrowseRow[]> {
+export async function storeProducts(storeId: string, limit = 90, groups?: Group[], world?: World, offset = 0): Promise<BrowseRow[]> {
   if (!supabase) return [];
+  // Ready copy (0051): one indexed read, cheapest first, whole store reachable page by page. Old path if missing.
+  const fast = await storeProductsFast(storeId, limit, groups, world, offset).catch(() => null);
+  if (fast) return fast;
+  if (offset) return [];
   // Only listings the store has in stock now (Fawaz 2026-12-22: remove unavailable products); City Hyper and Mumzworld
   // list about 80% of their pages as out of stock.
   let q = supabase.from('listings').select(groups || world ? 'id,product_id,products!inner(id),latest_prices!inner(in_stock)' : 'id,product_id,latest_prices!inner(in_stock)')
