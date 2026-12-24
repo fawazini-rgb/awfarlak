@@ -1,4 +1,4 @@
-import { GROUP_CATS } from './group-cats.ts';
+import { GROUP_CATS, NOT_IN_DEPT } from './group-cats.ts';
 
 /**
  * Browse tree: departments, then groups. A product belongs to a group when its
@@ -537,30 +537,57 @@ const BROAD: Record<string, string> = { 'pantry/oil': '', 'pantry/sugar': '', 's
   snacks: '{412,422}', frozen: '{412,422}', care: '{469,2915}', beauty: '{469,2915}', health: '{469,491}', 'cleaning/paper': '{469,2915}' };
 
 /** One way into a group: filed under `cats`, or found by the group's words (`tag`) and filed under `need`. */
-type Clause = { cats?: number[]; tag?: string; need?: number[]; path?: string; not?: string; kg?: boolean };
+type Clause = { cats?: number[]; tag?: string; need?: number[]; path?: string; has?: string; not?: string; kg?: boolean };
 function groupClauses(g: Group): Clause[] {
   const key = groupKey(g), dept = key.split('/')[0], c = GROUP_CATS[key];
   // Fruit and vegetables need a stated weight (Fawaz 2026-12-22).
   const kg = dept === 'fresh' || undefined;
   const out: Clause[] = [];
-  if (c?.cats) out.push({ cats: c.cats, not: c.not && notRegex(c.not), kg });
+  if (c?.cats) out.push({ cats: c.cats, not: c.catsNot && notRegex(c.catsNot), kg });
   out.push({ tag: key, need: c?.need ?? g.needGpt ?? DEPT_GPT[dept] ?? CONSUMER_GPT, kg });
   const broad = BROAD[key] ?? BROAD[dept];
-  if (broad) out.push({ tag: key, path: broad });
+  if (broad) out.push({ tag: key, path: broad, kg });
   return out;
 }
-/** PostgREST `or` filter: a product is in any of the groups (columns gpt_path, tags, search_norm, match_key). */
+/** Words that keep a product out of a group however it was found. */
+const groupNever = (g: Group) => {
+  const words = [...(GROUP_CATS[groupKey(g)]?.not ?? []), ...(NOT_IN_DEPT[groupKey(g).split('/')[0]] ?? [])];
+  return words.length ? notRegex(words) : null;
+};
+/** The `catsWith` way in: the group's `not` does not apply to it (it has its own). */
+const withClause = (g: Group): Clause[] => {
+  const w = GROUP_CATS[groupKey(g)]?.catsWith;
+  return w ? [{ cats: w.cats, has: notRegex(w.words), not: w.not && notRegex(w.not) }] : [];
+};
+const clauseText = (c: Clause) => `and(${[
+  c.cats && `gpt_path.ov.{${c.cats.join(',')}}`, c.tag && `tags.cs.{${c.tag}}`, c.need && `gpt_path.ov.{${c.need.join(',')}}`,
+  c.path && `gpt_path.eq.${c.path}`, c.has && `search_norm.imatch."${c.has}"`, c.not && `search_norm.not.imatch."${c.not}"`, c.kg && 'match_key.like.*kgx*',
+].filter(Boolean).join(',')})`;
+/**
+ * PostgREST `or` filter: a product is in any of the groups (columns gpt_path, tags, search_norm, match_key).
+ * Groups that share the same `not` are written once, to keep the address short: Supabase sends it back in a header.
+ */
 export function groupsFilter(groups: Group[]): string {
-  return groups.flatMap(groupClauses).map((c) => `and(${[
-    c.cats && `gpt_path.ov.{${c.cats.join(',')}}`, c.tag && `tags.cs.{${c.tag}}`, c.need && `gpt_path.ov.{${c.need.join(',')}}`,
-    c.path && `gpt_path.eq.${c.path}`, c.not && `search_norm.not.imatch."${c.not}"`, c.kg && 'match_key.like.*kgx*',
-  ].filter(Boolean).join(',')})`).join(',');
+  const byNot = new Map<string | null, Clause[]>();
+  for (const g of groups) {
+    const n = groupNever(g);
+    byNot.set(n, [...(byNot.get(n) ?? []), ...groupClauses(g)]);
+    if (withClause(g).length) byNot.set(null, [...(byNot.get(null) ?? []), ...withClause(g)]);
+  }
+  return [...byNot].map(([n, cs]) => {
+    const any = cs.map(clauseText).join(',');
+    return n ? `and(search_norm.not.imatch."${n}",or(${any}))` : any;
+  }).join(',');
 }
 /** Same rule on the client (tests, audits). */
 export function inGroups(p: { norm: string; tags: string[]; gptPath: number[]; matchKey?: string | null }, groups: Group[]): boolean {
-  return groups.flatMap(groupClauses).some((c) =>
+  const fits = (c: Clause) =>
     (!c.cats || c.cats.some((id) => p.gptPath.includes(id))) && (!c.tag || p.tags.includes(c.tag)) && (!c.need || c.need.some((id) => p.gptPath.includes(id)))
-    && (!c.path || c.path === `{${p.gptPath.join(',')}}`) && (!c.not || !new RegExp(c.not, 'i').test(p.norm)) && (!c.kg || /kgx/.test(p.matchKey ?? '')));
+    && (!c.path || c.path === `{${p.gptPath.join(',')}}`) && (!c.has || new RegExp(c.has, 'i').test(p.norm)) && (!c.not || !new RegExp(c.not, 'i').test(p.norm)) && (!c.kg || /kgx/.test(p.matchKey ?? ''));
+  return groups.some((g) => {
+    const never = groupNever(g);
+    return (!(never && new RegExp(never, 'i').test(p.norm)) && groupClauses(g).some(fits)) || withClause(g).some(fits);
+  });
 }
 
 const PREFIX = '(ال|وال|بال|لل|و|ب)?';
@@ -575,6 +602,7 @@ export function wordsRegex(words: string[]): string {
   if (exact.length) parts.push(`(${exact.join('|')})([ ،,.)-]|$)`);
   return `(^|[ (])${PREFIX}(${parts.join('|')})`;
 }
+/** "The name contains one of these", used both to keep products out and to let them in. */
 const notRegex = (words: string[]) => `(${words.map(esc).join('|')})`;
 
 /** PostgREST `or` filter: a product is in any group whose words match and whose `not` words don't. */

@@ -5,6 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import { MODEL } from '../collect/ai.ts';
 import { loadTaxonomy, type Cat } from './gpt.ts';
+import { fixCategory } from './category-rules.ts';
 
 const url = process.env.SUPABASE_URL!, key = process.env.SUPABASE_ANON_KEY!, token = process.env.INGEST_TOKEN!;
 const H = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
@@ -73,7 +74,7 @@ async function save(rows: { id: number; gpt: number }[]) {
   }
 }
 
-let done = 0, filed = 0, last = 0;
+let done = 0, filed = 0, last = 0, corrected = 0;
 while (done < MAX) {
   const r = await fetch(`${url}/rest/v1/products?select=id,name_ar,name_en,brand&gpt_id=is.null&id=gt.${last}&order=id&limit=${Math.min(2000, MAX - done)}`, { headers: H });
   const ps = (await r.json()) as { id: number; name_ar: string; name_en: string | null; brand: string | null }[];
@@ -108,10 +109,15 @@ while (done < MAX) {
       });
     at = next;
   }
-  const rows = [...final].map(([id, gpt]) => ({ id, gpt }));
+  const arabic = new Map(ps.map((p) => [p.id, p.name_ar]));
+  const rows = [...final].map(([id, gpt]) => {
+    const fixed = fixCategory(arabic.get(id)!, byId.get(gpt)!.path, (c) => byId.get(c)?.path);
+    if (fixed) corrected++;
+    return { id, gpt: fixed ?? gpt };
+  });
   for (const p of ps) if (!final.has(p.id) && answered.has(p.id)) rows.push({ id: p.id, gpt: -1 });
   await save(rows);
   filed += rows.length;
   console.log(`classified ${filed}/${done} so far (${calls} calls, ${(inTok / 1e6).toFixed(2)}M in, ${(outTok / 1e6).toFixed(2)}M out)`);
 }
-console.log(`done: ${filed} of ${done} products filed; ${calls} Claude calls, ${inTok} input and ${outTok} output tokens`);
+console.log(`done: ${filed} of ${done} products filed (${corrected} corrected by rule); ${calls} Claude calls, ${inTok} input and ${outTok} output tokens`);

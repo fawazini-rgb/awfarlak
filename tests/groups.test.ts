@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fixCategory } from '../scripts/maint/category-rules.ts';
+import { loadTaxonomy } from '../scripts/maint/gpt.ts';
 import { consumerOk, findDepartment, groupKey, groupsFilter, inDeviceWorld, inGroups } from '../src/lib/taxonomy.ts';
 
 const p = (norm: string, gptPath: number[], tags: string[] = [], matchKey: string | null = null) => ({ norm, gptPath, tags, matchKey });
@@ -38,4 +40,26 @@ test('the filter sent to the database has balanced brackets', () => {
     const f = groupsFilter(findDepartment(id)!.groups);
     assert.equal(f.split('(').length, f.split(')').length);
   }
+});
+
+test('frozen brands leave fresh vegetables and show under frozen vegetables', () => {
+  const x = p('farm frites باميه زيرو 400 غ', [412, 422, 430, 5793, 6716], ['fresh/veg'], 'x|0.4kgx1');
+  assert.deepEqual(inDept('fresh', x), []);
+  assert.deepEqual(inDept('frozen', x), ['frozen/frozenveg']);
+});
+
+test('a brand name does not make a pudding a fish', () => {
+  const x = p('الصافي - دانيت حلي الفراوله 90 جم', [412, 422, 423, 5743], ['seafood/fish']);
+  assert.deepEqual(inDept('seafood', x), []);
+  assert.deepEqual(inDept('dairy', x), ['dairy/desserts']);
+});
+
+test('category corrections move the wrong ones only', () => {
+  const byId = new Map(loadTaxonomy().map((c) => [c.id, c.path]));
+  const fix = (name: string, id: number) => fixCategory(name, byId.get(id)!, (c) => byId.get(c));
+  assert.equal(fix('بانتين شامبو ضد تساقط الشعر 500 مل', 976), 543615); // the "Signage" batch
+  assert.equal(fix('دعوت ارز بسمتي طويل 2 كجم', 4614), 4682); // the "Hot sauce" batch
+  assert.equal(fix('أهلية شعرية 150 جم', 1901), 434);
+  assert.equal(fix('امريكان جاردن صلصة حارة', 4614), null);
+  assert.equal(fix('ساديا دجاج كامل مجمد', 5805), null);
 });

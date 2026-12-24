@@ -43,13 +43,23 @@ for (let last = 0; ; ) {
   all.push(...page);
   if (page.length < 1000) break;
 }
+// Today's price per listing (in-stock ones): it settles whether a weight is the box's or each piece's.
+const price = new Map<number, number>();
+for (let last = 0; ; ) {
+  const res = await fetch(`${url}/rest/v1/store_cards_fast?select=id,price&id=gt.${last}&order=id.asc&limit=1000`, { headers: H }).catch(() => null);
+  if (!res?.ok) { console.log(`fix-listings: prices read up to listing ${last} only`); break; }
+  const page: { id: number; price: number }[] = await res.json();
+  for (const r of page) price.set(r.id, Number(r.price));
+  if (page.length < 1000) break;
+  last = page[page.length - 1].id;
+}
 const per = new Map<number, number>();
 for (const l of all) per.set(l.product_id, (per.get(l.product_id) ?? 0) + 1);
 const rows: { id: number; qty: number; pack: number; unit: string }[] = [];
 const byStore: Record<string, number> = {};
 for (const l of all) {
   if (l.store_id === 'kdd' || /^(ig|up):/.test(l.external_id ?? '') || !l.products || per.get(l.product_id)! > 1) continue;
-  const s = parseSize(l.products.name_ar);
+  const s = parseSize(l.products.name_ar, price.get(l.id));
   const q = Math.round(s.qty * 1000) / 1000;
   if (q <= 0) continue;
   if (Math.abs(q - Number(l.qty)) < 1e-9 && s.pack === l.pack_count && s.unit === l.products.unit) continue;

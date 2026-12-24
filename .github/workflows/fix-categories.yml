@@ -1,0 +1,24 @@
+# No rebuild here (Disk IO): the next scheduled classify run rebuilds the ready copies.
+name: Apply the audit's category and size fixes
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print what would change
+        default: 'true'
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/maint/fix-categories.ts
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
