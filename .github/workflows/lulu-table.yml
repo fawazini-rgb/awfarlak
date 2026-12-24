@@ -6,12 +6,21 @@ on:
       file:
         description: Table file in the backups repo
         default: data/lulu-2026-12-23.json
+      ref:
+        description: Branch of the backups repo that holds the table
+        default: main
       store:
-        description: Store id (lulu, sultan or nader)
+        description: Store id (lulu, sultan, nader, phonelogo, xcite, best, eureka or jarir)
         default: lulu
       dry_run:
         description: Only count, send nothing
         default: 'false'
+      taken:
+        description: When the prices were read (ISO time, e.g. 2026-12-24T02:06:00Z)
+        default: ''
+      since:
+        description: Only stamp an earlier load again, from this load time (sends nothing)
+        default: ''
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -21,6 +30,7 @@ jobs:
         with:
           repository: fawazini-rgb/awfarlak-backups
           token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          ref: ${{ github.event.inputs.ref }}
           path: private
           sparse-checkout: data
       - uses: actions/setup-node@v4
@@ -30,13 +40,11 @@ jobs:
         env:
           LULU_TABLE: private/${{ github.event.inputs.file }}
           STORE: ${{ github.event.inputs.store || 'lulu' }}
+          TAKEN: ${{ github.event.inputs.taken }}
+          SINCE: ${{ github.event.inputs.since }}
+          SEND_PAUSE: '2000'
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
           SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
           INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
-      - run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
-        if: github.event.inputs.dry_run != 'true'
-        env:
-          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
-          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
-          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      # No comparison rebuild here: the next classify-products run does it (Disk IO budget, 2026-12-24).

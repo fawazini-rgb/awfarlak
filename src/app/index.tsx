@@ -500,7 +500,7 @@ function worldUpdated(stores: StoreCount[] | null, world: World): string | null 
   return best;
 }
 /** Shops that sell devices, games, phones and accessories (Fawaz 2026-12-22: Level Up is not consumer goods). */
-const NON_CONSUMER_STORES = new Set(['levelup', 'blink', 'mobile2000', 'telefonati', 'astore', 'phonelogo', 'xcite', 'best', 'eureka', 'abyat']);
+const NON_CONSUMER_STORES = new Set(['levelup', 'blink', 'mobile2000', 'telefonati', 'astore', 'phonelogo', 'xcite', 'best', 'eureka', 'jarir', 'abyat']);
 /** Shops that sell both (Sheeel: about half food and care, half devices): shown in both rows, each world its own goods. */
 const BOTH_WORLDS_STORES = new Set(['sheeel']);
 /** Row of markets at the top of the site: each world shows its own shops, most products first. */
