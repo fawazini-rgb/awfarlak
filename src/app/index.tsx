@@ -559,13 +559,14 @@ function StoreView({ storeId, world, width }: { storeId: string; world: World; w
     const groups = group ? [group] : dept?.groups;
     // A shop in both worlds (Sheeel) shows only this world's goods.
     const keep = (r: BrowseRow[]) => r.filter((x) => (world === 'devices' ? inDeviceWorld(x.gptPath) : consumerOk(x.gptPath, x.nameAr)));
-    // First 300 cheapest on screen at once, then the rest of the store (Al-Nader showed only 120 of 1,286).
+    // First 300 cheapest on screen at once, then up to 2,300 in the background (all of Al-Nader; the whole of a
+    // 14k-product store took 30-40 s of phone data in the background, 2026-12-24).
     storeProducts(storeId, 300, groups, world)
       .then(async (r) => {
         if (!alive) return;
         let all = keep(r);
         setRows(all);
-        for (let off = 300; r.length >= 250 && off < 6000 && alive; off += 1000) {
+        for (let off = 300; r.length >= 250 && off < 2300 && alive; off += 1000) {
           r = await storeProducts(storeId, 1000, groups, world, off);
           if (!r.length) break;
           const seen = new Set(all.map((x) => x.id));
