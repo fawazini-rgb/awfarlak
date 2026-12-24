@@ -3,7 +3,7 @@
 // The table lives in the private backups repo; the workflow checks it out to LULU_TABLE.
 // Each row: { dept, name, price, was, ean, brand, sku, date, link }, and optionally image and gpt (Google category id,
 // set from the store's own section so no AI filing is needed). Barcode joins the same product across stores.
-// TAKEN: when the prices were read (ISO time). They are stamped with it, not with the load time (rule 5; needs 0054).
+// TAKEN: when the prices were read (ISO time). They are stamped with it, not with the load time (rule 5; needs 0055).
 import { readFileSync } from 'node:fs';
 import { makeItem, mapCategory, matchKey, normalizeGtin, westernDigits, type Item } from './lib.ts';
 import { sendItems } from './send.ts';
@@ -68,5 +68,5 @@ if (live && !again && rows.some((r) => r.gpt)) {
 
 if (live && process.env.TAKEN) {
   const r = await rpc('set_load_time', { p_store: STORE, p_since: since, p_taken: process.env.TAKEN });
-  console.log(r.ok ? `${STORE}: prices stamped ${process.env.TAKEN} (${r.text})` : `::warning::prices keep the load time: ${r.text}. Run again with since=${since} after 0054`);
+  console.log(r.ok ? `${STORE}: prices stamped ${process.env.TAKEN} (${r.text})` : `::warning::prices keep the load time: ${r.text}. Run again with since=${since} after 0055`);
 }
