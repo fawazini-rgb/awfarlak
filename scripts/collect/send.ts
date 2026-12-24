@@ -13,8 +13,12 @@ export async function sendItems(store: string, all: Item[]) {
     for (const i of items.slice(0, 15)) console.log(`  ${i.price.toFixed(3)} KWD | ${i.qty}${i.unit} x${i.pack_count} | ${i.category} | ${i.name}`);
     return;
   }
+  // Items Fawaz removed for good (table excluded_items, 0049) are never added back.
+  const excluded = await loadExcluded(url, key, store);
+  const kept = excluded.size ? items.filter((i) => !excluded.has(i.external_id || i.url)) : items;
+  if (excluded.size) console.log(`${store}: skipped ${items.length - kept.length} excluded items`);
   // Dedupe by match key (same product listed in two categories).
-  const unique = [...new Map(items.map((i) => [i.match_key + '|' + i.qty + '|' + i.pack_count, i])).values()];
+  const unique = [...new Map(kept.map((i) => [i.match_key + '|' + i.qty + '|' + i.pack_count, i])).values()];
   // A busy database can time out on a batch: wait and retry (5 s, 20 s, 60 s), then try the batch in halves.
   // A few items that still fail only warn (they are read again next cycle); the run fails only when
   // more than a tenth of the items could not be saved, so a slow moment does not send a failure email.
@@ -48,4 +52,21 @@ export async function sendItems(store: string, all: Item[]) {
     console.log(`::warning::${store}: ${failed} of ${unique.length} items not saved (database busy); they are read again next cycle`);
     if (share > 0.1) process.exitCode = 1;
   }
+}
+
+const excludedCache = new Map<string, Set<string>>();
+async function loadExcluded(url: string, key: string, store: string): Promise<Set<string>> {
+  if (excludedCache.has(store)) return excludedCache.get(store)!;
+  const keys = new Set<string>();
+  for (let from = 0; ; from += 1000) {
+    const res = await fetch(`${url}/rest/v1/excluded_items?select=key&store_id=eq.${encodeURIComponent(store)}&order=key`, {
+      headers: { apikey: key, authorization: `Bearer ${key}`, range: `${from}-${from + 999}` },
+    }).catch(() => null);
+    if (!res?.ok) break; // table missing or busy: send everything, as before
+    const rows = (await res.json()) as { key: string }[];
+    for (const r of rows) keys.add(r.key);
+    if (rows.length < 1000) break;
+  }
+  excludedCache.set(store, keys);
+  return keys;
 }

@@ -8,7 +8,7 @@ import { sendItems } from './send.ts';
 
 type Row = { dept: string; name: string; price: number; was: number | null; ean: string; brand: string | null; sku: string; link: string };
 const STORE = process.env.STORE ?? 'lulu';
-const SITE: Record<string, string> = { lulu: 'https://gcc.luluhypermarket.com/', sultan: 'https://www.sultan-center.com/', nader: 'https://www.al-nader.com/' };
+const SITE: Record<string, string> = { lulu: 'https://gcc.luluhypermarket.com/', sultan: 'https://www.sultan-center.com/', nader: 'https://www.al-nader.com/', phonelogo: 'https://phonelogo.com/' };
 const rows = JSON.parse(readFileSync(process.env.LULU_TABLE ?? 'lulu.json', 'utf8')) as Row[];
 const items: Item[] = [];
 const seen = new Set<string>();
