@@ -33,7 +33,8 @@ jobs:
           git config user.name "awfrlkom-bot"; git config user.email "actions@users.noreply.github.com"
           git fetch origin images:images && git worktree add /tmp/img images
           mkdir -p /tmp/img/snap
-          node scripts/maint/home-snapshot.mjs /tmp/img/snap/home.json
+          # A busy database can leave the page half loaded: try twice, and keep the last good file if both fail.
+          node scripts/maint/home-snapshot.mjs /tmp/img/snap/home.json || { sleep 60; node scripts/maint/home-snapshot.mjs /tmp/img/snap/home.json; } || echo "::warning::home snapshot not refreshed (database busy); the previous one stays"
           cd /tmp/img && git add snap && { git diff --cached --quiet && exit 0; git commit -qm "Home snapshot $(date -u +%FT%H:%M)"; for i in 1 2 3; do git pull -q --rebase origin images && git push -q origin images && break; sleep 5; done; }
       - name: Save each store page's first screen
         # Store pages too (Fawaz 2026-12-24: store pages were slow). Not after every collector run: every 2 hours,

@@ -30,14 +30,16 @@ if (!dry) {
 
 type L = { id: number; store_id: string; external_id: string | null; product_id: number; qty: number; pack_count: number; products: { name_ar: string; unit: string } | null };
 const all: L[] = [];
-for (let from = 0; ; from += 1000) {
+// Paged by id (keyset), not by row offset: an offset past 100k rows timed out on a busy database (2026-12-24).
+for (let last = 0; ; ) {
   let page: L[] | null = null;
-  for (const wait of [0, 5000, 20000]) {
+  for (const wait of [0, 5000, 20000, 60000]) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
-    const res = await fetch(`${url}/rest/v1/listings?select=id,store_id,external_id,product_id,qty,pack_count,products(name_ar,unit)&order=id.asc`, { headers: { ...H, range: `${from}-${from + 999}` } });
-    if (res.ok) { page = await res.json(); break; }
+    const res = await fetch(`${url}/rest/v1/listings?select=id,store_id,external_id,product_id,qty,pack_count,products(name_ar,unit)&id=gt.${last}&order=id.asc&limit=1000`, { headers: H }).catch(() => null);
+    if (res?.ok) { page = await res.json(); break; }
   }
-  if (!page) throw new Error(`listings page ${from} failed`);
+  if (!page) throw new Error(`listings page after id ${last} failed`);
+  if (page.length) last = page[page.length - 1].id;
   all.push(...page);
   if (page.length < 1000) break;
 }
