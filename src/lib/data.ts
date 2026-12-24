@@ -1,7 +1,7 @@
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize } from './search';
 import { stripSlogan } from './filters';
-import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsOr, inGroup, isFood, strictlyInScope, type Department, type Group, type World } from './taxonomy';
+import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsFilter, groupsOr, inGroup, isFood, strictlyInScope, type Department, type Group, type World } from './taxonomy';
 import { wordStartMatch } from './filters';
 import { fromSnapshot } from './snapshot';
 import { supabase } from './supabase';
@@ -468,26 +468,21 @@ export async function findByCode(code: string): Promise<Product | null> {
 
 export type BrowseRow = SearchRow;
 
-/** Consumer lists (word-tagged groups): only products filed under a consumer Google category, none non-consumer. */
+/**
+ * Consumer lists: only products filed under a consumer Google category, none non-consumer, and in one of `groups`
+ * when groups are given (groupsFilter: by Google category first, by words second).
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function consumerOnly<Q extends { overlaps: any; not: any; like: any }>(q: Q, groups: Group[], col = 'gpt_path'): Q {
-  // Departments with a Google category of their own: words alone put crisps ("بطاطس") with vegetables.
-  const ids = groups.map((g) => g.needGpt ?? DEPT_GPT[groupKey(g).split('/')[0]]);
-  const own = ids.length && ids.every(Boolean) ? [...new Set(ids.flat() as number[])] : CONSUMER_GPT;
-  // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
-  const norm = col.replace('gpt_path', 'search_norm');
+function consumerOnly<Q extends { or: any; overlaps: any; not: any }>(q: Q, groups: Group[], table?: 'products'): Q {
+  const pre = table ? `${table}.` : '';
+  const norm = `${pre}search_norm`;
   // Ghee is filed under dairy (428): let only ghee through there, not feta or labneh kept in oil.
   if (groups.length === 1 && groups[0].id === 'oil') q = q.not(norm, 'imatch', '(جبن|لبنه|قشطه|فيتا)');
-  // Fruit and vegetables need a weight (Fawaz 2026-12-22): picked in the query, so the list is not emptied afterwards.
-  if (own.length === 1 && own[0] === 430) q = q.like(col.replace('gpt_path', 'match_key'), '%kgx%');
-  return q.overlaps(col, own).not(col, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`)
+  q = groups.length ? q.or(groupsFilter(groups), table && { referencedTable: table }) : q.overlaps(`${pre}gpt_path`, CONSUMER_GPT);
+  // Perfume is non-consumer (Fawaz 2026-12-22) even when Google files it under personal care.
+  return q.not(`${pre}gpt_path`, 'ov', `{${DEVICE_WORLD_IDS.join(',')}}`)
     .not(norm, 'imatch', `(^| )(عطر|عطور)( |$)|perfume|parfum|eau de|${NOT_CONSUMER_NAME.replace(/كهربائي/, 'كهربائي(?!.*(تعبئه|غيار|رؤوس))')}`);
 }
-/** Fresh food departments and their Google categories (fruit & veg 430, meat 4628, seafood 4629, dairy 428 + eggs 4627). */
-// Fawaz 2026-12-22: a skin oil showed under «مواد غذائية أساسية» on Mumzworld (the word "زيت"). Every food department
-// now needs a food or drink Google category (food 422, drinks 413).
-const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627],
-  bakery: [422], pantry: [422], drinks: [413], snacks: [422], frozen: [422, 413] };
 
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
 export async function browseProducts(groups: Group[], limit = 60, sub?: Group, cheapest = false): Promise<BrowseRow[]> {
@@ -503,61 +498,28 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group, c
     const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
     return dealsFirst(await withPrices(rows));
   }
-  // Fast path: products are tagged with their groups in the database (0024); one indexed lookup.
-  {
-    let q = consumerOnly(supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('tags', groups.map(groupKey)), groups);
-    if (sub) q = q.or(groupsOr([sub])); // the finer level (بسمتي inside أرز): words within the tagged group
-    const fg = foodGuard(groups);
-    if (fg) q = q.not('search_norm', 'imatch', fg);
-    // Rule (Fawaz 2026-12-23): a department opens on its cheapest products, not a random handful. Up to 2,000
-    // of the department's products are priced from the ready copy and the cheapest in stock are shown.
-    if (cheapest) {
-      let iq = consumerOnly(supabase.from('products').select('id').overlaps('tags', groups.map(groupKey)), groups);
-      if (sub) iq = iq.or(groupsOr([sub]));
-      if (fg) iq = iq.not('search_norm', 'imatch', fg);
-      const { data: idRows } = await iq.order('id').limit(2000);
-      const all = (idRows ?? []).map((r: { id: number }) => r.id);
-      const parts = await Promise.all(Array.from({ length: Math.ceil(all.length / 300) }, (_, i) =>
-        supabase!.from('product_cards_fast').select('*').in('product_id', all.slice(i * 300, i * 300 + 300)).not('min_price', 'is', null)));
-      const cards = parts.flatMap((r) => (r.data ?? []) as CardRow[])
-        .sort((a, b) => Number(a.min_price) - Number(b.min_price)).slice(0, limit * 2);
-      const best = cards.map((r) => r.product_id);
-      if (best.length) {
-        const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', best);
-        const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
-        const priced = (await withPrices(rows, cards)).filter((r) => r.minPrice != null);
-        return priced.sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity)).slice(0, limit);
-      }
-    }
-    const { data, error } = await q.order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
-    if (!error && data?.length) {
-      const rows: BrowseRow[] = (data as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
-      return dealsFirst(await withPrices(rows));
+  const fg = foodGuard(groups);
+  const narrow = <Q extends { or: (f: string) => Q; not: (c: string, o: string, v: string) => Q }>(q: Q): Q => {
+    if (sub) q = q.or(groupsOr([sub])); // the finer level (بسمتي inside أرز): words within the group
+    return fg ? q.not('search_norm', 'imatch', fg) : q;
+  };
+  // Rule 15 (Fawaz 2026-12-23): a department opens on its cheapest products. Read cheapest first from the ready copy
+  // of in-stock items (0051): the older way priced only the 2,000 oldest products of a department, so the cheapest of
+  // a bigger one (snacks, pantry, care) could be missing.
+  if (cheapest) {
+    const { data: ls } = await narrow(consumerOnly(supabase.from('store_cards_fast').select('product_id'), groups)).order('price').order('id').limit(limit * 4);
+    const ids = [...new Set((ls ?? []).map((l: { product_id: number }) => l.product_id))].slice(0, limit * 2);
+    if (ids.length) {
+      const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
+      const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+      const priced = (await withPrices(rows)).filter((r) => r.minPrice != null);
+      if (priced.length) return priced.sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity)).slice(0, limit);
     }
   }
-  // One small query per group, in parallel and without sorting in the database: one big regex query over
-  // 60k+ products timed out (Fawaz 2026-12-21, "الفئات لاتفتح"). A group that fails is skipped, not fatal.
-  const guard = foodGuard(groups);
-  const per = Math.max(12, Math.ceil((limit * 1.5) / groups.length));
-  const results = await Promise.allSettled(
-    groups.map(async (g) => {
-      let q = consumerOnly(supabase!.from('products').select(`${PRODUCT_COLS},image_url`).or(groupsOr([g])), [g]);
-      if (sub) q = q.or(groupsOr([sub]));
-      if (guard) q = q.not('search_norm', 'imatch', guard);
-      const { data, error } = await q.limit(per);
-      if (error) throw error;
-      return data as (DbProduct & { image_url: string | null })[];
-    }),
-  );
-  const ok = results.filter((r): r is PromiseFulfilledResult<(DbProduct & { image_url: string | null })[]> => r.status === 'fulfilled');
-  if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
-  const seen = new Set<number>();
-  const merged: (DbProduct & { image_url: string | null })[] = [];
-  // Round-robin across groups so every group shows, pictures first.
-  const lists = ok.map((r) => [...r.value].sort((a, b) => Number(!a.image_url) - Number(!b.image_url)));
-  for (let i = 0; merged.length < limit && lists.some((l) => i < l.length); i++)
-    for (const l of lists) if (l[i] && !seen.has(l[i].id) && merged.length < limit) { seen.add(l[i].id); merged.push(l[i]); }
-  const rows: BrowseRow[] = merged.map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  const { data, error } = await narrow(consumerOnly(supabase.from('products').select(`${PRODUCT_COLS},image_url`), groups))
+    .order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
+  if (error) throw error;
+  const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
   return dealsFirst(await withPrices(rows));
 }
 
@@ -780,25 +742,17 @@ export async function coopProducts(perStore = 60): Promise<BrowseRow[]> {
   return lists.flat().filter((r) => consumerOk(r.gptPath, r.nameAr)).sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0));
 }
 
-/** True once products carry group tags (0024): category filters then use an index instead of a regex scan. */
-let tagsReady: Promise<boolean> | null = null;
-function hasTags(): Promise<boolean> {
-  if (!supabase) return Promise.resolve(false);
-  return (tagsReady ??= Promise.resolve(supabase.from('products').select('tags').not('tags', 'eq', '{}').limit(1)).then((r) => !r.error && !!r.data?.length, () => false));
-}
-
 /** How many of a store's products fall in each department (only departments with products). */
 /** Speed: only the departments shown in the current world are counted (all 28 at once made City Hyper's page take 8 s). */
 export async function storeDepartmentCounts(storeId: string, depts: Department[] = ACTIVE_DEPARTMENTS): Promise<Record<string, number>> {
   if (!supabase) return {};
   const out: Record<string, number> = {};
-  const tags = await hasTags();
   const fastOk = await supabase.from('store_cards_fast').select('id', { head: true, count: 'exact' }).eq('store_id', storeId).then((r) => !r.error, () => false);
   if (fastOk) {
     await Promise.all(depts.map(async (d) => {
       let q = supabase!.from('store_cards_fast').select('id', { count: 'exact', head: true }).eq('store_id', storeId);
       q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('gpt_path', d.groups.flatMap((g) => g.gpt!))
-        : consumerOnly(tags ? q.overlaps('tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups)), d.groups);
+        : consumerOnly(q, d.groups);
       const { count } = await q.not('search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
       if (count) out[d.id] = count;
     }));
@@ -808,7 +762,7 @@ export async function storeDepartmentCounts(storeId: string, depts: Department[]
     depts.map(async (d) => {
       let q = supabase!.from('listings').select('id,products!inner(id),latest_prices!inner(in_stock)', { count: 'exact', head: true }).eq('store_id', storeId).eq('latest_prices.in_stock', true);
       q = d.groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', d.groups.flatMap((g) => g.gpt!))
-        : consumerOnly(tags ? q.overlaps('products.tags', d.groups.map(groupKey)) : q.or(groupsOr(d.groups), { referencedTable: 'products' }), d.groups, 'products.gpt_path');
+        : consumerOnly(q, d.groups, 'products');
       const { count } = await q.not('products.search_norm', 'imatch', foodGuard(d.groups) ?? '^$');
       if (count) out[d.id] = count;
     }),
@@ -822,7 +776,7 @@ async function storeProductsFast(storeId: string, limit: number, groups?: Group[
   if (!groups && world) q = world === 'devices' ? q.overlaps('gpt_path', DEVICE_WORLD_LIST) : consumerOnly(q, []);
   if (groups) {
     q = groups.every((g) => g.gpt?.length) ? q.overlaps('gpt_path', groups.flatMap((g) => g.gpt!))
-      : consumerOnly((await hasTags()) ? q.overlaps('tags', groups.map(groupKey)) : q.or(groupsOr(groups)), groups);
+      : consumerOnly(q, groups);
     q = q.not('search_norm', 'imatch', foodGuard(groups) ?? '^$');
   }
   const { data: ls, error } = await q.order('price', { ascending: true }).order('id').range(offset, offset + limit - 1) as { data: { product_id: number; price: number; was_price: number | null }[] | null; error: unknown };
@@ -857,10 +811,10 @@ export async function storeProducts(storeId: string, limit = 90, groups?: Group[
     .eq('store_id', storeId).eq('latest_prices.in_stock', true);
   // «الكل» on a store page: pick the store's products of the current world in the query itself. Picking the newest
   // 120 and filtering after left Mumzworld empty (its newest products were not filed yet).
-  if (!groups && world) q = world === 'devices' ? q.overlaps('products.gpt_path', DEVICE_WORLD_LIST) : consumerOnly(q, [], 'products.gpt_path');
+  if (!groups && world) q = world === 'devices' ? q.overlaps('products.gpt_path', DEVICE_WORLD_LIST) : consumerOnly(q, [], 'products');
   if (groups) {
     q = groups.every((g) => g.gpt?.length) ? q.overlaps('products.gpt_path', groups.flatMap((g) => g.gpt!))
-      : consumerOnly((await hasTags()) ? q.overlaps('products.tags', groups.map(groupKey)) : q.or(groupsOr(groups), { referencedTable: 'products' }), groups, 'products.gpt_path');
+      : consumerOnly(q, groups, 'products');
     q = q.not('products.search_norm', 'imatch', foodGuard(groups) ?? '^$');
   }
   const { data: ls, error } = await q.order('id', { ascending: false }).limit(limit) as { data: { id: number; product_id: number }[] | null; error: unknown };

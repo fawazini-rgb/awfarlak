@@ -1,3 +1,5 @@
+import { GROUP_CATS } from './group-cats.ts';
+
 /**
  * Browse tree: departments, then groups. A product belongs to a group when its
  * normalized name contains one of the group's words (and none of its `not` words).
@@ -417,7 +419,8 @@ const DEVICE_GPT: Record<string, number[]> = {
   // Fawaz 2026-12-22 ("صحه غير استهلاكي"): medical supports and braces, cast protectors and pillboxes too.
   'appliances/healthdev': [501, 495, 4552, 500, 2246, 6205, 5165, 523, 6206, 3777, 4248, 3111, 5295, 500009, 3688, 6285, 5551, 7317, 5071, 5690, 5166, 6929, 7220, 505669, 524, 5072, 4211, 7404, 543595, 543597, 471, 5663, 500060, 516, 493, 6560, 7495, 4313],
   // Fawaz 2026-12-22 ("اطفال غير استهلاكي"): bottles, sippy cups, nipples, pacifiers, bibs, changing mats, wet bags too.
-  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971, 7016, 5253, 550, 6290, 561, 6952, 5629, 502999, 4768, 7200, 7001, 5843, 7309],
+  // The parent category "Nursing & Feeding" (561) is not listed: it also holds baby milk and food (562), which are consumer goods.
+  'appliances/babygear': [565, 5296, 505366, 4679, 5298, 552, 564, 6950, 543636, 5630, 566, 2125, 5628, 6971, 7016, 5253, 550, 6290, 7234, 503762, 8075, 6952, 5629, 502999, 4768, 7200, 7001, 5843, 7309],
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   // Fawaz 2026-12-21: kids' toys join the non-consumer world (Toys & Games, 1239).
   'toys/toys': [1239],
@@ -464,13 +467,13 @@ const DEVICE_TAGS = new Set(WORLD_DEPARTMENTS.devices.flatMap((d) => d.groups.ma
 /** Google categories of the consumer world (food, drinks, health, personal care, baby, cleaning, paper, pets). */
 export const CONSUMER_GPT = [
   413, 422, 491, 2915, // beverages, food, health care, personal care
-  4678, 5252, 548, 561, 6952, // baby bathing, health, diapering, feeding, potty
+  4678, 5252, 548, 562, 6952, // baby bathing, health, diapering, food and formula, potty
   2374, 623, 2530, 627, 728, 4516, // bin bags, cleaning, paper, laundry, pest control, waste
   4990, 4993, 3367, 4999, 5002, 3530, 5011, 5024, // pet food, treats, cat litter
 ];
 const SHOWN_GPT = new Set([
   413, 422, 491, 2915, // beverages, food, health care, personal care
-  4678, 5252, 548, 561, 6952, // baby bathing, health, diapering, feeding, potty
+  4678, 5252, 548, 562, 6952, // baby bathing, health, diapering, food and formula, potty
   2374, 623, 2530, 627, 728, 4516, // bin bags, cleaning, paper, laundry, pest control, waste
   4990, 4993, 3367, 4999, 5002, 3530, 5011, 5024, // pet food, treats, cat litter
   ...Object.values(DEVICE_GPT).flat(),
@@ -522,6 +525,43 @@ export const isService = (name: string) => SERVICE_RE.test(name);
 export const isDevice = (tags?: string[] | null) => !!tags?.some((t) => DEVICE_TAGS.has(t));
 
 export const findDepartment = (id: string) => ACTIVE_DEPARTMENTS.find((d) => d.id === id);
+
+/** Fresh food departments and their Google categories (fruit & veg 430, meat 4628, seafood 4629, dairy 428 + eggs 4627,
+ * fresh milk 418 and laban 6797, which Google files under beverages). Every food department needs a food or drink
+ * category (food 422, drinks 413): a skin oil showed under «مواد غذائية أساسية» (Fawaz 2026-12-22). */
+const DEPT_GPT: Record<string, number[]> = { fresh: [430], meat: [4628], seafood: [4629], dairy: [428, 4627],
+  bakery: [422], pantry: [422], drinks: [413], snacks: [422], frozen: [422, 413] };
+/** Exact paths of products filed no finer than "food", "drinks", "personal care"...: there the group's words decide. */
+const BROAD: Record<string, string> = { 'pantry/oil': '', 'pantry/sugar': '', 'snacks/choc': '', // an ingredient word, not the product
+  meat: '{412,422}', seafood: '{412,422}', dairy: '{412,422}', bakery: '{412,422}', pantry: '{412,422}', drinks: '{412,413}',
+  snacks: '{412,422}', frozen: '{412,422}', care: '{469,2915}', beauty: '{469,2915}', health: '{469,491}', 'cleaning/paper': '{469,2915}' };
+
+/** One way into a group: filed under `cats`, or found by the group's words (`tag`) and filed under `need`. */
+type Clause = { cats?: number[]; tag?: string; need?: number[]; path?: string; not?: string; kg?: boolean };
+function groupClauses(g: Group): Clause[] {
+  const key = groupKey(g), dept = key.split('/')[0], c = GROUP_CATS[key];
+  // Fruit and vegetables need a stated weight (Fawaz 2026-12-22).
+  const kg = dept === 'fresh' || undefined;
+  const out: Clause[] = [];
+  if (c?.cats) out.push({ cats: c.cats, not: c.not && notRegex(c.not), kg });
+  out.push({ tag: key, need: c?.need ?? g.needGpt ?? DEPT_GPT[dept] ?? CONSUMER_GPT, kg });
+  const broad = BROAD[key] ?? BROAD[dept];
+  if (broad) out.push({ tag: key, path: broad });
+  return out;
+}
+/** PostgREST `or` filter: a product is in any of the groups (columns gpt_path, tags, search_norm, match_key). */
+export function groupsFilter(groups: Group[]): string {
+  return groups.flatMap(groupClauses).map((c) => `and(${[
+    c.cats && `gpt_path.ov.{${c.cats.join(',')}}`, c.tag && `tags.cs.{${c.tag}}`, c.need && `gpt_path.ov.{${c.need.join(',')}}`,
+    c.path && `gpt_path.eq.${c.path}`, c.not && `search_norm.not.imatch."${c.not}"`, c.kg && 'match_key.like.*kgx*',
+  ].filter(Boolean).join(',')})`).join(',');
+}
+/** Same rule on the client (tests, audits). */
+export function inGroups(p: { norm: string; tags: string[]; gptPath: number[]; matchKey?: string | null }, groups: Group[]): boolean {
+  return groups.flatMap(groupClauses).some((c) =>
+    (!c.cats || c.cats.some((id) => p.gptPath.includes(id))) && (!c.tag || p.tags.includes(c.tag)) && (!c.need || c.need.some((id) => p.gptPath.includes(id)))
+    && (!c.path || c.path === `{${p.gptPath.join(',')}}`) && (!c.not || !new RegExp(c.not, 'i').test(p.norm)) && (!c.kg || /kgx/.test(p.matchKey ?? '')));
+}
 
 const PREFIX = '(ال|وال|بال|لل|و|ب)?';
 const esc = (w: string) => w.trim().replace(/[.*+?^${}()|[\]\\"]/g, '');
