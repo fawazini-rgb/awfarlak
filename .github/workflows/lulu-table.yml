@@ -1,0 +1,38 @@
+name: Load Lulu table
+# One-off load of Fawaz's Lulu product table (his request 2026-12-24). The table is kept in the private backups repo.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Table file in the backups repo
+        default: data/lulu-2026-12-23.json
+      dry_run:
+        description: Only count, send nothing
+        default: 'false'
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: fawazini-rgb/awfarlak-backups
+          token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          path: private
+          sparse-checkout: data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/collect/lulu-table.ts
+        env:
+          LULU_TABLE: private/${{ github.event.inputs.file }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      - run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
+        if: github.event.inputs.dry_run != 'true'
+        env:
+          SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
