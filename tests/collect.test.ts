@@ -165,3 +165,20 @@ test('CSV: quoted commas, quotes, line breaks and a BOM', () => {
   assert.deepEqual(parseCsv('\uFEFFSKU,الاسم,رابط_الصورة\r\n12,"شاحن, 20W ""سريع""\nأبيض",https://a/x.jpg\r\n'),
     [{ SKU: '12', 'الاسم': 'شاحن, 20W "سريع"\nأبيض', 'رابط_الصورة': 'https://a/x.jpg' }]);
 });
+
+test('a box weight is not multiplied by the pieces in the box', () => {
+  const size = (n: string, price?: number) => { const s = parseSize(n, price); return [s.qty, s.pack, s.unit]; };
+  assert.deepEqual(size('جولد سيلون شاي اسود 100 كيس شاي - 200 جم'), [0.002, 100, 'kg']);
+  assert.deepEqual(size('امريكانا برجر لحم 24x1344 جم'), [0.056, 24, 'kg']);
+  assert.deepEqual(size('ماريو بسكويت جلوكوز 12 قطعه 540 جم', 0.485), [0.54, 1, 'kg']);
+  // real multi-packs stay as they are
+  assert.deepEqual(size('المنيس شاي كرك - 10 × 20 جم', 0.99), [0.02, 10, 'kg']);
+  assert.deepEqual(size('امريكانا فول مدمس 400 غ 4 حبه', 0.715), [0.4, 4, 'kg']);
+  assert.deepEqual(size('ساديا نقانق دجاج مجمد 4x340 جم', 0.99), [0.34, 4, 'kg']);
+  assert.deepEqual(size('خبز عربي ابيض 75 جم 5 حبه', 0.05), [0.075, 5, 'kg']);
+});
+
+test('fresh produce written as 1 g is a kilo, saffron is not', () => {
+  assert.equal(parseSize('عنب احمر لبناني 1 جم', 2.21).qty, 1);
+  assert.equal(parseSize('مجدي زعفران اسباني 1 جم', 3.48).qty, 0.001);
+});

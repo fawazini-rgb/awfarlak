@@ -153,12 +153,51 @@ const PIECES = /(\d+)\s*(حبة|حبه|حبات|قطعة|قطعه|قطع|pcs|pc|
 /** Read size and pack from a product name: "مياه 12 × 330 مل", "Rice 5kg", "مناديل 5 حبات". */
 const DEVICE = /هاتف|جوال|ايفون|آيفون|iphone|galaxy|جالكسي|لابتوب|laptop|تابلت|tablet|ايباد|ipad|تلفزيون|شاشة|سماعة|ساعة ذكية|\b\d+\s*(gb|tb|mah|w|hz)\b|جيجا|واط|بوصة|ميجا|5g|4g/i;
 
-const DIAPER = /حفاض|diaper|nappies|nappy|بانتس|بجامة|pants/i;
+const DIAPER = /حفاض|شورت [اأ]طفال|diaper|nappies|nappy|بانتس|بجامة|pants/i;
 
 // Litres that are a capacity (bin bags, fridges, cool boxes), where a big number is real.
 const CAPACITY = /كيس|أكياس|اكياس|ثلاج|فريزر|فرن|خزان|براد|حافظ|صندوق|حقيبة|شنطة|bags?\b|fridge|refrigerator|freezer|oven|cooler|box|tank/i;
 
-export function parseSize(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
+// "شاي 100 كيس 200 جم", "برجر 24 قطعة 1344 جم": the weight is the whole box's, not each piece's. Reading it as
+// 100 × 200 g made 20 kg of tea (data audit 2026-12-24). The weight one piece would have tells which it is:
+// [product, lightest and heaviest piece in grams, smallest box weight].
+const PIECE_WEIGHT: [RegExp, number, number, number][] = [
+  [/كبسول|capsule/i, 4, 14, 30],
+  [/شاي|شاى|\btea\b/i, 1, 4, 18],
+  [/علك|\bgum\b/i, 0.8, 3.5, 20],
+  [/برجر|برغر|burger/i, 40, 200, 160],
+  [/خبز|صمون|تورتيلا|لفائف|كرواسون|bread|tortilla|\bbuns?\b/i, 20, 120, 80],
+  [/مثلثات|مربعات|triangles|squares/i, 11, 25, 60],
+  [/نقانق|سجق|هوت دوج|ناجت|ناغت|كباب|كفت|اصابع|أصابع|روبيان|سمك|فيليه|ستربس|sausage|nugget|kebab|shrimp|fillet/i, 8, 150, 150],
+];
+type Size = { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' };
+function wholeBox(name: string, s: Size, price?: number): Size {
+  if (s.unit !== 'kg' || s.pack < 4) return s;
+  const g = s.qty * 1000, each = g / s.pack;
+  // Instant karak sachets really are 20 g each.
+  const rule = /كرك|karak|3 في 1|3 ?[x×] ?1|سريع/i.test(name) ? undefined : PIECE_WEIGHT.find(([re]) => re.test(name));
+  // Four or five packs of sausages or cheese triangles are packs, not pieces.
+  const packs = s.pack < 6 && /نقانق|مثلثات|sausage|triangles/i.test(name);
+  if (rule && !packs && each >= rule[1] && each <= rule[2] && g >= rule[3]) return { ...s, qty: +(s.qty / s.pack).toFixed(4) };
+  // Under 0.200 a kilo is no real price for packaged food: "تونة 48x160 جم" at 0.495 is one can out of a carton,
+  // "بسكويت 12 قطعة 540 جم" at 0.485 one 540 g box. Either way the buyer gets that weight once.
+  // Bread, flour, sugar and salt can truly cost that little.
+  if (price && price / (s.qty * s.pack) < 0.2 && !/خبز|طحين|دقيق|ملح|سكر|ثلج|فحم|رمل|قمام|المنيوم|ألمنيوم|قطن|كعك عربي|bread|flour|salt|sugar|\bice\b|charcoal|foil|bags/i.test(name))
+    return { ...s, pack: 1 };
+  return s;
+}
+// "برتقال لبناني 1 جم" at 2.230 is a kilo: nobody sells fresh produce or a cheese tub under 6 g.
+const KILO_TYPO = /برتقال|عنب|بطاط|عرموط|كمثر|تفاح|طماطم|خيار|بصل|موز|ليمون|جبن|لبن|orange|grape|potato|apple|tomato|onion|cheese/i;
+const NOT_KILO = /مجفف|زعفران|كبسول|أقراص|اقراص|بهار|بودر|شيبس|نكه|بذور|dried|powder|seeds/i;
+
+export function parseSize(name: string, price?: number): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
+  const p = parsePack(name);
+  if (p.unit === 'kg' && p.pack === 1 && p.qty >= 0.001 && p.qty < 0.006 && KILO_TYPO.test(name) && !NOT_KILO.test(name))
+    return { ...p, qty: +(p.qty * 1000).toFixed(4) };
+  return wholeBox(name, p, price);
+}
+
+function parsePack(name: string): { qty: number; pack: number; unit: 'kg' | 'L' | 'pc' } {
   const s0 = parseOne(name);
   // "حليب 250 لتر", "تراب القطط 700 كجم", "ميزان 180 كجم": a typo for ml/g or a weight limit. No grocery
   // pack is over 30 kg or 30 L, so such a size is not trusted: the item counts as pieces.
@@ -265,7 +304,7 @@ const CATEGORY_RULES: [RegExp, string][] = [
 export const mapCategory = (hint: string) => CATEGORY_RULES.find(([re]) => re.test(hint))?.[1] ?? 'أخرى';
 
 export function makeItem(raw: Omit<Item, 'qty' | 'pack_count' | 'unit' | 'match_key'>): Item {
-  const parsed = parseSize(raw.name);
+  const parsed = parseSize(raw.name, raw.price);
   // A size of 0 (e.g. "0 g" typos in flyers) breaks the qty > 0 rule; count it as one piece.
   const s = parsed.qty && parsed.qty > 0 ? parsed : { ...parsed, qty: 1, unit: 'pc' as const };
   return { ...raw, qty: s.qty, pack_count: s.pack, unit: s.unit, match_key: matchKey(raw.name, s) };

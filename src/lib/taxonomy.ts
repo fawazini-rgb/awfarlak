@@ -1,4 +1,4 @@
-import { GROUP_CATS } from './group-cats.ts';
+import { GROUP_CATS, NOT_IN_DEPT } from './group-cats.ts';
 
 /**
  * Browse tree: departments, then groups. A product belongs to a group when its
@@ -537,30 +537,35 @@ const BROAD: Record<string, string> = { 'pantry/oil': '', 'pantry/sugar': '', 's
   snacks: '{412,422}', frozen: '{412,422}', care: '{469,2915}', beauty: '{469,2915}', health: '{469,491}', 'cleaning/paper': '{469,2915}' };
 
 /** One way into a group: filed under `cats`, or found by the group's words (`tag`) and filed under `need`. */
-type Clause = { cats?: number[]; tag?: string; need?: number[]; path?: string; not?: string; kg?: boolean };
+type Clause = { cats?: number[]; tag?: string; need?: number[]; path?: string; has?: string; not?: string; kg?: boolean };
 function groupClauses(g: Group): Clause[] {
   const key = groupKey(g), dept = key.split('/')[0], c = GROUP_CATS[key];
   // Fruit and vegetables need a stated weight (Fawaz 2026-12-22).
   const kg = dept === 'fresh' || undefined;
+  // `not` keeps a product out however it was found; `catsNot` only when its category alone found it.
+  const never = [...(c?.not ?? []), ...(NOT_IN_DEPT[dept] ?? [])];
+  const not = never.length ? notRegex(never) : undefined;
   const out: Clause[] = [];
-  if (c?.cats) out.push({ cats: c.cats, not: c.not && notRegex(c.not), kg });
-  out.push({ tag: key, need: c?.need ?? g.needGpt ?? DEPT_GPT[dept] ?? CONSUMER_GPT, kg });
+  if (c?.cats) out.push({ cats: c.cats, not: c.catsNot || not ? notRegex([...(c.catsNot ?? []), ...never]) : undefined, kg });
+  out.push({ tag: key, need: c?.need ?? g.needGpt ?? DEPT_GPT[dept] ?? CONSUMER_GPT, not, kg });
   const broad = BROAD[key] ?? BROAD[dept];
-  if (broad) out.push({ tag: key, path: broad });
+  if (broad) out.push({ tag: key, path: broad, not, kg });
+  const w = c?.catsWith;
+  if (w) out.push({ cats: w.cats, has: notRegex(w.words), not: w.not && notRegex(w.not) });
   return out;
 }
 /** PostgREST `or` filter: a product is in any of the groups (columns gpt_path, tags, search_norm, match_key). */
 export function groupsFilter(groups: Group[]): string {
   return groups.flatMap(groupClauses).map((c) => `and(${[
     c.cats && `gpt_path.ov.{${c.cats.join(',')}}`, c.tag && `tags.cs.{${c.tag}}`, c.need && `gpt_path.ov.{${c.need.join(',')}}`,
-    c.path && `gpt_path.eq.${c.path}`, c.not && `search_norm.not.imatch."${c.not}"`, c.kg && 'match_key.like.*kgx*',
+    c.path && `gpt_path.eq.${c.path}`, c.has && `search_norm.imatch."${c.has}"`, c.not && `search_norm.not.imatch."${c.not}"`, c.kg && 'match_key.like.*kgx*',
   ].filter(Boolean).join(',')})`).join(',');
 }
 /** Same rule on the client (tests, audits). */
 export function inGroups(p: { norm: string; tags: string[]; gptPath: number[]; matchKey?: string | null }, groups: Group[]): boolean {
   return groups.flatMap(groupClauses).some((c) =>
     (!c.cats || c.cats.some((id) => p.gptPath.includes(id))) && (!c.tag || p.tags.includes(c.tag)) && (!c.need || c.need.some((id) => p.gptPath.includes(id)))
-    && (!c.path || c.path === `{${p.gptPath.join(',')}}`) && (!c.not || !new RegExp(c.not, 'i').test(p.norm)) && (!c.kg || /kgx/.test(p.matchKey ?? '')));
+    && (!c.path || c.path === `{${p.gptPath.join(',')}}`) && (!c.has || new RegExp(c.has, 'i').test(p.norm)) && (!c.not || !new RegExp(c.not, 'i').test(p.norm)) && (!c.kg || /kgx/.test(p.matchKey ?? '')));
 }
 
 const PREFIX = '(ال|وال|بال|لل|و|ب)?';
@@ -575,6 +580,7 @@ export function wordsRegex(words: string[]): string {
   if (exact.length) parts.push(`(${exact.join('|')})([ ،,.)-]|$)`);
   return `(^|[ (])${PREFIX}(${parts.join('|')})`;
 }
+/** "The name contains one of these", used both to keep products out and to let them in. */
 const notRegex = (words: string[]) => `(${words.map(esc).join('|')})`;
 
 /** PostgREST `or` filter: a product is in any group whose words match and whose `not` words don't. */
