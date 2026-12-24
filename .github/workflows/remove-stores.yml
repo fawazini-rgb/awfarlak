@@ -1,0 +1,23 @@
+name: Remove whole stores
+# Fawaz 2026-12-25: Drops, Ana Ninja, Mumzworld, Lil Baby and Gulf Mart removed with all their products.
+on:
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: Store ids, comma separated
+        default: drops,ananinja,mumzworld,lilbaby,gulfmart
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      STORES: ${{ github.event.inputs.stores }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types --no-warnings scripts/maint/remove-stores.ts
