@@ -709,6 +709,7 @@ function ComparedView({ world, width }: { world: World; width: number }) {
   useEffect(() => {
     let alive = true;
     setError(false);
+    openDeptSnapshot('compared'); // its first screen is saved by store-snapshots.yml
     comparedProducts(world, (r) => alive && setRows(r)).then((r) => alive && setRows(r)).catch(() => alive && setError(true));
     return () => { alive = false; };
   }, [world, retry]);

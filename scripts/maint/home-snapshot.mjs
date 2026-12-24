@@ -35,6 +35,8 @@ await pg.goto(dept ? `https://www.awfrlkom.com/?dept=${encodeURIComponent(dept)}
 if (dept) {
   // The products are on the page once prices show; a busy database can take a while.
   await pg.waitForFunction(() => (document.body.innerText.match(/د\.ك/g) ?? []).length >= 4, null, { timeout: 60000 }).catch(() => {});
+  // «الأكثر مقارنة» goes on loading every compared product (3 MB): keep only what its first screen used.
+  if (dept === 'compared') stop = true;
   await pg.waitForTimeout(1500);
 } else await pg.waitForTimeout(store ? 15000 : 30000);
 await Promise.all(jobs);

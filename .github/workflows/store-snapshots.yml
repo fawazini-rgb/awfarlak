@@ -33,7 +33,7 @@ jobs:
       - name: Save each department's first screen
         # A department's first open waited on the database (36-41 s right after a deploy, measured 2026-12-24).
         run: |
-          ids=$(node --experimental-strip-types --no-warnings -e "import('./src/lib/taxonomy.ts').then((t) => console.log(Object.values(t.WORLD_DEPARTMENTS).flat().map((d) => d.id).join(' ')))")
+          ids=$(node --experimental-strip-types --no-warnings -e "import('./src/lib/taxonomy.ts').then((t) => console.log(Object.values(t.WORLD_DEPARTMENTS).flat().map((d) => d.id).concat(['compared']).join(' ')))")
           for d in $ids; do node scripts/maint/home-snapshot.mjs /tmp/img/snap/dept-$d.json dept:$d || true; done
           cd /tmp/img && git add snap && { git diff --cached --quiet && exit 0; git commit -qm "Department snapshots $(date -u +%FT%H:%M)"; for i in 1 2 3; do git pull -q --rebase origin images && git push -q origin images && break; sleep 5; done; }
       - name: Save each store page's first screen
