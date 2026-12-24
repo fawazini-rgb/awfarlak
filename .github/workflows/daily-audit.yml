@@ -20,8 +20,7 @@ jobs:
           node-version: 22
       - name: Fix sizes and stale copies
         run: node --experimental-strip-types --no-warnings scripts/maint/fix-listings.ts
-      - name: Rebuild the store comparison
-        run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts
+      # The comparison is rebuilt only by classify-products.yml, 4 times a day (Supabase Disk IO warning, 2026-12-24).
       - name: Report
         run: node --experimental-strip-types --no-warnings scripts/maint/audit.ts
       - name: Kuwait price index (fixed feature 14)
