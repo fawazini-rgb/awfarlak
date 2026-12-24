@@ -7,7 +7,7 @@ on:
         description: Table file in the backups repo
         default: data/lulu-2026-12-23.json
       store:
-        description: Store id (lulu or sultan)
+        description: Store id (lulu, sultan or nader)
         default: lulu
       dry_run:
         description: Only count, send nothing
