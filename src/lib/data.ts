@@ -487,6 +487,22 @@ function consumerOnly<Q extends { or: any; overlaps: any; not: any }>(q: Q, grou
     .not(norm, 'imatch', `(^| )(عطر|عطور)( |$)|perfume|parfum|eau de|${NOT_CONSUMER_NAME.replace(/كهربائي/, 'كهربائي(?!.*(تعبئه|غيار|رؤوس))')}`);
 }
 
+/**
+ * Rule 15 (Fawaz 2026-12-23): a department opens on its cheapest products. `q` picks them from the ready copy of
+ * in-stock items (0051), read cheapest first: the older way priced only the 2,000 oldest products of a department, so
+ * the cheapest of a bigger one (snacks, pantry, care) could be missing.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function cheapestFirst(q: any, limit: number): Promise<BrowseRow[]> {
+  const { data: ls } = await q.order('price').order('id').limit(limit * 4);
+  const ids = [...new Set(((ls ?? []) as { product_id: number }[]).map((l) => l.product_id))].slice(0, limit * 2);
+  if (!ids.length) return [];
+  const { data } = await supabase!.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
+  const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+  return (await withPrices(rows)).filter((r) => r.minPrice != null)
+    .sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity)).slice(0, limit);
+}
+
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */
 export async function browseProducts(groups: Group[], limit = 60, sub?: Group, cheapest = false): Promise<BrowseRow[]> {
   if (!supabase) {
@@ -495,6 +511,13 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group, c
   // Devices: by Google category only (words confuse "جالكسي" ice cream with Galaxy phones). No word fallback.
   if (groups.every((g) => g.gpt?.length)) {
     const ids = [...new Set(groups.flatMap((g) => g.gpt!))];
+    const named = groups.length === 1 ? groups[0].named : undefined;
+    if (cheapest) {
+      // The non-consumer departments took 120 products in no order, most without a price now: electronics showed 4 (audit 2026-12-25).
+      const q = supabase.from('store_cards_fast').select('product_id').overlaps('gpt_path', ids);
+      const rows = await cheapestFirst(named ? q.filter('search_norm', 'imatch', named) : q, limit);
+      if (rows.length) return rows;
+    }
     const { data, error } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('gpt_path', ids)
       .order('image_url', { ascending: true, nullsFirst: false }).limit(limit);
     if (error) throw error;
@@ -506,18 +529,9 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group, c
     if (sub) q = q.or(groupsOr([sub])); // the finer level (بسمتي inside أرز): words within the group
     return fg ? q.not('search_norm', 'imatch', fg) : q;
   };
-  // Rule 15 (Fawaz 2026-12-23): a department opens on its cheapest products. Read cheapest first from the ready copy
-  // of in-stock items (0051): the older way priced only the 2,000 oldest products of a department, so the cheapest of
-  // a bigger one (snacks, pantry, care) could be missing.
   if (cheapest) {
-    const { data: ls } = await narrow(consumerOnly(supabase.from('store_cards_fast').select('product_id'), groups)).order('price').order('id').limit(limit * 4);
-    const ids = [...new Set((ls ?? []).map((l: { product_id: number }) => l.product_id))].slice(0, limit * 2);
-    if (ids.length) {
-      const { data } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
-      const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
-      const priced = (await withPrices(rows)).filter((r) => r.minPrice != null);
-      if (priced.length) return priced.sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity)).slice(0, limit);
-    }
+    const rows = await cheapestFirst(narrow(consumerOnly(supabase.from('store_cards_fast').select('product_id'), groups)), limit);
+    if (rows.length) return rows;
   }
   const { data, error } = await narrow(consumerOnly(supabase.from('products').select(`${PRODUCT_COLS},image_url`), groups))
     .order('image_url', { ascending: true, nullsFirst: false }).limit(limit);

@@ -7,26 +7,35 @@ type Product = { id: number; title: string; handle: string; product_type?: strin
 
 const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
 
-async function allProducts(base: string, maxPages: number): Promise<Product[]> {
+/** Every variant id each store's catalogue lists now, only when the catalogue was read to its last page. */
+export const fullFeedIds = new Map<string, Set<string>>();
+/** Shopify serves no page past 25,000 products. */
+const LAST_PAGE = 100;
+
+async function allProducts(base: string, maxPages: number): Promise<{ list: Product[]; complete: boolean }> {
   const out: Product[] = [];
   for (let page = 1; page <= maxPages; page++) {
     const body = await politeGet(`${base}/products.json?limit=250&page=${page}`);
     if (!body) break;
-    let list: Product[];
-    try { list = JSON.parse(body).products ?? []; } catch { break; }
-    if (!list.length) break;
+    let list: Product[] | undefined;
+    try { list = JSON.parse(body).products; } catch { break; }
+    if (!Array.isArray(list)) break;
+    if (!list.length) return { list: out, complete: page > 1 };
     out.push(...list);
   }
-  return out;
+  return { list: out, complete: false };
 }
 
 /** One item per product: the single-piece variant (cartons are skipped for now). */
 export async function collectShopify(origin: string, idPrefix: string, maxPages = Number(process.env.SHOPIFY_MAX_PAGES ?? 40)): Promise<Item[]> {
-  const en = await allProducts(origin, maxPages);
+  // Read to the end, so products the store took down can be told apart; only the first maxPages are sent.
+  const feed = await allProducts(origin, LAST_PAGE);
+  if (feed.complete) fullFeedIds.set(idPrefix, new Set(feed.list.flatMap((p) => p.variants.map((v) => `${idPrefix}:${v.id}`))));
+  const en = feed.list.slice(0, maxPages * 250);
   // Arabic titles where the store has translated them.
   const ar = new Map<number, string>();
   try {
-    for (const p of await allProducts(`${origin}/ar`, maxPages)) if (hasArabic(p.title)) ar.set(p.id, p.title);
+    for (const p of (await allProducts(`${origin}/ar`, maxPages)).list) if (hasArabic(p.title)) ar.set(p.id, p.title);
   } catch (e) {
     console.log(`${idPrefix}: no Arabic catalogue (${(e as Error).message})`);
   }

@@ -385,7 +385,7 @@ function HomeShelves({ world, onMore, onSearch }: { world: World; onMore: (dept:
       if (!devices && alive) biggestSavings(16).then((r) => alive && setSavings(r)).catch(() => {});
       for (let i = 0; i < shelvesOf.length && alive; i += 3) {
         await Promise.allSettled(shelvesOf.slice(i, i + 3).map((sh) =>
-          browseProducts(sh.groups, 14).then((rows) => alive && setShelves((s) => ({ ...s, [sh.key]: rows })))));
+          browseProducts(sh.groups, 14, undefined, devices).then((rows) => alive && setShelves((s) => ({ ...s, [sh.key]: rows })))));
       }
     })();
     return () => { alive = false; };

@@ -9,6 +9,9 @@ on:
       store:
         description: Store id (phonelogo, nader, ...)
         required: true
+      ref:
+        description: Branch of the backups repo that holds the table
+        default: main
       dry_run:
         description: Only count, change nothing
         default: 'true'
@@ -22,6 +25,7 @@ jobs:
           repository: fawazini-rgb/awfarlak-backups
           token: ${{ secrets.BACKUP_REPO_TOKEN }}
           path: private
+          ref: ${{ github.event.inputs.ref }}
           sparse-checkout: data
       - uses: actions/setup-node@v4
         with:

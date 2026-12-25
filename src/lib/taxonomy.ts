@@ -5,7 +5,7 @@ import { GROUP_CATS, NOT_IN_DEPT } from './group-cats.ts';
  * normalized name contains one of the group's words (and none of its `not` words).
  * Words are written already normalized (ا not أ, ه not ة, ي not ى) to match `search_norm`.
  */
-export type Group = { id: string; name: string; words: string[]; not?: string[]; /** Google Product Taxonomy ids: when set, browse by these (products.gpt_path) instead of words. */ gpt?: number[];
+export type Group = { id: string; name: string; /** With gpt: the name must match this too, when the group is opened on its own. */ named?: string; words: string[]; not?: string[]; /** Google Product Taxonomy ids: when set, browse by these (products.gpt_path) instead of words. */ gpt?: number[];
   /** Word-tagged food groups: the product must also be filed under one of these Google categories (Fawaz 2026-12-23: «أرزكو جبنة» in rice, «تفاح سكري» in sugar). */ needGpt?: number[];
   /** A finer level inside the group, like Lulu's «أرز ← بسمتي» (Fawaz 2026-12-23): picked by words within the group. */ subs?: Group[] };
 export type Department = { id: string; name: string; icon: string; groups: Group[] };
@@ -424,7 +424,13 @@ const DEVICE_GPT: Record<string, number[]> = {
   // Fawaz 2026-12-21: clothing and shoes are basics of the non-consumer world; bags, jewellery and other accessories wait.
   // Fawaz 2026-12-21: kids' toys join the non-consumer world (Toys & Games, 1239).
   'toys/toys': [1239],
-  'fashion/men': [1604], 'fashion/women': [1604], 'fashion/kids': [1604], 'fashion/basics': [1604], 'fashion/shoes': [187],
+  'fashion/men': [1604], 'fashion/women': [1604], 'fashion/kids': [1604], 'fashion/basics': [213, 208], 'fashion/shoes': [187],
+};
+/** Google files men's, women's and children's clothes together, so the four chips showed one same list (audit 2026-12-25): the name tells them apart. */
+const DEVICE_NAMED: Record<string, string> = {
+  'fashion/men': '(رجال|(^| )men)',
+  'fashion/women': '(نسائ|نساء|سيدات|حريمي|عبايه|فستان|women)',
+  'fashion/kids': '(اطفال|طفل|اولاد|بنات|بناتي|رضع|سنوات|سنه|kids|boys|girls|baby)',
 };
 /** Perfumes sit with the non-consumer goods (Fawaz 2026-12-21), found by their Google category (479). */
 /** Makeup too (Fawaz 2026-12-22, "عطور وتجميل ... غير استهلاكية"): makeup (lips, eyes, face, removers), nail polish and
@@ -451,7 +457,7 @@ const worldDepts = (w: World): Department[] =>
     const d = id === 'perfumes' ? PERFUMES : DEPARTMENTS.find((x) => x.id === id);
     if (!d || REMOVED_DEPTS.has(d.id)) return [];
     const groups = (gs === 'all' ? d.groups : d.groups.filter((g) => gs.includes(g.id))).filter((g) => !REMOVED_GROUPS.has(`${d.id}/${g.id}`));
-    for (const g of groups) if (DEVICE_GPT[`${d.id}/${g.id}`]) g.gpt = DEVICE_GPT[`${d.id}/${g.id}`];
+    for (const g of groups) if (DEVICE_GPT[`${d.id}/${g.id}`]) { g.gpt = DEVICE_GPT[`${d.id}/${g.id}`]; g.named = DEVICE_NAMED[`${d.id}/${g.id}`]; }
     return [{ ...d, groups }];
   });
 export const WORLD_DEPARTMENTS: Record<World, Department[]> = { basics: worldDepts('basics'), devices: worldDepts('devices') };

@@ -6,7 +6,8 @@ import { collectUploads } from './uploads.ts';
 import { collectInstagram } from './instagram.ts';
 import { collectKdcow, collectKdd } from './kdd.ts';
 import { collectMaqadhe, collectSheeel } from './magento.ts';
-import { collectAstore, collectBlink, collectLevelUp, collectMakani, collectMobile2000, collectTelefonati } from './shopify.ts';
+import { collectAstore, collectBlink, collectLevelUp, collectMakani, collectMobile2000, collectTelefonati, fullFeedIds } from './shopify.ts';
+import { goneFrom, shownListings, soldOut } from './shown.ts';
 
 const SOURCES: Record<string, () => Promise<Item[]>> = {
   maqadhe: () => collectMaqadhe(),
@@ -45,6 +46,13 @@ for (const [store, collect] of Object.entries(SOURCES)) {
   if (which !== 'all' && which !== store) continue;
   try {
     await send(store, await collect());
+    const feed = fullFeedIds.get(store);
+    const shown = feed && (await shownListings(store));
+    if (feed && shown) {
+      const gone = goneFrom(feed, shown);
+      console.log(`${store}: ${gone.length} of ${shown.length} shown products are no longer in the store's catalogue`);
+      if (gone.length) await send(store, gone.map(soldOut).filter((i) => i !== null));
+    }
   } catch (e) {
     console.error(store, 'failed:', (e as Error).message);
     process.exitCode = 1;
