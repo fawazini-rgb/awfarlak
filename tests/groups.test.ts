@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixCategory } from '../scripts/maint/category-rules.ts';
 import { loadTaxonomy } from '../scripts/maint/gpt.ts';
-import { consumerOk, findDepartment, groupKey, groupsFilter, inDeviceWorld, inGroups, isShown } from '../src/lib/taxonomy.ts';
+import { consumerOk, findDepartment, groupKey, groupsFilter, inDeviceWorld, inGroups, isShown, WORLD_DEPARTMENTS } from '../src/lib/taxonomy.ts';
 
 const p = (norm: string, gptPath: number[], tags: string[] = [], matchKey: string | null = null) => ({ norm, gptPath, tags, matchKey });
 const inDept = (id: string, x: ReturnType<typeof p>) => findDepartment(id)!.groups.filter((g) => inGroups(x, [g])).map(groupKey);
@@ -70,4 +70,12 @@ test('category corrections move the wrong ones only', () => {
   assert.equal(fix('أهلية شعرية 150 جم', 1901), 434);
   assert.equal(fix('امريكان جاردن صلصة حارة', 4614), null);
   assert.equal(fix('ساديا دجاج كامل مجمد', 5805), null);
+});
+
+test('clothes for men, women and children are told apart by name', () => {
+  const groups = WORLD_DEPARTMENTS.devices.find((d) => d.id === 'fashion')!.groups;
+  const inNamed = (id: string, n: string) => new RegExp(groups.find((g) => g.id === id)!.named!, 'i').test(n);
+  assert.ok(inNamed('men', 'جوارب كاحل رجاليه رمادي') && !inNamed('women', 'جوارب كاحل رجاليه رمادي'));
+  assert.ok(inNamed('women', 'فستان قطن للسيدات') && !inNamed('men', 'women dress'));
+  assert.ok(inNamed('kids', 'تراي شورت داخلي للاطفال') && !inNamed('kids', 'قميص كتان للرجال'));
 });

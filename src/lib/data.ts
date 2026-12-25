@@ -511,9 +511,11 @@ export async function browseProducts(groups: Group[], limit = 60, sub?: Group, c
   // Devices: by Google category only (words confuse "جالكسي" ice cream with Galaxy phones). No word fallback.
   if (groups.every((g) => g.gpt?.length)) {
     const ids = [...new Set(groups.flatMap((g) => g.gpt!))];
+    const named = groups.length === 1 ? groups[0].named : undefined;
     if (cheapest) {
       // The non-consumer departments took 120 products in no order, most without a price now: electronics showed 4 (audit 2026-12-25).
-      const rows = await cheapestFirst(supabase.from('store_cards_fast').select('product_id').overlaps('gpt_path', ids), limit);
+      const q = supabase.from('store_cards_fast').select('product_id').overlaps('gpt_path', ids);
+      const rows = await cheapestFirst(named ? q.filter('search_norm', 'imatch', named) : q, limit);
       if (rows.length) return rows;
     }
     const { data, error } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).overlaps('gpt_path', ids)
