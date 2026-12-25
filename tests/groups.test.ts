@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixCategory } from '../scripts/maint/category-rules.ts';
 import { loadTaxonomy } from '../scripts/maint/gpt.ts';
-import { consumerOk, findDepartment, groupKey, groupsFilter, inDeviceWorld, inGroups } from '../src/lib/taxonomy.ts';
+import { consumerOk, findDepartment, groupKey, groupsFilter, inDeviceWorld, inGroups, isShown } from '../src/lib/taxonomy.ts';
 
 const p = (norm: string, gptPath: number[], tags: string[] = [], matchKey: string | null = null) => ({ norm, gptPath, tags, matchKey });
 const inDept = (id: string, x: ReturnType<typeof p>) => findDepartment(id)!.groups.filter((g) => inGroups(x, [g])).map(groupKey);
@@ -12,8 +12,16 @@ test('fresh milk is filed by Google under beverages and still shows in dairy', (
 });
 
 test('the category decides when the name lacks the group word', () => {
-  assert.deepEqual(inDept('pantry', p('ايسترن مسحوق راسام 165 جم', [412, 422, 4608, 1529])), ['pantry/spices']);
   assert.deepEqual(inDept('snacks', p('ريتز مقرمشات بالكريمه', [412, 422, 423, 1445])), ['snacks/chips']);
+});
+
+test('drinks, spices, sauces and stock cubes are removed from the site (Fawaz 2026-12-25)', () => {
+  assert.equal(findDepartment('drinks'), undefined);
+  assert.equal(findDepartment('pantry')!.groups.some((g) => g.id === 'spices'), false);
+  assert.equal(isShown(['pantry/spices'], [412, 422, 4608, 1529]), false);
+  assert.equal(isShown([], [412, 413, 418]), false);
+  assert.equal(isShown([], [412, 422, 427, 1568]), false);
+  assert.equal(isShown([], [412, 422, 427, 4947]), true); // honey stays
 });
 
 test('a word from a scent or an ingredient does not pull a product into the wrong group', () => {
