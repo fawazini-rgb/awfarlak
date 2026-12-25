@@ -38,7 +38,7 @@ jobs:
           git config user.name "awfrlkom-bot"; git config user.email "actions@users.noreply.github.com"
           git fetch origin images:images 2>/dev/null && git worktree add /tmp/img images || { git worktree add --orphan -b images /tmp/img; }
           mkdir -p /tmp/img/ig && cp /tmp/igcrops/*.jpg /tmp/img/ig/ 2>/dev/null; cp /tmp/igcrops/tried.json /tmp/img/ig/
-          cd /tmp/img && git add ig && { git diff --cached --quiet && exit 0; git commit -qm "Product photos cut from Instagram offer posts" && git push origin images; }
+          cd /tmp/img && git add ig && { git diff --cached --quiet && exit 0; git commit -qm "Product photos cut from Instagram offer posts" && for i in 1 2 3 4; do git pull -q --rebase origin images && git push -q origin images && break; sleep 10; done; }
       - name: Put the photos on the products
         run: sleep 20 && node --experimental-strip-types --no-warnings scripts/collect/ig-images-save.ts
       # Products still without a photo borrow one from a very similar product, labelled «صورة تقريبية» (0046).

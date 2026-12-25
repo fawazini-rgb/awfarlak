@@ -30,4 +30,4 @@ jobs:
           git fetch origin images:images && git worktree add /tmp/img images
           mkdir -p /tmp/img/index
           INDEX_OUT=/tmp/img/index/kuwait.json node --experimental-strip-types --no-warnings scripts/maint/price-index.ts
-          cd /tmp/img && git add index && { git diff --cached --quiet && exit 0; git commit -qm "Kuwait price index $(date -u +%F)" && git push origin images; }
+          cd /tmp/img && git add index && { git diff --cached --quiet && exit 0; git commit -qm "Kuwait price index $(date -u +%F)" && for i in 1 2 3 4; do git pull -q --rebase origin images && git push -q origin images && break; sleep 10; done; }
