@@ -9,7 +9,7 @@ const H = { apikey: key, authorization: `Bearer ${key}` };
 const basket: { id: number; name: string }[] = JSON.parse(readFileSync(new URL('./index-basket.json', import.meta.url), 'utf8'));
 
 type Day = { date: string; total: number; prices: Record<string, number> };
-type File = { updated: string; basket: { id: number; name: string }[]; days: Day[]; months: { month: string; total: number; days: number; change: number | null }[] };
+type File = { updated: string; config?: number[]; basket: { id: number; name: string }[]; days: Day[]; months: { month: string; total: number; days: number; change: number | null }[] };
 
 async function get<T>(path: string): Promise<T> {
   for (const wait of [0, 5000, 20000]) {
@@ -41,6 +41,9 @@ function dayPrices(price: (listingId: number) => { price: number; in_stock: bool
 }
 
 let old: File | null = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null;
+// A changed basket (Fawaz 2026-12-25: water, coffee and mayonnaise left the site, replaced by sugar, oil, pasta and
+// chicken) rebuilds the whole series from the price history, so the swap never shows as a price rise or fall.
+if (old && old.config?.join() !== ids.join()) { console.log('basket changed: rebuilding the index from the price history'); old = null; }
 // First run: rebuild the earlier days from the price history, so the index does not start empty.
 if (!old) {
   const hist = await get<{ listing_id: number; price: number; in_stock: boolean | null; observed_at: string }[]>(
@@ -74,6 +77,6 @@ for (const [month, totals] of [...byMonth.entries()].sort()) {
   const prev = months.at(-1);
   months.push({ month, total, days: totals.length, change: prev ? Math.round(((total - prev.total) / prev.total) * 1000) / 10 : null });
 }
-const file: File = { updated: new Date().toISOString(), basket: basket.filter((b) => common.includes(b.id)), days, months };
+const file: File = { updated: new Date().toISOString(), config: ids, basket: basket.filter((b) => common.includes(b.id)), days, months };
 writeFileSync(out, JSON.stringify(file, null, 1));
 console.log(`basket ${common.length} products, today ${day.total} KWD`, months.at(-1));
