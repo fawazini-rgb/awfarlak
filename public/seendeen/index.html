@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مجلس التحدي القرآني</title>
+<meta name="description" content="لعبة مسابقات قرآنية جماعية بين الفرق: لوحة فئات ونقاط من ١٠٠ إلى ٥٠٠، ومؤقت، ووسائل مساعدة، ومع كل إجابة مصدرها.">
+<meta property="og:title" content="مجلس التحدي القرآني">
+<meta property="og:description" content="لعبة مسابقات قرآنية جماعية بين الفرق: لوحة فئات ونقاط من ١٠٠ إلى ٥٠٠، ومؤقت، ووسائل مساعدة، ومع كل إجابة مصدرها.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' rx='56' fill='%231b3a8a'/%3E%3Cg fill='%23f7f1e3'%3E%3Crect x='36' y='36' width='56' height='56' rx='12'/%3E%3Crect x='100' y='36' width='56' height='56' rx='12'/%3E%3Crect x='164' y='36' width='56' height='56' rx='12'/%3E%3Crect x='36' y='100' width='56' height='56' rx='12'/%3E%3Crect x='100' y='100' width='56' height='56' rx='12' fill=%27%23ff6a3d%27/%3E%3Crect x='164' y='100' width='56' height='56' rx='12'/%3E%3Crect x='36' y='164' width='56' height='56' rx='12'/%3E%3Crect x='100' y='164' width='56' height='56' rx='12'/%3E%3Crect x='164' y='164' width='56' height='56' rx='12'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4efe4,#0d1630);--ink:light-dark(#14203d,#efe9dc);
+--lap:light-dark(#1b3a8a,#1b2f66);--lap2:light-dark(#142c6b,#13234d);
+--tile:#f7f1e3;--tileInk:#1b3a8a;--acc:#ff6a3d;--ok:#16a06a;--bad:#d8384a;--mut:light-dark(#5b6580,#a9b0c6);
+--card:light-dark(#fffaf0,#16224a);--line:light-dark(#dcd3bf,#2a3a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Tajawal,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:inherit}
+h1,h2,h3{font-family:"Reem Kufi",Tajawal,sans-serif;line-height:1.1;margin:0}
+.q-ayah,.ay{font-family:"Amiri Quran","Amiri",serif}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+
+/* header band */
+header{background:var(--lap);color:#f7f1e3;padding:14px 0}
+header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(22px,3.4vw,36px);flex:1}
+header h1 small{display:block;font:500 14px Tajawal;opacity:.8;margin-top:6px}
+.hb{background:rgba(255,255,255,.12);color:#fff}
+.hb:hover{background:rgba(255,255,255,.22)}
+.pri{background:var(--acc);color:#fff;font-weight:800}
+.pri:hover{filter:brightness(1.07)}
+.ghost{background:transparent;border:2px solid var(--line)}
+
+/* setup */
+#setup{padding-block:28px 60px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.panel h2{font-size:24px;margin-bottom:12px}
+.lab{font-weight:700;margin:16px 0 8px;display:block}
+.teams{display:grid;gap:8px}
+.teams input{width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:6px 14px;min-height:44px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){background:var(--lap);border-color:var(--lap);color:#fff}
+.chip:has(input:focus-visible){outline:3px solid var(--acc)}
+.chip small{opacity:.7}
+.chip input[type=file]{width:1px}
+.cw{position:relative}span.cw{display:inline-flex;align-items:center}
+.ci{background:none;border:0;padding:0;min-height:0;margin:0;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ci::before{content:"!";width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font:700 15px/22px system-ui,sans-serif;text-align:center}
+.ci{font-size:0}.ci:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:50%}
+@media (hover:hover){.ci{position:absolute;top:-8px;left:-6px;opacity:0;transition:opacity .12s}.cw:hover .ci,.ci:focus-visible{opacity:1}.ch .ci{top:2px;left:2px}}
+@media (hover:none){span.cw .ci{width:36px;height:44px}.ch{flex-wrap:wrap}.ch .ci{min-width:36px;min-height:30px}}
+#cdef{position:fixed;z-index:90;max-width:min(300px,calc(100vw - 16px));background:#1d2b28;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.8;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none}
+#cdef b{display:block;color:#f3cf85}
+select{padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:16px}
+.preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:var(--lap);padding:14px;border-radius:18px}
+.preview div{background:var(--tile);color:var(--tileInk);border-radius:10px;aspect-ratio:1.5;display:grid;place-items:center;font:800 clamp(16px,2.4vw,26px) Tajawal}
+.preview .h{background:var(--lap2);color:#fff;font:700 13px Tajawal;aspect-ratio:auto;padding:8px 4px;text-align:center}
+.preview .u{opacity:.25}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats b{display:block;font:800 30px Tajawal;color:var(--acc)}
+.stats span{font-size:14px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+#err{color:var(--bad);font-weight:700}
+.hintout{background:color-mix(in srgb,var(--acc) 12%,transparent);border:2px dashed var(--acc);border-radius:14px;padding:8px 14px;margin:8px 0;font-size:19px}
+.hintout p{margin:4px 0}
+
+/* game */
+#game{padding-bottom:30px}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 0}
+.team{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
+.team.on{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.team .nm{font-weight:800;font-size:clamp(16px,1.8vw,22px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .sc{font:800 clamp(26px,3.4vw,44px) Tajawal;grid-row:span 2;color:var(--lap)}
+:root[data-theme=dark] .team .sc{color:#9fb6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .team .sc{color:#9fb6ff}}
+.team .tools{display:flex;gap:4px;font-size:13px;color:var(--mut)}
+.team .adj{display:flex;gap:4px}
+.team .adj button{min-height:32px;padding:2px 10px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.turn{font-size:12px;background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;margin-inline-start:6px;vertical-align:middle}
+.board{background:var(--lap);border-radius:20px;padding:clamp(8px,1.2vw,16px);display:grid;gap:clamp(6px,.8vw,12px)}
+.board .ch{background:var(--lap2);color:#fff;border-radius:12px;display:grid;place-items:center;text-align:center;padding:10px 6px;font:700 clamp(13px,1.5vw,20px)/1.2 "Reem Kufi";min-height:64px}
+.cell{background:var(--tile);color:var(--tileInk);border-radius:12px;font:800 clamp(20px,3.2vw,46px) Tajawal;min-height:clamp(56px,10vh,110px);transition:transform .15s}
+.cell:hover:not(:disabled){transform:scale(1.04);background:#fff}
+.cell:disabled{background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);cursor:default;font-size:clamp(13px,1.3vw,17px)}
+@media(max-width:640px){.board{overflow-x:auto}.board{grid-auto-columns:minmax(92px,1fr)}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 0}
+.left{font-size:15px;color:var(--mut)}
+
+/* question overlay */
+#qv{position:fixed;inset:0;background:var(--lap2);color:#f7f1e3;z-index:20;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 0 24px}
+#qv .wrap{display:grid;gap:16px;max-width:1100px}
+.qtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.qtag{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;font-weight:700}
+.qpts{font:800 34px Tajawal;color:var(--acc)}
+.qturn{flex:1;text-align:start;font-weight:700}
+.timer{position:relative;width:86px;height:86px;flex:none}
+.timer svg{transform:rotate(-90deg)}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font:800 30px Tajawal}
+.timer.low b{color:var(--acc)}
+.qtext{font-size:clamp(22px,3.2vw,40px);font-weight:700;line-height:1.5}
+.qtext .ay{font-weight:400;font-size:1.08em}
+.items{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:clamp(19px,2.4vw,30px)}
+.items li{background:rgba(255,255,255,.08);border-radius:10px;padding:6px 14px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{background:var(--tile);color:#14203d;text-align:start;font-size:clamp(18px,2.3vw,30px);font-weight:700;padding:14px 18px;display:flex;gap:12px;align-items:center;border:4px solid transparent;line-height:1.4}
+.opt i{font-style:normal;background:var(--lap);color:#fff;border-radius:8px;min-width:40px;text-align:center;font:800 22px Tajawal;padding:2px 6px}
+.opt.sel{border-color:var(--acc)}
+.opt.gone{opacity:.15;pointer-events:none}
+.opt.ok{background:var(--ok);color:#fff;border-color:#fff}
+.opt.bad{background:var(--bad);color:#fff}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.life{background:rgba(255,255,255,.12);color:#fff}
+.life:disabled{opacity:.35;cursor:default}
+.life.act{background:var(--acc)}
+.src{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 16px;font-size:17px;line-height:1.8}.src .ans{font-size:1.25em;margin-bottom:6px}.src .exp p{margin:4px 0}.src .oth{opacity:.8;font-size:.92em}.src .srcb{margin-top:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px;font-size:.95em}
+.src a{color:#ffd7c8;font-weight:700}
+.award{display:flex;gap:8px;flex-wrap:wrap}
+.award button{background:var(--ok);color:#fff;font-weight:800}
+.award button.m{background:var(--bad)}
+.award button.n{background:rgba(255,255,255,.15)}
+.mynote{background:rgba(255,255,255,.08);border-radius:14px;padding:8px 14px}
+.mynote summary{cursor:pointer;font-weight:700;min-height:32px}
+.mynote textarea{width:100%;min-height:80px;margin-top:8px;padding:10px;border-radius:10px;border:0;background:var(--tile);color:#14203d;font-size:16px}
+
+/* end */
+#end{padding-block:30px 60px;text-align:center}
+#end h2{font-size:clamp(30px,5vw,52px);margin:10px 0 24px}
+.podium{display:grid;gap:10px;max-width:700px;margin:0 auto 24px;text-align:start}
+.pod{display:grid;grid-template-columns:8em 1fr 4em;align-items:center;gap:10px}
+.pod .b{height:34px;border-radius:8px;background:var(--lap)}
+.pod:first-child .b{background:var(--acc)}
+.pod b{font:800 22px Tajawal}
+@media(max-width:600px){header h1 small{display:none}header .hb{min-height:40px;padding:6px 12px;font-size:14px}.qtext{font-size:21px}}
+#edit{padding-block:20px 60px}
+.etools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.etools input[type=search]{flex:1 1 240px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:16px}
+.elist{display:grid;gap:8px}
+.erow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:start;display:grid;gap:4px;width:100%;color:var(--ink)}
+.erow:hover{border-color:var(--lap)}
+.erow .m{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.erow .t{font-weight:700}
+.erow.del{opacity:.5}
+.badge{background:var(--acc);color:#fff;border-radius:999px;padding:0 8px;font-size:12px}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.form input,.form textarea,.form select{padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:16px;font-weight:400;width:100%}
+.form textarea{min-height:70px;resize:vertical}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.oprow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.oprow input[type=radio]{width:24px;height:24px}
+#edlg{position:fixed;inset:0;background:rgba(10,15,35,.6);z-index:30;overflow:auto;padding:20px 0}
+#edlg .panel{max-width:860px;margin:0 auto}
+#iobox{width:100%;min-height:120px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font:13px/1.4 monospace;direction:ltr}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.rcats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rcats button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:7px 14px;font-size:15px}.rcats button.on{background:var(--lap);color:#f7f1e3;border-color:var(--lap);font-weight:700}
+#rev .hb{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.rlist{list-style:none;padding:0;margin:0;display:grid;gap:12px}.rlist li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;line-height:1.8}
+.rlist .rm{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap;align-items:center}.rlist .rqq{font-size:19px;font-weight:700;margin:4px 0}
+.rlist .ro{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rlist .ro span{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.rlist .ro span.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}.rlist.hid .ro span.ok{background:var(--bg);border-color:var(--line);color:var(--ink);font-weight:400}.rlist.hid .rx{display:none}
+.rlist .rx{font-size:15px;color:var(--mut);margin-top:6px}.rlist .rx a{color:var(--lap)}.rlist .rshow{display:none;font-size:13px;padding:4px 10px;min-height:0}.rlist.hid .rshow{display:inline-block}
+.rlist li.open .ro span.ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff!important;font-weight:700}.rlist li.open .rx{display:block!important}
+@media(max-width:600px){.rlist .ro{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>مجلس التحدي القرآني<small>لعبة مسابقات بين الفرق، وكل سؤال مأخوذ من المكتبة الشاملة</small></h1>
+ <button class="hb" id="fs" type="button">ملء الشاشة</button>
+ <button class="hb" id="home" type="button" hidden>إعداد جديد</button>
+ <button class="hb" id="edbtn" type="button">إدارة الأسئلة</button>
+</div></header>
+
+<main>
+<section id="setup" class="wrap">
+ <div class="hero">
+  <div class="panel">
+   <h2>جهّز المسابقة</h2>
+   <span class="lab">الفرق (من فريقين إلى أربعة)</span>
+   <div class="teams" id="teams"></div>
+   <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="addT">إضافة فريق</button><button type="button" class="ghost" id="rmT">حذف فريق</button></div>
+   <span class="lab">الفئات (اختر من ٣ إلى ٦)</span>
+   <div class="row" id="cats"></div>
+   <span class="lab">نطاق السور</span>
+   <div class="row">
+    <select id="from" aria-label="من سورة"></select><span>إلى</span><select id="to" aria-label="إلى سورة"></select>
+   </div>
+   <span class="lab">الوقت لكل سؤال</span>
+   <div class="row" id="times"></div>
+   <span class="lab">قواعد</span>
+   <div class="row">
+    <label class="chip"><input type="checkbox" id="pen">خصم النقاط عند الخطأ</label>
+    <label class="chip"><input type="checkbox" id="life" checked>وسائل المساعدة</label>
+    <label class="chip"><input type="checkbox" id="keep" checked>الحفاظ على الأسئلة المعروضة (لا تتكرر)</label>
+   </div>
+   <div class="row" style="margin-top:10px"><span class="note" id="seen"></span><button class="ghost" id="rseen" type="button">إعادة الأسئلة المعروضة</button></div>
+   <p id="err" role="alert"></p>
+   <div class="row" style="margin-top:12px">
+    <button class="pri" id="start" type="button" disabled>جارٍ تحميل الأسئلة…</button>
+    <button class="ghost" id="resume" type="button" hidden>استئناف اللعبة السابقة</button>
+   </div>
+  </div>
+  <div>
+   <div class="preview" id="prev" aria-hidden="true"></div>
+   <div class="stats" id="stats"></div>
+   <div class="panel" style="margin-top:14px">
+    <h2 style="font-size:20px">طريقة اللعب</h2>
+    <p class="note" style="font-size:16px;margin:0">يختار الفريق صاحب الدور خانة من اللوحة، فيظهر السؤال ويبدأ المؤقت. بعد الإجابة يضغط مقدّم المسابقة «اكشف الإجابة» فتظهر الإجابة الصحيحة ومصدرها من الشاملة، ثم يمنح النقاط للفريق المصيب. لكل فريق ثلاث وسائل مساعدة مرة واحدة: حذف إجابتين، ومضاعفة النقاط، وتبديل السؤال. اختصارات لوحة المفاتيح: الأرقام ١ إلى ٤ لاختيار الإجابة، والمسافة لكشفها، وحرف T لإيقاف المؤقت.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="game" class="wrap" hidden>
+ <div class="scores" id="scores"></div>
+ <div class="board" id="board"></div>
+ <div class="bar"><span class="left" id="left"></span><button class="ghost" id="finish" type="button">إنهاء المسابقة وإعلان الفائز</button></div>
+</section>
+
+<section id="rev" class="wrap" hidden>
+ <h2 style="font-size:30px;margin-bottom:6px">المراجعة</h2>
+ <p class="note">كل الفئات وكل الأسئلة مع إجاباتها ومصادرها. اختر فئة، أو ابحث، أو أخفِ الإجابات لتراجع بنفسك.</p>
+ <div class="rcats" id="rcats"></div>
+ <div class="etools">
+  <input type="search" id="rq" placeholder="ابحث في الأسئلة والإجابات…" aria-label="بحث">
+  <select id="rd" aria-label="الصعوبة"><option value="">كل المستويات</option><option value="1">١٠٠</option><option value="2">٢٠٠</option><option value="3">٣٠٠</option><option value="4">٤٠٠</option><option value="5">٥٠٠</option></select>
+  <label class="chip"><input type="checkbox" id="rhide">أخفِ الإجابات</label>
+  <button class="hb" id="rclose" type="button">رجوع</button>
+ </div>
+ <p class="note" id="rcount"></p>
+ <ol class="rlist" id="rlist"></ol>
+ <div style="text-align:center;margin:14px 0"><button class="pri" id="rmore" type="button">عرض المزيد</button></div>
+</section>
+<section id="edit" class="wrap" hidden>
+ <h2 style="font-size:30px;margin-bottom:6px">إدارة الأسئلة</h2>
+ <p class="note">عدّل أي سؤال أو أضف أسئلة جديدة أو احذفها، وتدخل التغييرات لعبتك فورًا. تُحفظ في هذا المتصفح على هذا الجهاز فقط، ولا يراها غيرك من زوار الموقع، وتضيع إن مُسحت بيانات المتصفح. خذ نسخة احتياطية بزر «تصدير التعديلات».</p>
+ <div class="etools">
+  <input type="search" id="eq" placeholder="ابحث في نص السؤال أو الخيارات…" aria-label="بحث">
+  <select id="ec" aria-label="الفئة"></select>
+  <select id="es" aria-label="السورة"></select>
+  <label class="chip"><input type="checkbox" id="eonly">المعدّلة فقط</label>
+  <label class="chip"><input type="checkbox" id="enote">عليها ملاحظاتي</label>
+  <label class="chip"><input type="checkbox" id="edel">المحذوفة</label>
+ </div>
+ <div class="etools">
+  <button class="pri" id="enew" type="button">سؤال جديد</button>
+  <button class="ghost" id="eexp" type="button">تصدير التعديلات</button>
+  <button class="ghost" id="eimp" type="button">استيراد</button>
+  <button class="ghost" id="eback" type="button">رجوع</button>
+  <span class="note" id="ecount"></span>
+ </div>
+ <div id="io" class="panel" hidden style="margin-bottom:12px">
+  <p class="note" id="iomsg"></p>
+  <textarea id="iobox" aria-label="بيانات التعديلات"></textarea>
+  <div class="row" style="margin-top:8px"><button class="ghost" id="iocopy" type="button">نسخ</button><button class="ghost" id="iodl" type="button">حفظ كملف</button><label class="chip">اختيار ملف<input type="file" id="iofile" accept=".json,application/json"></label><button class="pri" id="iogo" type="button">استيراد النص أعلاه</button><button class="ghost" id="ioclose" type="button">إغلاق</button></div>
+ </div>
+ <div class="elist" id="elist"></div>
+ <div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="emore" type="button">عرض المزيد</button></div>
+</section>
+
+<div id="edlg" hidden role="dialog" aria-modal="true" aria-labelledby="eft"><div class="panel form" id="eform"></div></div>
+
+<section id="end" class="wrap" hidden>
+ <h2 id="winner"></h2>
+ <div class="podium" id="podium"></div>
+ <div class="row" style="justify-content:center"><button class="pri" id="again" type="button">مسابقة جديدة بالفرق نفسها</button><button class="ghost" id="back" type="button">العودة إلى اللوحة</button></div>
+</section>
+</main>
+
+<div id="qv" hidden role="dialog" aria-modal="true" aria-labelledby="qtext">
+ <div class="wrap">
+  <div class="qtop">
+   <span class="qtag" id="qcat"></span><span class="qpts" id="qpts"></span>
+   <span class="qturn" id="qturn"></span>
+   <div class="timer" id="timer"><svg width="86" height="86"><circle cx="43" cy="43" r="38" stroke="rgba(255,255,255,.15)" stroke-width="8" fill="none"/><circle id="tc" cx="43" cy="43" r="38" stroke="#ff6a3d" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="238.8"/></svg><b id="tn"></b></div>
+  </div>
+  <div class="qtext" id="qtext"></div>
+  <ul class="items" id="qitems"></ul>
+  <div class="opts" id="qopts"></div>
+  <div class="ctl" id="lifes"></div>
+   <div class="ctl" id="hints"></div>
+   <div class="hintout" id="hintout" hidden></div>
+  <div class="ctl">
+   <button class="pri" id="reveal" type="button">اكشف الإجابة</button>
+   <button class="life" id="tp" type="button">إيقاف المؤقت</button>
+   <button class="life" id="close" type="button">رجوع إلى اللوحة دون احتساب</button>
+   
+  </div>
+  <div class="src" id="qsrc" hidden></div>
+  <div class="award" id="award" hidden></div>
+  <details class="mynote" id="qnote"><summary>ملاحظتي الخاصة على هذا السؤال</summary><textarea id="qnt" aria-label="ملاحظتي الخاصة"></textarea><p style="margin:4px 0 0;opacity:.75;font-size:14px">تُحفظ ملاحظتك في هذا المتصفح فقط.</p></details>
+ </div>
+</div>
+
+<script>
+{
+const CATS={fill:"أكمل الآية",loc:"مواضع الآيات",mean:"معاني الكلمات",tafs:"التفسير",ord:"ترتيب الآيات",info:"السور وأرقامها",mm:"المكي والمدني",sab:"أسباب النزول",maq:"مقاصد السور",rid:"ألغاز وذكاء",sira:"السيرة النبوية",gaz:"الغزوات والسرايا",sahaba:"الصحابة",islam:"إسلاميات عامة",hadith:"الأحاديث",anbiya:"الأنبياء والرسل",nur:"نور اليقين",rahiq:"الرحيق المختوم",zad:"هدي زاد المعاد",qisas:"قصص الأنبياء",qasas:"القصص القرآني",rusul:"الرسل والرسالات",suwar:"صور من حياة الصحابة",siyar:"سير أعلام النبلاء",maajim:"معاجم الصحابة"};
+const CDEF={fill:"إكمال الجزء الناقص من الآية.",loc:"معرفة سورة الآية، أو رقمها، أو الآية التي قبلها أو بعدها.",mean:"معنى الكلمة القرآنية من كتب الغريب والتفسير.",tafs:"ما ذكره المفسرون في معنى الآية.",ord:"ترتيب الآيات كما في المصحف.",info:"ترتيب السورة في المصحف وعدد آياتها وما قبلها وما بعدها.",mm:"هل السورة مكية أم مدنية أم مختلف فيها.",sab:"الحادثة أو السؤال أو الشخص الذي نزلت فيه الآية أو السورة.",maq:"الغرض الرئيسي للسورة كما ذكره البقاعي.",rid:"ألغاز يُستنتج حلها من نصوص السور وكتب التفسير.",sira:"حياة النبي ﷺ وأحداثها، من «جوامع السيرة» لابن حزم.",gaz:"أخبار غزوات النبي ﷺ والسرايا التي بعثها.",sahaba:"فضائل الصحابة وأنسابهم وأخبارهم.",islam:"مسائل من المتون العلمية: العقيدة والعبادات، وأصول الفقه، ومصطلح الحديث، والمواريث.",hadith:"أحاديث أكثرها مما اتفق عليه البخاري ومسلم: ألفاظها ومعانيها ورواتها.",anbiya:"الأنبياء وأدعيتهم وأقوامهم كما جاءت في القرآن.",nur:"أسئلة في السيرة من كتاب «نور اليقين» لمحمد الخضري.",rahiq:"أسئلة في السيرة من كتاب «الرحيق المختوم» للمباركفوري.",zad:"هدي النبي ﷺ وأحواله من «زاد المعاد» لابن القيم.",qisas:"قصص الأنبياء من ابن كثير ومن «صحيح قصص الأنبياء».",qasas:"قصص القرآن ودروسها، من كتب صلاح الخالدي والسعدي.",rusul:"الإيمان بالرسل وصفاتهم ووظائفهم ومعجزاتهم، من كتاب عمر الأشقر.",suwar:"مواقف من حياة الصحابة، من كتاب عبد الرحمن الباشا.",siyar:"أخبار الصحابة وتراجمهم من «سير أعلام النبلاء» للذهبي.",maajim:"تراجم الصحابة من «الإصابة» و«أسد الغابة» و«الاستيعاب»."};
+const CI=k=>`<button type="button" class="ci" aria-label="تعريف فئة ${CATS[k]}" aria-describedby="cdef">!</button>`;
+const DEF=["fill","mean","loc","tafs","sab","rid"];
+const BOOKS={j:["تفسير ابن جزي (التسهيل لعلوم التنزيل)",30186],s:["السراج في بيان غريب القرآن",14531],z:["زاد المسير لابن الجوزي",23619],b:["مصاعد النظر للبقاعي",1404],g:["تفسير البغوي",41],h:["جوامع السيرة لابن حزم",1036],r:["الروض الأنف للسهيلي",1514],k:["الطبقات الكبرى لابن سعد",146],t:["تلقيح فهوم أهل الأثر لابن الجوزي",6700],f:["فضائل الصحابة لأحمد بن حنبل",13136],x:["صحيح البخاري",1681],m:["متون طالب العلم (ثلاثة الأصول والأربعون النووية)",570],w:["الأصول الثلاثة وشروط الصلاة لمحمد بن عبد الوهاب","https://aljam3.com/ar/23570/51685/"],a:["متن أبي شجاع (الغاية والتقريب)",11370],l:["اللؤلؤ والمرجان فيما اتفق عليه الشيخان",10619],y:["صحيح مسلم",711],q:["جواهر قرآنية: 1000 سؤال وجواب في القرآن",38133],n:["نور اليقين في سيرة سيد المرسلين",23692],u:["الرحيق المختوم",9820],d:["زاد المعاد في هدي خير العباد",21713],p:["الرسل والرسالات",9655],c:["قصص الأنبياء (من البداية والنهاية)",932],e:["صحيح قصص الأنبياء","https://aljam3.com/ar/17563/37970/"],i:["القصص القرآني عرض وقائع وتحليل أحداث (ج1)","https://aljam3.com/ar/4900/12645/"],o:["القصص القرآني عرض وقائع وتحليل أحداث (ج2)","https://aljam3.com/ar/4900/12646/"],v:["القصص القرآني عرض وقائع وتحليل أحداث (ج3)","https://aljam3.com/ar/4900/12647/"],kh4:["القصص القرآني عرض وقائع وتحليل أحداث (ج4)","https://aljam3.com/ar/4900/12648/"],sa:["قصص الأنبياء للسعدي","https://aljam3.com/ar/17202/37560/"],sw:["صور من حياة الصحابة",30089],sy:["سير أعلام النبلاء",22669],is:["الإصابة في تمييز الصحابة",9767],ag:["أسد الغابة في معرفة الصحابة",1564],st:["الاستيعاب في معرفة الأصحاب",12288],ja:["تفسير ابن جزي التسهيل لعلوم التنزيل - ط الأرقم",23626],qr:["تفسير القرطبي (الجامع لأحكام القرآن)",20855],wq:["الورقات في أصول الفقه للجويني",6297],nk:["نخبة الفكر في مصطلح أهل الأثر لابن حجر",616],rh:["متن الرحبية في المواريث",11372]};
+
+const AUTH={j:"ابن جزي الكلبي",s:"محمد بن عبد العزيز الخضيري",z:"ابن الجوزي",b:"برهان الدين البقاعي",g:"البغوي",h:"ابن حزم الأندلسي",r:"السهيلي",k:"ابن سعد",t:"ابن الجوزي",f:"الإمام أحمد بن حنبل",x:"الإمام البخاري",m:"مجموعة متون",w:"محمد بن عبد الوهاب",a:"أبو شجاع الأصفهاني",l:"محمد فؤاد عبد الباقي",y:"الإمام مسلم",q:"قاسم عاشور",n:"محمد الخضري",u:"صفي الرحمن المباركفوري",d:"ابن قيم الجوزية",p:"عمر سليمان الأشقر",c:"ابن كثير",e:"سليم بن عيد الهلالي",i:"صلاح الخالدي",o:"صلاح الخالدي",v:"صلاح الخالدي",kh4:"صلاح الخالدي",sa:"عبد الرحمن السعدي",sw:"عبد الرحمن رأفت الباشا",sy:"الذهبي",is:"ابن حجر العسقلاني",ag:"ابن الأثير",st:"ابن عبد البر",ja:"ابن جزي الكلبي",qr:"القرطبي",wq:"أبو المعالي الجويني",nk:"ابن حجر العسقلاني",rh:"محمد بن علي الرحبي"};
+const WHY={fill:"الآية كما وردت في نص المصحف المنقول في تفسير ابن جزي.",loc:"موضع الآية في السورة بحسب ترقيم الآيات في المصدر.",mean:"هذا تفسير الكلمة كما في كتب غريب القرآن والتفسير.",tafs:"هذا ما ذكره المفسر في تفسير الآية.",ord:"ترتيب الآيات كما في المصحف.",info:"عدد الآيات وترتيب السورة كما في المصدر.",mm:"هذا ما ورد في المصدر في كون السورة مكية أو مدنية، والسورة التي نقل فيها المصدر خلافًا جوابها «مختلف فيها».",sab:"هذا سبب النزول كما رواه المفسر بإسناده أو نسبه إلى قائله.",maq:"هذا مقصود السورة كما ذكره البقاعي.",rid:"حلّ اللغز مبني على نص المصدر.",sira:"هكذا ذكره صاحب السيرة.",gaz:"هكذا ورد خبر الغزوة في المصدر.",sahaba:"هكذا ورد في ترجمة الصحابي في المصدر.",islam:"هذا نص المسألة في المتن المذكور.",hadith:"هذا لفظ الحديث المتفق عليه بين البخاري ومسلم.",anbiya:"هكذا ورد في المصدر مع دليله من القرآن.",nur:"هكذا ذكره الخضري في نور اليقين في سيرة سيد المرسلين.",rahiq:"هكذا ذكره المباركفوري في الرحيق المختوم.",zad:"هكذا ذكره ابن القيم في زاد المعاد في هدي خير العباد.",qisas:"هكذا ورد في قصص الأنبياء لابن كثير وصحيح قصص الأنبياء.",qasas:"هكذا ذكره صاحب الكتاب في عرضه للقصص القرآني.",rusul:"هكذا قرره الأشقر في كتاب الرسل والرسالات.",suwar:"هكذا ورد في كتاب صور من حياة الصحابة لعبد الرحمن رأفت الباشا.",siyar:"هكذا ورد في سير أعلام النبلاء للذهبي.",maajim:"هكذا ورد في ترجمة الصحابي في المعجم المذكور مصدرًا."};
+const fullStmt=(q,a)=>{let t=q.replace(/^\[[^\]]*\]\s*/,"");
+ if(t.includes("..."))return t.replace("...","«"+a+"»");
+ if(/[:：]\s*$/.test(t))return t.replace(/[:：]\s*$/,"")+": «"+a+"».";
+ if(/؟\s*$/.test(t))return t.replace(/\s*؟\s*$/,"؟")+" ← «"+a+"».";
+ return t+" ← «"+a+"».";};
+const explain=(q,su,sl,bn)=>{const a=q.o[q.a],others=q.o.filter((_,k)=>k!==q.a);
+ return `<div class="ans"><b>الإجابة الصحيحة:</b> ${ayah(a)}</div>
+ <div class="exp"><b>التفصيل:</b><p>${ayah(fullStmt(q.q,a))}</p>
+ ${q.n?`<p><b>زيادة بيان:</b> ${ayah(q.n)}</p>`:""}
+ <p><b>السبب:</b> ${WHY[q.c]||"هذا ما نص عليه المصدر."} ${q.s?`(سورة ${SUR[q.s-78]})`:""}</p>
+ <p class="oth"><b>الخيارات الأخرى:</b> ${others.map(o=>ayah(o)).join(" ، ")} ليست هي الجواب بحسب المصدر.</p></div>
+ ${storyBox(q)}
+ <div class="srcb"><b>المصدر:</b> كتاب «${bn}» لـ${AUTH[q.b]||"مؤلفه"}، في ${sl}.<br><a href="${su}" target="_blank" rel="noopener">افتح الصفحة واقرأ النص كاملًا ←</a></div>`};
+const SRC=(b,p)=>{const v=BOOKS[b];if(!v)return["#",""];return typeof v[1]==="string"?[v[1]+p,"الجامع"]:["https://shamela.ws/book/"+v[1]+"/"+p,"المكتبة الشاملة"]};
+const SUR=["النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
+const LET="أبجد", PTS=[100,200,300,400,500];
+const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ayah=t=>esc(t).replace(/[﴿﴾][^﴿﴾]*[﴿﴾]/g,m=>`<span class="ay">${m}</span>`);
+let STO=null;
+const storyOf=q=>{if(!STO||!q)return null;const k=x=>x&&STO.K[x.b+"|"+x.p+"|"+x.q];return k(q)||(q.id&&!String(q.id).startsWith("n")&&k(BASE[+q.id]))||null};
+const storyBox=q=>{const r=storyOf(q);if(!r)return"";setTimeout(()=>document.querySelectorAll(".story").forEach(b=>{const k=b.querySelector(".key");if(k)b.scrollTop=Math.max(0,k.offsetTop-40)}),60);
+ return `<div class="story" style="position:relative;margin:10px 0;padding:10px 12px;border-right:4px solid #c9a24a;background:rgba(201,162,74,.10);border-radius:8px;line-height:2;max-height:420px;overflow:auto"><b>القصة كما في الكتاب (نص منقول حرفيًا من صفحة المصدر، والمظلَّل موضع الجواب):</b>${STO.P[r[0]].map((t,i)=>`<p class="${i===r[1]?"key":""}" style="white-space:pre-line;margin:6px 0 0;${i===r[1]?"background:rgba(201,162,74,.28);border-radius:6px;padding:2px 8px":""}">${ayah(t)}</p>`).join("")}</div>`};
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("seendeen:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("seendeen:"+k,JSON.stringify(v));return true}catch(e){return false}}};
+let BASE=[],NOTES=store.get("qz-notes",{}),EDITS=store.get("qz-edits",{}),Q=[],G=null,cur=null,timer=null,tleft=0,tpaused=false,ac=null;
+
+/* ---------- setup ---------- */
+let teams=store.get("qz-teams",["فريق النور","فريق الهدى"]);
+const renderTeams=()=>{$("teams").innerHTML=teams.map((t,i)=>`<input id="tm${i}" value="${esc(t)}" aria-label="اسم الفريق ${AR(i+1)}" maxlength="24">`).join("");
+ teams.forEach((t,i)=>$("tm"+i).addEventListener("input",e=>{teams[i]=e.target.value;store.set("qz-teams",teams)}));
+ $("addT").disabled=teams.length>=4;$("rmT").disabled=teams.length<=2};
+$("addT").onclick=()=>{teams.push("فريق "+["النور","الهدى","الفرقان","البيان"][teams.length]);renderTeams()};
+$("rmT").onclick=()=>{teams.pop();renderTeams()};
+renderTeams();
+const selCats=store.get("qz-cats",DEF);
+$("cats").innerHTML=Object.entries(CATS).map(([k,v])=>`<span class="cw" data-def="${k}"><label class="chip"><input type="checkbox" value="${k}" ${selCats.includes(k)?"checked":""}>${v} <small id="n-${k}"></small></label>${CI(k)}</span>`).join("");
+const opt=SUR.map((s,i)=>`<option value="${78+i}">${AR(78+i)} · ${s}</option>`).join("");
+$("from").innerHTML=opt;$("to").innerHTML=opt;
+$("from").value=store.get("qz-from2",78);$("to").value=store.get("qz-to2",114);
+const TIMES=[[30,"٣٠ ثانية"],[45,"٤٥ ثانية"],[60,"دقيقة"],[90,"دقيقة ونصف"],[0,"بلا مؤقت"]];
+const tsel=store.get("qz-time",45);
+$("times").innerHTML=TIMES.map(([v,l])=>`<label class="chip"><input type="radio" name="tm" value="${v}" ${v==tsel?"checked":""}>${l}</label>`).join("");
+$("prev").innerHTML=["أكمل الآية","معاني الكلمات","التفسير","ألغاز وذكاء"].map(h=>`<div class="h">${h}</div>`).join("")+PTS.map((p,r)=>[0,1,2,3].map(c=>`<div class="${(r*7+c*3)%5==1?"u":""}">${AR(p)}</div>`).join("")).join("");
+
+const chosen=()=>[...document.querySelectorAll("#cats input:checked")].map(i=>i.value);
+const range=()=>{let a=+$("from").value,b=+$("to").value;return a<=b?[a,b]:[b,a]};
+const inRange=(q,[a,b])=>!q.x&&(!q.s||(q.s>=a&&q.s<=b));
+const refresh=()=>{
+ if(!Q.length)return;const r=range();
+ Object.keys(CATS).forEach(k=>{$("n-"+k).textContent=AR(Q.filter(q=>q.c===k&&inRange(q,r)).length)});
+ const c=chosen();let msg="";
+ const sn=new Set(store.get("qz-keep",true)?store.get("qz-used",[]):[]);
+ $("seen").textContent=`لم يُعرض بعد في الفئات والنطاق المختارين: ${AR(Q.filter((q,i)=>c.includes(q.c)&&inRange(q,r)&&!sn.has(i)).length)} سؤالًا. ${store.get("qz-keep",true)?"لا يتكرر سؤال عُرض من قبل إلا إذا نفدت الأسئلة.":"الأسئلة المعروضة سابقًا متاحة للعب من جديد."}`;
+ if(c.length<3||c.length>6)msg="اختر من ٣ إلى ٦ فئات.";
+ else{const few=c.filter(k=>Q.filter(q=>q.c===k&&inRange(q,r)).length<5);if(few.length)msg="أسئلة هذه الفئات في النطاق المختار أقل من خمسة: "+few.map(k=>CATS[k]).join("، ")+". وسّع نطاق السور أو بدّل الفئة."}
+ $("err").textContent=msg;$("start").disabled=!!msg;$("start").textContent="ابدأ المسابقة";
+};
+$("rseen").onclick=()=>{store.set("qz-used",[]);refresh()};
+$("keep").checked=store.get("qz-keep",true);$("keep").addEventListener("change",()=>{store.set("qz-keep",$("keep").checked);refresh()});
+document.querySelectorAll("#cats input,#from,#to").forEach(e=>e.addEventListener("change",refresh));
+
+/* ---------- تعريف الفئة: بالفأرة على الاسم، أو بالضغط على علامة التعجب ---------- */
+{const tip=document.createElement("div");tip.id="cdef";tip.setAttribute("role","tooltip");tip.hidden=true;document.body.append(tip);
+ let on=null,touch=false;
+ const hide=()=>{tip.hidden=true;on=null};
+ const show=w=>{const k=w.dataset.def;on=w;tip.innerHTML=`<b>${CATS[k]}</b>${CDEF[k]||""}`;tip.hidden=false;
+  const a=w.getBoundingClientRect(),t=tip.getBoundingClientRect();
+  tip.style.left=Math.max(8,Math.min(innerWidth-t.width-8,a.left+a.width/2-t.width/2))+"px";
+  tip.style.top=(a.bottom+8+t.height<=innerHeight?a.bottom+8:Math.max(8,a.top-t.height-10))+"px"};
+ const at=e=>e.target.closest?.("[data-def]");
+ document.addEventListener("pointerdown",e=>{touch=e.pointerType!=="mouse"},true);
+ document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse")return;const w=at(e);if(w){if(w!==on)show(w)}else if(on)hide()});
+ document.documentElement.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")hide()});
+ document.addEventListener("focusin",e=>{if(e.target.matches(".ci:focus-visible"))show(at(e))});
+ document.addEventListener("focusout",e=>{if(e.target.matches(".ci"))hide()});
+ document.addEventListener("click",e=>{const i=e.target.closest?.(".ci"),w=i&&at(e);if(!i){if(touch)hide();return}if(w===on&&touch)hide();else show(w)});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
+ addEventListener("scroll",hide,true)}
+
+/* ---------- build board ---------- */
+const pick=(cat,r)=>{
+ const pool=Q.map((q,i)=>i).filter(i=>Q[i].c===cat&&inRange(Q[i],r));
+ const used=new Set(store.get("qz-keep",true)?store.get("qz-used",[]):[]);
+ const lv=[...new Set(pool.map(i=>Q[i].d))].sort((a,b)=>a-b);
+ const taken=new Set();
+ return PTS.map((p,row)=>{
+  const target=lv[Math.round(row*(lv.length-1)/4)];
+  let c=pool.filter(i=>!taken.has(i)&&Q[i].d===target);
+  let fresh=c.filter(i=>!used.has(i));
+  if(!fresh.length){fresh=pool.filter(i=>!taken.has(i)&&!used.has(i)&&Math.abs(Q[i].d-target)<=1)}
+  if(!fresh.length)fresh=pool.filter(i=>!taken.has(i)&&!used.has(i));
+  if(!fresh.length)fresh=c.length?c:pool.filter(i=>!taken.has(i));
+  const i=fresh[Math.floor(Math.random()*fresh.length)];taken.add(i);return i;
+ });
+};
+const newGame=()=>{
+ const r=range(),cats=chosen(),tm=+document.querySelector("[name=tm]:checked").value;
+ store.set("qz-cats",cats);store.set("qz-from2",r[0]);store.set("qz-to2",r[1]);store.set("qz-time",tm);
+ G={teams:teams.map(n=>({n:n.trim()||"فريق",s:0,l:{h:1,x:1,c:1}})),cats,r,tm,pen:$("pen").checked,life:$("life").checked,
+  grid:cats.map(c=>pick(c,r)),done:cats.map(()=>PTS.map(()=>null)),turn:0};
+ save();show("game");renderGame();
+};
+const save=()=>store.set("qz-game",G);
+$("start").onclick=newGame;
+$("resume").onclick=()=>{G=store.get("qz-game",null);if(G){show("game");renderGame()}};
+
+/* ---------- views ---------- */
+const show=v=>{["setup","game","end","edit","rev"].forEach(s=>$(s).hidden=s!==v);$("home").hidden=v==="setup";$("edbtn").hidden=v==="edit";
+ if(v==="setup"){$("resume").hidden=!store.get("qz-game",null)}window.scrollTo(0,0)};
+$("home").onclick=()=>{show("setup");refresh()};
+
+const renderScores=()=>{
+ $("scores").innerHTML=G.teams.map((t,i)=>`<div class="team ${i===G.turn?"on":""}">
+  <span class="nm">${esc(t.n)}${i===G.turn?'<span class="turn">دوره</span>':""}</span>
+  <span class="sc">${AR(t.s)}</span>
+  <span class="adj"><button type="button" data-t="${i}" data-v="100" aria-label="زيادة ١٠٠ لـ ${esc(t.n)}">+١٠٠</button><button type="button" data-t="${i}" data-v="-100" aria-label="خصم ١٠٠ من ${esc(t.n)}">−١٠٠</button><button type="button" data-turn="${i}">الدور</button></span>
+  ${G.life?`<span class="tools" style="grid-column:1/-1">وسائل متبقية: ${["h","x","c"].filter(k=>t.l[k]).length?["h","x","c"].filter(k=>t.l[k]).map(k=>({h:"حذف إجابتين",x:"مضاعفة",c:"تبديل"})[k]).join("، "):"لا شيء"}</span>`:""}
+ </div>`).join("");
+};
+$("scores").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.t){G.teams[+b.dataset.t].s+=+b.dataset.v}else if(b.dataset.turn){G.turn=+b.dataset.turn}
+ save();renderScores()});
+const renderGame=()=>{
+ renderScores();
+ const n=G.cats.length;$("board").style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
+ $("board").innerHTML=G.cats.map(c=>`<div class="ch cw" data-def="${c}">${CATS[c]}${CI(c)}</div>`).join("")+
+  PTS.map((p,r)=>G.cats.map((c,ci)=>{const d=G.done[ci][r];
+   return d===null?`<button type="button" class="cell" data-c="${ci}" data-r="${r}" aria-label="${CATS[c]} ${AR(p)}">${AR(p)}</button>`
+   :`<button type="button" class="cell" disabled>${d<0?"—":esc(G.teams[d].n)}</button>`}).join("")).join("");
+ const left=G.done.flat().filter(x=>x===null).length;
+ $("left").textContent=left?`بقي ${AR(left)} سؤالًا في اللوحة · نطاق السور: ${SUR[G.r[0]-78]} إلى ${SUR[G.r[1]-78]}`:"انتهت أسئلة اللوحة.";
+ if(!left)setTimeout(finish,600);
+};
+$("board").addEventListener("click",e=>{const b=e.target.closest(".cell:not(:disabled)");if(b)openQ(+b.dataset.c,+b.dataset.r)});
+
+/* ---------- question ---------- */
+const beep=(f,d)=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+const drawT=()=>{const tot=G.tm||1;$("tn").textContent=G.tm?AR(tleft):"∞";
+ $("tc").style.strokeDashoffset=G.tm?238.8*(1-tleft/tot):0;$("timer").classList.toggle("low",G.tm&&tleft<=5)};
+const startT=()=>{clearInterval(timer);tleft=G.tm;tpaused=false;$("tp").textContent="إيقاف المؤقت";$("tp").hidden=!G.tm;drawT();
+ if(!G.tm)return;timer=setInterval(()=>{if(tpaused)return;tleft--;drawT();if(tleft<=5&&tleft>0)beep(880,.12);if(tleft<=0){clearInterval(timer);beep(220,.7)}},1000)};
+$("tp").onclick=()=>{tpaused=!tpaused;$("tp").textContent=tpaused?"تشغيل المؤقت":"إيقاف المؤقت"};
+
+const openQ=(ci,r)=>{
+ const q=Q[G.grid[ci][r]];cur={ci,r,q,sel:null,rev:false,x:false,team:G.turn};
+ $("qcat").textContent=CATS[G.cats[ci]];$("qpts").textContent=AR(PTS[r]);
+ $("qturn").textContent="الدور: "+G.teams[G.turn].n;
+ $("qtext").innerHTML=ayah(q.q);
+ $("qitems").innerHTML=q.i.map(t=>`<li>${ayah(t)}</li>`).join("");$("qitems").hidden=!q.i.length;
+ $("qopts").innerHTML=q.o.map((o,k)=>`<button type="button" class="opt" data-k="${k}"><i>${LET[k]}</i><span>${ayah(o)}</span></button>`).join("");
+ $("qsrc").hidden=true;$("award").hidden=true;$("qnote").open=false;$("qnt").value=NOTES[q.id]||"";$("reveal").hidden=false;
+ renderLifes();cur.h=[];cur.free=false;renderHints();$("qv").hidden=false;$("qv").scrollTop=0;document.body.style.overflow="hidden";startT();$("reveal").focus();
+};
+const renderLifes=()=>{
+ if(!G.life){$("lifes").innerHTML="";return}
+ const t=G.teams[cur.team];
+ $("lifes").innerHTML=`<span>وسائل ${esc(t.n)}:</span>`+[["h",cur.q.o.length>3?"حذف إجابتين":"حذف إجابة"],["x","مضاعفة النقاط"],["c","تبديل السؤال"]].map(([k,l])=>
+  `<button type="button" class="life ${k==="x"&&cur.x?"act":""}" data-l="${k}" ${!t.l[k]||cur.rev?"disabled":""}>${l}</button>`).join("");
+};
+$("lifes").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(!b||b.disabled)return;const k=b.dataset.l,t=G.teams[cur.team];t.l[k]=0;
+ if(k==="h"){const wrong=[0,1,2,3].filter(i=>i!==cur.q.a&&i<cur.q.o.length).sort(()=>Math.random()-.5).slice(0,cur.q.o.length>3?2:1);wrong.forEach(i=>$("qopts").children[i].classList.add("gone"))}
+ if(k==="x"){cur.x=true}
+ if(k==="c"){const c=G.cats[cur.ci];const used=new Set(G.grid.flat()),seen=new Set(store.get("qz-keep",true)?store.get("qz-used",[]):[]);const pool=Q.map((q,i)=>i).filter(i=>Q[i].c===c&&inRange(Q[i],G.r)&&!used.has(i)&&!seen.has(i)&&Math.abs(Q[i].d-cur.q.d)<=1);
+  if(pool.length){G.grid[cur.ci][cur.r]=pool[Math.floor(Math.random()*pool.length)];const x=cur.x;save();openQ(cur.ci,cur.r);cur.x=x;renderLifes();return}}
+ save();renderLifes();renderScores()});
+const HCOST=[.2,.3,.5];
+const hClean=s=>String(s).replace(/<[^>]*>/g,"").replace(/[ً-ْٰـ]/g,"").replace(/[«»"'()\[\]﴿﴾.،:؛!؟?,\-–—]/g," ").replace(/\s+/g," ").trim();
+const hLetters=w=>[...w].filter(ch=>/[\p{L}\p{N}]/u.test(ch));
+const hintsOf=q=>{if(!STO||!STO.H||!q)return null;const k=x=>x&&STO.H[x.b+"|"+x.p+"|"+x.q];return k(q)||(q.id&&!String(q.id).startsWith("n")&&k(BASE[+q.id]))||null};
+const hintAt=(q,n)=>{const h=hintsOf(q);return h&&h[n]>=0?STO.HS[h[n]]:null};
+const hintText=(q,n)=>hintAt(q,n+1)||"";
+const renderHints=()=>{if(!cur)return;const c=cur,used=c.h.length,base=PTS[c.r];
+ const hasF=!!hintAt(c.q,0),av=[1,2,3].map(n=>!!hintAt(c.q,n));
+ $("hints").innerHTML=`<span>مساعدة وتلميحات:</span><button type="button" class="life" data-hf="1" ${c.free||c.rev||!hasF?"disabled":""}>مساعدة مجانية: نبذة من القصة</button>`+
+  HCOST.map((p,i)=>`<button type="button" class="life ${i<used?"act":""}" data-hn="${i}" ${i!==used||c.rev||!av[i]?"disabled":""}>تلميح ${AR(i+1)} (−${AR(Math.round(base*p))})</button>`).join("");
+ $("hintout").innerHTML=(c.free?`<p><b>المساعدة المجانية (نبذة من الكتاب):</b> ${ayah(hintAt(c.q,0)||"")}</p>`:"")+c.h.map((t,i)=>`<p><b>تلميح ${AR(i+1)} (من الكتاب):</b> ${ayah(t)}</p>`).join("")+((c.free||c.h.length)?`<p style="opacity:.7;font-size:14px;margin:4px 0 0">العلامة (…) مكان كلمة من الجواب أُخفيت.</p>`:"");
+ $("hintout").hidden=!(c.h.length||c.free);
+};
+$("hints").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||!cur||cur.rev)return;
+ if(b.dataset.hf){cur.free=true;renderHints();return}
+ const n=+b.dataset.hn;if(n!==cur.h.length||!hintText(cur.q,n))return;const cost=Math.round(PTS[cur.r]*HCOST[n]);
+ G.teams[cur.team].s-=cost;cur.h.push(hintText(cur.q,n));save();renderScores();renderHints()});
+$("qopts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||cur.rev)return;cur.sel=+b.dataset.k;
+ [...$("qopts").children].forEach((c,k)=>c.classList.toggle("sel",k===cur.sel))});
+const reveal=()=>{if(cur.rev)return;cur.rev=true;clearInterval(timer);
+ [...$("qopts").children].forEach((c,k)=>{c.classList.remove("gone");if(k===cur.q.a)c.classList.add("ok");else if(k===cur.sel)c.classList.add("bad")});
+ if(cur.sel!==null)beep(cur.sel===cur.q.a?660:180,.4);
+ const bn=BOOKS[cur.q.b][0],[su,sl]=SRC(cur.q.b,cur.q.p);
+ $("qsrc").innerHTML=explain(cur.q,su,sl,bn);
+ $("qsrc").hidden=false;
+ {const u=store.get("qz-used",[]);u.push(G.grid[cur.ci][cur.r]);store.set("qz-used",[...new Set(u)])}
+ const pts=PTS[cur.r]*(cur.x?2:1);
+ $("award").innerHTML=G.teams.map((t,i)=>`<button type="button" data-a="${i}">${esc(t.n)} أصاب +${AR(pts)}</button>`).join("")+
+  (G.pen?G.teams.map((t,i)=>`<button type="button" class="m" data-m="${i}">${esc(t.n)} أخطأ −${AR(PTS[cur.r])}</button>`).join(""):"")+
+  `<button type="button" class="n" data-a="-1">لم يُصب أحد</button>`+
+  `<button type="button" class="m" data-del="1">حذف السؤال من اللعبة</button>`;
+ $("award").hidden=false;$("reveal").hidden=true;$("tp").hidden=true;renderLifes();renderHints();
+ $("award").querySelector("button").focus();
+};
+$("reveal").onclick=reveal;
+$("award").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.del){delQ(b);return}
+ if(b.dataset.m!==undefined){const i=+b.dataset.m;G.teams[i].s-=PTS[cur.r];b.disabled=true;save();renderScores();return}
+ const i=+b.dataset.a;if(i>=0)G.teams[i].s+=PTS[cur.r]*(cur.x?2:1);
+ G.done[cur.ci][cur.r]=i;
+ G.turn=(G.turn+1)%G.teams.length;save();closeQ();renderGame()});
+const closeQ=()=>{clearInterval(timer);$("qv").hidden=true;document.body.style.overflow="";cur=null};
+$("close").onclick=()=>{closeQ();renderGame()};
+const delQ=b=>{if(!cur)return;if(!cur.delOk){cur.delOk=true;b.textContent="اضغط مرة أخرى لتأكيد الحذف";return}
+ const o=clone(cur.q);delete o.id;o.x=true;EDITS[cur.q.id]=o;saveEdits();
+ G.done[cur.ci][cur.r]=-1;G.turn=(G.turn+1)%G.teams.length;save();closeQ();renderGame()};
+$("qnt").addEventListener("input",e=>{if(!cur)return;const v=e.target.value.trim();if(v)NOTES[cur.q.id]=e.target.value;else delete NOTES[cur.q.id];saveNotes()});
+document.addEventListener("keydown",e=>{if(!cur||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;
+ if(e.key==="Escape"){closeQ();renderGame()}
+ else if(e.key===" "&&!cur.rev&&!["A","SUMMARY"].includes(document.activeElement.tagName)){e.preventDefault();reveal()}
+ else if(/^[1-4١-٤]$/.test(e.key)&&!cur.rev){const k="1234".indexOf(e.key)>=0?"1234".indexOf(e.key):"١٢٣٤".indexOf(e.key);$("qopts").children[k]?.click()}
+ else if(e.key.toLowerCase()==="t"&&G.tm)$("tp").click()});
+
+/* ---------- end ---------- */
+const finish=()=>{if(!G)return;const s=[...G.teams].sort((a,b)=>b.s-a.s);const top=s[0].s,max=Math.max(1,...s.map(t=>t.s));
+ const tie=s.filter(t=>t.s===top).length>1;
+ $("winner").textContent=tie?"تعادل في الصدارة بين: "+s.filter(t=>t.s===top).map(t=>t.n).join(" و"):"الفائز: "+s[0].n;
+ $("podium").innerHTML=s.map(t=>`<div class="pod"><span>${esc(t.n)}</span><div class="b" style="width:${Math.max(4,t.s/max*100)}%"></div><b>${AR(t.s)}</b></div>`).join("");
+ show("end")};
+$("finish").onclick=finish;
+$("back").onclick=()=>{show("game");renderGame()};
+$("again").onclick=()=>{teams=G.teams.map(t=>t.n);newGame()};
+$("fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+
+/* ---------- editor ---------- */
+const clone=o=>JSON.parse(JSON.stringify(o));
+function applyEdits(){const old=Q.map(q=>q.id);buildQ();if(!old.length)return;
+ const at=new Map(Q.map((q,i)=>[q.id,i]));if(old.every((id,i)=>at.get(id)===i))return;
+ /* اللوحة وقائمة ما عُرض تحفظان أرقام المواضع، فننقلها لتبقى على الأسئلة نفسها */
+ const mv=i=>at.get(old[i]);
+ store.set("qz-used",store.get("qz-used",[]).map(mv).filter(i=>i!==undefined));
+ const g=G||store.get("qz-game",null);
+ if(g){g.grid=g.grid.map(c=>c.map(mv));const inG=new Set(g.grid.flat());
+  g.grid=g.grid.map((c,ci)=>c.map(i=>{if(i!==undefined)return i;let k=Q.findIndex((q,j)=>q.c===g.cats[ci]&&inRange(q,g.r)&&!inG.has(j));if(k<0)k=0;inG.add(k);return k}));store.set("qz-game",g)}}
+function buildQ(){Q=BASE.map(clone);
+ Object.keys(EDITS).filter(k=>!k.startsWith("n")).forEach(k=>{if(Q[+k])Q[+k]=Object.assign(clone(EDITS[k]),{id:k})});
+ Q.forEach((q,i)=>q.id=String(i));
+ Object.keys(EDITS).filter(k=>k.startsWith("n")).sort().forEach(k=>Q.push(Object.assign(clone(EDITS[k]),{id:k})));}
+const saveEdits=()=>{store.set("qz-edits",EDITS);applyEdits();refresh()};
+const saveNotes=()=>store.set("qz-notes",NOTES);
+const BN=Object.fromEntries(Object.entries(BOOKS).map(([k,v])=>[k,v[0]]));
+$("ec").innerHTML=`<option value="">كل الفئات</option>`+Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("es").innerHTML=`<option value="">كل السور</option><option value="0">بلا سورة محددة</option>`+SUR.map((s,i)=>`<option value="${78+i}">${s}</option>`).join("");
+let elim=60;
+const eFilter=()=>{const s=$("eq").value.trim(),c=$("ec").value,su=$("es").value,only=$("eonly").checked,eno=$("enote").checked,edl=$("edel").checked;
+ const norm=x=>x.replace(/[ً-ْٰ]/g,"");const ns=norm(s);
+ return Q.filter(q=>q.q&&(!c||q.c===c)&&(su===""||String(q.s)===su)&&(!only||EDITS[q.id])&&(!eno||NOTES[q.id])&&(!edl||q.x)&&(!s||norm(q.q+" "+q.o.join(" ")+" "+q.i.join(" ")).includes(ns)))};
+const eRender=()=>{const L=eFilter();$("ecount").textContent=`${AR(L.length)} سؤالًا · المعدّلة: ${AR(Object.keys(EDITS).length)}`;
+ $("elist").innerHTML=L.slice(0,elim).map(q=>`<button type="button" class="erow ${q.x?"del":""}" data-id="${q.id}"><span class="m"><span>${CATS[q.c]||q.c}</span><span>صعوبة ${AR(q.d)}</span><span>${q.s?SUR[q.s-78]:"عام"}</span>${EDITS[q.id]||q.x?`<span class="badge">${q.x?"محذوف":q.id.startsWith("n")?"جديد":"معدّل"}</span>`:""}${NOTES[q.id]?'<span class="badge">ملاحظة</span>':""}</span><span class="t">${esc(q.q)}</span><span class="m">الإجابة: ${esc(q.o[q.a]||"")}</span></button>`).join("");
+ $("emore").hidden=L.length<=elim};
+["eq","ec","es","eonly","enote","edel"].forEach(id=>$(id).addEventListener("input",()=>{elim=60;eRender()}));
+$("emore").onclick=()=>{elim+=60;eRender()};
+/* ---------- review (hidden) ---------- */
+let rcat="",rlim=100;
+const rFilter=()=>{const t=$("rq").value.trim(),d=$("rd").value,norm=x=>x.replace(/[ً-ْٰ]/g,""),nt=norm(t);
+ return Q.filter(q=>!q.x&&(!rcat||q.c===rcat)&&(!d||String(q.d)===d)&&(!t||norm(q.q+" "+q.o.join(" ")+" "+(q.n||"")).includes(nt)))};
+const rRender=()=>{const cnt={};Q.forEach(q=>{if(!q.x)cnt[q.c]=(cnt[q.c]||0)+1});
+ $("rcats").innerHTML=`<button type="button" data-c="" class="${rcat?"":"on"}">الكل (${AR(Q.filter(q=>!q.x).length)})</button>`+Object.entries(CATS).filter(([k])=>cnt[k]).map(([k,v])=>`<button type="button" data-c="${k}" class="${rcat===k?"on":""}">${v} (${AR(cnt[k])})</button>`).join("");
+ const L=rFilter();$("rcount").textContent=`عدد الأسئلة المعروضة: ${AR(L.length)}`;
+ $("rlist").classList.toggle("hid",$("rhide").checked);
+ $("rlist").innerHTML=L.slice(0,rlim).map((q,i)=>{const [su,sl]=SRC(q.b,q.p);return `<li><div class="rm"><span>${AR(i+1)}</span><span>${CATS[q.c]||q.c}</span><span>${AR(q.d*100)}</span><span>${q.s?"سورة "+SUR[q.s-78]:"عام"}</span><button type="button" class="hb rshow">أظهر الإجابة</button></div>
+ <div class="rqq">${ayah(q.q)}</div><div class="ro">${q.o.map((o,k)=>`<span class="${k===q.a?"ok":""}">${ayah(o)}</span>`).join("")}</div>
+ <div class="rx">${q.n?ayah(q.n)+"<br>":""}المصدر: <a href="${su}" target="_blank" rel="noopener">${BOOKS[q.b]?BOOKS[q.b][0]:""}، ${sl}</a></div></li>`}).join("");
+ $("rmore").hidden=L.length<=rlim};
+$("rcats").onclick=e=>{const b=e.target.closest("button");if(!b)return;rcat=b.dataset.c;rlim=100;rRender()};
+$("rq").oninput=()=>{rlim=100;rRender()};$("rd").onchange=()=>{rlim=100;rRender()};$("rhide").onchange=rRender;
+$("rmore").onclick=()=>{rlim+=100;rRender()};
+$("rlist").onclick=e=>{const b=e.target.closest(".rshow");if(b)b.closest("li").classList.add("open")};
+const openRev=()=>{show("rev");rRender();window.scrollTo(0,0)};
+$("rclose").onclick=()=>{show("setup");if(location.hash)history.replaceState(null,"",location.pathname)};
+document.querySelector("header h1").addEventListener("dblclick",openRev);
+document.addEventListener("keydown",e=>{if(e.altKey&&(e.key==="r"||e.key==="R"||e.key==="ق"))openRev()});
+if(/review|%D9%85%D8%B1%D8%A7%D8%AC%D8%B9%D8%A9/.test(location.hash))setTimeout(openRev,300);
+$("edbtn").onclick=()=>{show("edit");eRender()};
+$("eback").onclick=()=>{show(G&&!$("game").dataset.off?"setup":"setup");refresh()};
+$("elist").addEventListener("click",e=>{const b=e.target.closest(".erow");if(b)eOpen(b.dataset.id)});
+$("enew").onclick=()=>eOpen(null);
+const eOpen=id=>{const q=id===null?{c:$("ec").value||"rid",d:3,s:+($("es").value||0),q:"",i:[],o:["","","",""],a:0,b:"j",p:""}:Q.find(x=>x.id===id);
+ const opts=[0,1,2,3].map(k=>q.o[k]||"");
+ $("eform").innerHTML=`<h2 id="eft">${id===null?"سؤال جديد":"تعديل سؤال"}</h2>
+ <label>نص السؤال<textarea id="f_q">${esc(q.q)}</textarea></label>
+ <label>عناصر للترتيب (سطر لكل عنصر، اتركه فارغًا إن لم يلزم)<textarea id="f_i">${esc(q.i.join("\n"))}</textarea></label>
+ <div style="font-weight:700">الخيارات (اختر الدائرة بجانب الإجابة الصحيحة)</div>
+ ${opts.map((o,k)=>`<div class="oprow"><input type="radio" name="f_a" value="${k}" ${k===q.a?"checked":""} aria-label="الخيار ${LET[k]} صحيح"><input id="f_o${k}" value="${esc(o)}" placeholder="الخيار ${LET[k]}"></div>`).join("")}
+ <div class="g3">
+  <label>الفئة<select id="f_c">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===q.c?"selected":""}>${v}</option>`).join("")}</select></label>
+  <label>الصعوبة (١ سهل – ٥ صعب)<select id="f_d">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n===q.d?"selected":""}>${AR(n)}</option>`).join("")}</select></label>
+  <label>السورة<select id="f_s"><option value="0">عام / أكثر من سورة</option>${SUR.map((s,i)=>`<option value="${78+i}" ${78+i===q.s?"selected":""}>${s}</option>`).join("")}</select></label>
+ </div>
+ <div class="g3">
+  <label>المصدر من الشاملة<select id="f_b">${Object.entries(BN).filter(([k])=>k!=="a"||q.b==="a").map(([k,v])=>`<option value="${k}" ${k===q.b?"selected":""}>${v}</option>`).join("")}</select></label>
+  <label>رقم الصفحة في الشاملة<input id="f_p" inputmode="numeric" value="${esc(q.p)}"></label>
+ </div>
+ <label>تعليق يظهر مع الإجابة (اختياري)<textarea id="f_n">${esc(q.n||"")}</textarea></label>
+ <label>ملاحظتي الخاصة (لا تظهر في اللعبة)<textarea id="f_mn">${esc(NOTES[id]||"")}</textarea></label>
+ <p id="f_err" style="color:var(--bad);font-weight:700"></p>
+ <div class="row">
+  <button class="pri" id="f_save" type="button">حفظ</button>
+  <button class="ghost" id="f_cancel" type="button">إلغاء</button>
+  ${id!==null?`<button class="ghost" id="f_del" type="button">${q.x?"استرجاع السؤال":"حذف السؤال"}</button>`:""}
+  ${id!==null&&EDITS[id]&&!id.startsWith("n")?`<button class="ghost" id="f_reset" type="button">إرجاع النص الأصلي</button>`:""}
+  ${id!==null?`<a class="note" href="${esc(SRC(q.b,q.p)[0])}" target="_blank" rel="noopener">فتح صفحة المصدر</a>`:""}
+ </div>`;
+ $("edlg").hidden=false;$("f_q").focus();
+ const close=()=>{$("edlg").hidden=true};
+ $("f_cancel").onclick=close;
+ const mm3=()=>{if($("f_c").value==="mm"&&[0,1,2,3].every(k=>!$("f_o"+k).value.trim()))["مكية","مدنية","مختلف فيها"].forEach((t,k)=>$("f_o"+k).value=t)};
+ $("f_c").addEventListener("change",mm3);mm3();
+ $("f_save").onclick=()=>{let o=[0,1,2,3].map(k=>$("f_o"+k).value.trim());const three=$("f_c").value==="mm";
+  if(three){if(o[3]){$("f_err").textContent="فئة المكي والمدني بثلاثة خيارات. اترك الخيار الرابع فارغًا.";return}o=o.slice(0,3)}const a=+document.querySelector("[name=f_a]:checked").value;
+  const n={c:$("f_c").value,d:+$("f_d").value,s:+$("f_s").value,q:$("f_q").value.trim(),i:$("f_i").value.split("\n").map(x=>x.trim()).filter(Boolean),o,a,b:$("f_b").value,p:$("f_p").value.trim()};
+  if($("f_n").value.trim())n.n=$("f_n").value.trim();
+  if(q.x)n.x=1;
+  if(!n.q||o.some(x=>!x)){$("f_err").textContent=three?"اكتب نص السؤال والخيارات الثلاثة.":"اكتب نص السؤال والخيارات الأربعة.";return}
+  if(a>=o.length){$("f_err").textContent="اختر الدائرة بجانب الإجابة الصحيحة.";return}
+  if(!/^\d+$/.test(n.p)){$("f_err").textContent="اكتب رقم صفحة الشاملة ليظهر مصدر السؤال.";return}
+  n.p=+n.p;const key=id===null?"n"+Date.now():id;EDITS[key]=n;const mn=$("f_mn").value.trim();if(mn)NOTES[key]=mn;else delete NOTES[key];saveNotes();saveEdits();close();eRender()};
+ if($("f_del"))$("f_del").onclick=()=>{const n=clone(q);delete n.id;if(q.x)delete n.x;else n.x=1;
+  if(id.startsWith("n")&&!q.x){delete EDITS[id]}else EDITS[id]=n;saveEdits();close();eRender()};
+ if($("f_reset"))$("f_reset").onclick=()=>{delete EDITS[id];saveEdits();close();eRender()};
+};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("edlg").hidden)$("edlg").hidden=true});
+/* export / import */
+const ioOpen=(mode)=>{$("io").hidden=false;$("iogo").hidden=mode!=="imp";$("iocopy").hidden=$("iodl").hidden=mode!=="exp";
+ $("iofile").parentElement.hidden=mode!=="imp";
+ if(mode==="exp"){$("iobox").value=JSON.stringify(Object.assign({},EDITS,Object.keys(NOTES).length?{_notes:NOTES,_notesText:Object.keys(NOTES).map(k=>{const q=Q.find(x=>x.id===k);return{"السؤال":q?q.q:k,"ملاحظتي":NOTES[k]}})}:{}));$("iomsg").textContent="هذه تعديلاتك وملاحظاتك الخاصة كلها. انسخها أو احفظها كملف، ثم استوردها في الجهاز الآخر."}
+ else{$("iobox").value="";$("iomsg").textContent="الصق نص التعديلات هنا أو اختر ملف التعديلات، ثم اضغط «استيراد». تُدمج مع تعديلاتك الحالية."}};
+$("eexp").onclick=()=>ioOpen("exp");$("eimp").onclick=()=>ioOpen("imp");$("ioclose").onclick=()=>$("io").hidden=true;
+$("iocopy").onclick=()=>{navigator.clipboard?.writeText($("iobox").value).then(()=>$("iomsg").textContent="نُسخت التعديلات.",()=>{$("iobox").select();$("iomsg").textContent="حدّد النص وانسخه يدويًا."})};
+$("iodl").onclick=()=>{const u=URL.createObjectURL(new Blob([$("iobox").value],{type:"application/json"})),a=document.createElement("a");
+ a.href=u;a.download="seendeen-edits.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),10000);$("iomsg").textContent="بدأ تنزيل الملف."};
+$("iofile").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$("iobox").value=t})};
+$("iogo").onclick=()=>{try{const d=JSON.parse($("iobox").value);if(typeof d!=="object"||Array.isArray(d))throw 0;let n=0;
+ for(const [k,v] of Object.entries(d)){if(v&&typeof v.q==="string"&&Array.isArray(v.o)&&Array.isArray(v.i)&&CATS[v.c]&&BOOKS[v.b]){EDITS[k]=v;n++}}
+ if(d._notes&&typeof d._notes==="object"){for(const [k,v] of Object.entries(d._notes))if(typeof v==="string"&&v.trim()){NOTES[k]=v;n++}saveNotes()}
+ saveEdits();eRender();$("iomsg").textContent=`استُورد ${AR(n)} تعديلًا.`}catch(e){$("iomsg").textContent="النص ليس ملف تعديلات صالحًا."}};
+
+/* أسئلة أُضيفت إلى آخر الملف: انقل مواضع الأسئلة التي أضافها المستخدم في «المعروضة سابقًا» واللعبة المحفوظة */
+function rebase(){const old=store.get("qz-base",BASE.length),d=BASE.length-old;
+ if(d>0){const f=i=>Number.isInteger(i)&&i>=old?i+d:i;const u=store.get("qz-used",null),g=store.get("qz-game",null);
+  if(Array.isArray(u))store.set("qz-used",u.map(f));
+  if(g&&Array.isArray(g.grid)){g.grid=g.grid.map(c=>c.map(f));store.set("qz-game",g)}}
+ if(BASE.length!==store.get("qz-base",0))store.set("qz-base",BASE.length)}
+
+/* ---------- load ---------- */
+const DIR=location.pathname.replace(/\/[^\/]*\.html?$/,"/").replace(/\/?$/,"/");
+$("resume").hidden=!store.get("qz-game",null);
+fetch(DIR+"stories.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{STO=d}).catch(()=>{});
+fetch(DIR+"data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{BASE=d;rebase();applyEdits();
+ const srcs=new Set(Q.filter(q=>!q.x).map(q=>q.b)).size;
+ $("stats").innerHTML=[[Q.filter(q=>!q.x).length,"سؤالًا ولغزًا"],[Object.keys(CATS).length,"فئات"],[srcs,"كتابًا من الشاملة والجامع"]].map(([a,b])=>`<div class="panel" style="padding:12px"><b>${AR(a)}</b><span>${b}</span></div>`).join("");
+ refresh()}).catch(()=>{$("err").textContent="تعذّر تحميل ملف الأسئلة. أعد تحميل الصفحة.";$("start").textContent="تعذّر التحميل"});
+}
+</script>
+</body>
+</html>
