@@ -1,6 +1,7 @@
 // Adapters for the two Magento stores (Maqadhe, Sheeel). Both allow product and category
 // pages in robots.txt (checked again on every request by politeGet).
-import { decodeEntities, makeItem, mapCategory, politeGet, type Item } from './lib.ts';
+import { decodeEntities, lastGetStatus, makeItem, mapCategory, politeGet, type Item } from './lib.ts';
+import { readingQueue, shownListings, soldOut } from './shown.ts';
 
 const attr = (s: string, re: RegExp) => s.match(re)?.[1];
 
@@ -144,18 +145,21 @@ export async function collectSheeel(maxProducts = Number(process.env.MAX_PRODUCT
     }
   }
   for (const u of [...urls]) if (/\/ar\/(supermarket|electronics|perfumes-beauty|home|clearance|coupons)\.html$/.test(u)) urls.delete(u);
-  // Then the rest of the catalogue from the sitemap (names come with it, so only in-scope pages are read),
-  // pages we have never read first.
+  // The products the site shows are read again first, longest unread first, so no price gets old. Pages never
+  // saved used to take the whole budget every run, and most shown prices stayed 3 days old (2026-12-25).
   const known = await knownUrls('sheeel');
+  const shown = (await shownListings('sheeel')) ?? [];
   const fromMap = (await sheeelSitemap()).filter((u) => !urls.has(u));
-  const fresh = fromMap.filter((u) => !known.has(u));
-  const old = fromMap.filter((u) => known.has(u)).sort(() => Math.random() - 0.5);
-  console.log(`sheeel: ${urls.size} from sections, sitemap ${fromMap.length} in scope (${fresh.length} new)`);
-  const queue = [...new Set([...fresh, ...urls, ...old])];
+  const fresh = [...[...urls].filter((u) => !known.has(u)), ...fromMap.filter((u) => !known.has(u)).sort(() => Math.random() - 0.5)];
+  console.log(`sheeel: ${shown.length} shown, ${urls.size} from sections, sitemap ${fromMap.length} in scope (${fresh.length} never saved)`);
+  const byUrl = new Map(shown.map((s) => [s.url, s]));
+  const queue = readingQueue(shown, fresh, maxProducts);
   const items: Item[] = [];
-  for (const url of queue.slice(0, maxProducts)) {
+  for (const url of queue) {
     const html = await politeGet(url);
-    const it = html && parseProductPage(html, url);
+    const old = byUrl.get(url);
+    // The page is gone: the store no longer sells it.
+    const it = html ? parseProductPage(html, url) : old && [404, 410].includes(lastGetStatus()) ? soldOut(old) : null;
     if (it) items.push(it);
   }
   console.log(`sheeel: ${items.length} products`);

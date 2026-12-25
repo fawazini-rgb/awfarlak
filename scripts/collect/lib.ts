@@ -85,9 +85,13 @@ async function robotsFor(origin: string) {
 
 let last = 0;
 let badStatus = 0;
+let lastStatus = 0;
+/** HTTP status of the last page politeGet read (0 = not read: robots.txt or network). */
+export const lastGetStatus = () => lastStatus;
 /** Fetch a page only if robots.txt allows it, one request every DELAY_MS, no evasion. */
 export async function politeGet(url: string): Promise<string | null> {
   const u = new URL(url);
+  lastStatus = 0;
   const rules = await robotsFor(u.origin);
   if (!isAllowed(rules, u.pathname + u.search)) {
     console.log('robots.txt disallows', url);
@@ -97,6 +101,7 @@ export async function politeGet(url: string): Promise<string | null> {
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   last = Date.now();
   const res = await fetch(url, { headers: { 'user-agent': USER_AGENT, 'accept-language': 'ar' } });
+  lastStatus = res.status;
   if (res.status === 403 || res.status === 429) throw new Error(`blocked (${res.status}) at ${url}: stopping this store`);
   if (!res.ok) {
     if (++badStatus <= 3) console.log(`HTTP ${res.status} at ${url}`);
