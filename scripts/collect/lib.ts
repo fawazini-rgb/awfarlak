@@ -189,6 +189,11 @@ function wholeBox(name: string, s: Size, price?: number): Size {
   // Bread, flour, sugar and salt can truly cost that little.
   if (price && price / (s.qty * s.pack) < 0.2 && !/خبز|طحين|دقيق|ملح|سكر|ثلج|فحم|رمل|قمام|المنيوم|ألمنيوم|قطن|كعك عربي|bread|flour|salt|sugar|\bice\b|charcoal|foil|bags/i.test(name))
     return { ...s, pack: 1 };
+  // Chocolate, cheese, gum and breaded or minced meat never cost under 0.900 a kilo: "فيريرو روشيه 30 قطعة - 375 جم" at
+  // 3.995 is one 375 g box, not 30 of them (audit 2026-12-25).
+  if (price && price / (s.qty * s.pack) < 0.9 && /شوكولا|شوكلات|شوكلا|فيريرو|كيندر|كندر|رافايلو|توفيفي|جبن|علك|مصاص|ناجت|كباب|كبة|كبّة|روبيان|برجر|chocolate|cheese|\bgum\b|burger|nugget/i.test(name)
+      && !/حليب شوكولا|بسكو|مشروب|drink/i.test(name))
+    return { ...s, pack: 1 };
   return s;
 }
 // "برتقال لبناني 1 جم" at 2.230 is a kilo: nobody sells fresh produce or a cheese tub under 6 g.

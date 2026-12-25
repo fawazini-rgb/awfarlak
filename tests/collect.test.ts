@@ -182,3 +182,10 @@ test('fresh produce written as 1 g is a kilo, saffron is not', () => {
   assert.equal(parseSize('عنب احمر لبناني 1 جم', 2.21).qty, 1);
   assert.equal(parseSize('مجدي زعفران اسباني 1 جم', 3.48).qty, 0.001);
 });
+
+test('a box of chocolates or cheese slices is weighed once', () => {
+  assert.deepEqual(parseSize('فيريرو روشيه شوكولاتة حليب بالبندق الفاخرة 30 قطعة - 375 جم', 3.995), { qty: 0.375, pack: 1, unit: 'kg' });
+  assert.deepEqual(parseSize('ميما جاردنز جبنة موزاريلا سلايس، ١٠ حبات 200 g', 0.555), { qty: 0.2, pack: 1, unit: 'kg' });
+  // a real carton keeps its count
+  assert.deepEqual(parseSize('كيندر شوكولاتة 24 × 50 جم', 4.5), { qty: 0.05, pack: 24, unit: 'kg' });
+});
