@@ -437,11 +437,20 @@ const PERFUMES: Department = {
     { id: 'makeup', name: 'مكياج وأظافر', words: MAKEUP_WORDS, gpt: [477, 478, 2619, 476] },
   ],
 };
+/**
+ * Removed from the site for good (Fawaz 2026-12-25): all drinks (Google 413, with water, tea, coffee, milk), all
+ * spices (4608, with salt) and sauces (the sauce kinds of 427: honey, olives, pickles, tahini, syrup and dessert
+ * toppings stay), plus stock cubes (Soups & Broths 2423 whose name says stock). Baby milk, yoghurt and cheese stay.
+ */
+export const REMOVED_GPT = [413, 4608,
+  6772, 6905, 5763, 5762, 6782, 4614, 2018, 500074, 1568, 1387, 5759, 6203, 500075, 1969, 4615, 4616, 500089, 6783, 500105, 6246];
+export const REMOVED_NAMED = [{ gpt: 2423, name: '(مرق|مكعب|stock|bouillon)' }];
+const REMOVED_DEPTS = new Set(['drinks']), REMOVED_GROUPS = new Set(['pantry/spices']);
 const worldDepts = (w: World): Department[] =>
   Object.entries(WORLD_GROUPS[w]).flatMap(([id, gs]) => {
     const d = id === 'perfumes' ? PERFUMES : DEPARTMENTS.find((x) => x.id === id);
-    if (!d) return [];
-    const groups = gs === 'all' ? d.groups : d.groups.filter((g) => gs.includes(g.id));
+    if (!d || REMOVED_DEPTS.has(d.id)) return [];
+    const groups = (gs === 'all' ? d.groups : d.groups.filter((g) => gs.includes(g.id))).filter((g) => !REMOVED_GROUPS.has(`${d.id}/${g.id}`));
     for (const g of groups) if (DEVICE_GPT[`${d.id}/${g.id}`]) g.gpt = DEVICE_GPT[`${d.id}/${g.id}`];
     return [{ ...d, groups }];
   });
@@ -482,7 +491,7 @@ const SHOWN_GPT = new Set([
  * Shown: a product filed under a shown Google category, or (not filed yet) with a shown group tag or no tags.
  */
 export const isShown = (tags?: string[] | null, gptPath?: number[] | null) =>
-  gptPath?.length ? gptPath.some((id) => SHOWN_GPT.has(id)) : !!tags?.length && tags.some((t) => SHOWN_TAGS.has(t));
+  gptPath?.some((id) => REMOVED_GPT.includes(id)) ? false : gptPath?.length ? gptPath.some((id) => SHOWN_GPT.has(id)) : !!tags?.length && tags.some((t) => SHOWN_TAGS.has(t));
 /** In the non-consumer world: filed under a device, clothing, shoes, perfume or toy Google category. */
 const DEVICE_WORLD_GPT = new Set([...Object.values(DEVICE_GPT).flat(), ...PERFUMES.groups.flatMap((g) => g.gpt!)]);
 export const inDeviceWorld = (gptPath?: number[] | null) => !!gptPath?.some((id) => DEVICE_WORLD_GPT.has(id));
