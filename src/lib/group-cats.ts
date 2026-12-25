@@ -23,7 +23,8 @@ const VEG = [6716, 6570, 6568, 6580, 6587, 6591, 6590, 6592, 6808, 6596, 6595, 6
 const GREENS = [6569, 6581, 6584, 6597, 6717, 6610, 6629, 6656, 5792, 6695, 6706];
 const NOT_CANNED = ['معلب', 'مخلل', 'مجفف', 'بودره', 'canned'];
 /** Brands that sell vegetables frozen, fried or in tins only, often without saying so in the name (audit 2026-12-24). */
-const NOT_FRESH_BRANDS = ['فارم فريت', 'farm frites', 'ماكين', 'lamb weston', 'مونتانا', 'الاهرام', 'امريكانا', 'لونا', 'المروه', 'العلالي', 'ساديا', 'ودجز', 'كرينكل'];
+const NOT_FRESH_BRANDS = ['فارم فريت', 'farm frites', 'ماكين', 'lamb weston', 'مونتانا', 'الاهرام', 'امريكانا', 'لونا', 'المروه', 'العلالي', 'ساديا', 'ودجز', 'كرينكل',
+  'el marwa', 'al ahram', 'montana', 'simplot', 'ardo', 'farm food'];
 const SANDWICH = ['ساندويتش', 'ساندويش', 'سندويش', 'سندوتش', 'sandwich', 'كومبو', 'combo'];
 const CAT_FOOD = ['ويسكاس', 'شيبا', 'قطط', 'whiskas'];
 /** Words that keep a product out of every group of a department. */
@@ -79,7 +80,7 @@ export const GROUP_CATS: Record<string, GroupCats> = {
   'frozen/fseafood': { need: [4629, 5814] },
   'frozen/icecream': { cats: [5788] },
   'frozen/frozenveg': { need: [5793, 5814, 6586],
-    catsWith: { cats: [...VEG, ...GREENS, ...FRUIT], words: ['فارم فريت', 'farm frites', 'ماكين', 'lamb weston', 'مونتانا', 'الاهرام', 'امريكانا', 'ساديا', 'المروه', 'سياره', 'سيارا', 'لوتوسا', 'lutosa', 'امبورج'],
+    catsWith: { cats: [...VEG, ...GREENS, ...FRUIT], words: ['فارم فريت', 'farm frites', 'ماكين', 'lamb weston', 'مونتانا', 'الاهرام', 'امريكانا', 'ساديا', 'المروه', 'سياره', 'سيارا', 'لوتوسا', 'lutosa', 'امبورج', 'el marwa', 'simplot', 'ardo', 'farm food'],
       not: [...NOT_CANNED, 'فطر', 'ذره'] } },
   'frozen/ready': { cats: [5752, 499988, 499989, 6843], need: [5814, 5752, 5793, 5795, 5805, 4629, 5748, 6843] },
   'cleaning/laundry': { cats: [627], need: [627] },

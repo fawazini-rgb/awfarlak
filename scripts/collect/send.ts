@@ -50,7 +50,12 @@ export async function sendItems(store: string, all: Item[]) {
     console.log(store, res?.status ?? 'network', text.slice(0, 300));
     if (!res?.ok) failed += batch.length;
   };
-  for (let i = 0; i < unique.length; i += 200) await post(unique.slice(i, i + 200));
+  // SEND_PAUSE: ms between batches, for big one-off loads (Disk IO budget).
+  const pause = Number(process.env.SEND_PAUSE ?? 0);
+  for (let i = 0; i < unique.length; i += 200) {
+    if (i && pause) await wait(pause);
+    await post(unique.slice(i, i + 200));
+  }
   if (failed) {
     const share = failed / unique.length;
     console.log(`::warning::${store}: ${failed} of ${unique.length} items not saved (database busy); they are read again next cycle`);

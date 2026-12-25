@@ -58,6 +58,9 @@ let compareView: 'product_compare_fast' | 'product_compare' | 'product_best' = '
 /** Adds current prices to products. Uses the ready copy product_compare_fast (0025), then product_compare (0007), then product_best. */
 /** A weight in kilograms or grams is part of the product's key ("|0.5kgx1"). */
 export const hasKg = (matchKey?: string | null) => /\|[\d.]+kgx\d+$/.test(matchKey ?? '');
+/** A discount is shown only when no store sells the product for less: a card at 0.250 "before 0.450" in a list sorted
+ * by a cheaper store's 0.120 looked out of order and hid the real cheapest price (audit 2026-12-24). */
+const bestDeal = (price: number, min?: number | string | null) => min == null || price <= Number(min) + 0.0005;
 async function withPrices<T extends SearchRow>(all: T[], prefetched?: CardRow[]): Promise<T[]> {
   // Accessories and secondary goods (Fawaz 2026-12-21) and services: never shown, wherever the list comes from.
   // Fawaz 2026-12-22 (rule): every fruit and vegetable shows its weight in kilograms; one without a stated weight
@@ -76,7 +79,7 @@ async function withPrices<T extends SearchRow>(all: T[], prefetched?: CardRow[])
         return {
           ...r,
           stores: b.stores ?? [],
-          ...(b.deal_pct != null ? { discountPct: b.deal_pct, discountPrice: Number(b.deal_price), discountWas: Number(b.deal_was), discountStore: b.deal_store! } : {}),
+          ...(b.deal_pct != null && bestDeal(Number(b.deal_price), b.min_price) ? { discountPct: b.deal_pct, discountPrice: Number(b.deal_price), discountWas: Number(b.deal_was), discountStore: b.deal_store! } : {}),
           ...(b.store_count != null ? {
             bestUnitPrice: Number(b.min_unit),
             storeCount: b.store_count,
@@ -104,7 +107,7 @@ async function withPrices<T extends SearchRow>(all: T[], prefetched?: CardRow[])
   return rows.map((r) => {
     const b = by.get(r.id);
     const d = disc.get(r.id);
-    const extra = { ...(d ? { discountPct: d.pct, discountPrice: d.price, discountWas: d.was, discountStore: d.store } : {}), stores: stores.get(r.id) ?? [] };
+    const extra = { ...(d && bestDeal(d.price, b?.min_price) ? { discountPct: d.pct, discountPrice: d.price, discountWas: d.was, discountStore: d.store } : {}), stores: stores.get(r.id) ?? [] };
     if (!b) return { ...r, ...extra };
     return {
       ...r,
@@ -609,7 +612,7 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
           const d = deal.get(r.id)!;
           return { ...toProduct(r), imageUrl: r.image_url, deal: { price: Number(d.deal_price), wasPrice: Number(d.deal_was), pct: d.deal_pct!, store: d.deal_store!, observedAt: d.deal_at! } };
         });
-      return mixStores(await withPrices(rows), limit);
+      return mixStores((await withPrices(rows)).filter((r) => bestDeal(r.deal!.price, r.minPrice)), limit);
     }
   }
   const { data: prices, error } = await supabase
@@ -650,7 +653,7 @@ export async function hotDeals(limit = 60, minPct = 15, kind: 'food' | 'other' =
     const d = best.get(r.id)!;
     return { ...toProduct(r), imageUrl: r.image_url, deal: { price: d.price, wasPrice: d.was_price, pct: d.pct, store: d.store, observedAt: d.observed_at } };
   });
-  return mixStores(await withPrices(rows), limit);
+  return mixStores((await withPrices(rows)).filter((r) => bestDeal(r.deal!.price, r.minPrice)), limit);
 }
 
 /** Mix the stores: no single store takes more than a third of the list while others have deals. */

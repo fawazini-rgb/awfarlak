@@ -1,6 +1,7 @@
 // Reads the current price on public product pages (robots.txt respected), for checking a source by hand.
 // Usage: node --experimental-strip-types scripts/collect/probe.ts "<url> <url> ..."
 import { decodeEntities, politeGet } from './lib.ts';
+import { checkPrices } from '../maint/check-prices.ts';
 
 function jsonLdOffers(html: string): string[] {
   const out: string[] = [];
@@ -81,4 +82,4 @@ async function probe(url: string) {
   }
 }
 
-for (const url of (process.argv[2] ?? '').split(/\s+/).filter(Boolean)) await probe(url);
+for (const url of (process.argv[2] ?? '').split(/\s+/).filter(Boolean)) await (url.startsWith('sample:') ? checkPrices(url) : probe(url));
