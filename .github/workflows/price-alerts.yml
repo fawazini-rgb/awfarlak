@@ -1,0 +1,33 @@
+name: Price-drop alerts
+# Fixed rule 6: tells the followers of a product when its lowest price really falls (scripts/alerts/run.ts).
+# After every run that can change a price. Reads only the followed products, so it is light on the database.
+on:
+  workflow_run:
+    workflows: ['Collect prices', 'Collect big catalogues', 'Load store table']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print only, send and save nothing (true/false)'
+        default: 'false'
+concurrency: price-alerts
+permissions:
+  contents: read
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
+      SUPABASE_ANON_KEY: sb_publishable_DBebie_qf3Ikp5EHHM5MYw_4kHtxt0L
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      ALERTS_DRY: ${{ github.event.inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the notification sender only
+        run: mkdir -p /tmp/push && npm install --prefix /tmp/push --ignore-scripts web-push@4.0.0 && ln -s /tmp/push/node_modules node_modules
+      - name: Check followed products and notify
+        run: node --experimental-strip-types --no-warnings scripts/alerts/run.ts
