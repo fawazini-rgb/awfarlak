@@ -40,10 +40,11 @@ export default function BasketScreen() {
       const m = new Map<number, Omit<Line, 'n'>>();
       for (const p of ps) {
         // Same rules as the product page: no fake deals, nothing out of stock or too old, one price per store.
-        const rows = compare(offers.get(p.id) ?? [], p.freshnessClass, prefs, Date.now(), p.unit).filter((e) => !e.fakeDeal && e.inStock && isLive(e));
+        const rows = compare(offers.get(p.id) ?? [], p.freshnessClass, prefs, Date.now(), p.unit, p.gptPath).filter((e) => !e.fakeDeal && e.inStock && e.age !== 'gone');
+        // Stores with a price from the last days first; an older one (up to two weeks) counts only for a store without a newer one.
         const seen = new Set<string>();
         const os = rows.filter((e) => (seen.has(e.store.id) ? false : (seen.add(e.store.id), true)))
-          .map((e) => ({ storeId: e.store.id, storeName: e.store.nameAr, price: e.paid, size: qtyText(e, p.unit), url: e.url }));
+          .map((e) => ({ storeId: e.store.id, storeName: e.store.nameAr, price: e.paid, size: qtyText(e, p.unit), url: e.url, old: !isLive(e) }));
         m.set(p.id, { id: p.id, name: p.nameAr, imageUrl: p.imageUrl, offers: os });
       }
       setPriced(m);
@@ -154,7 +155,7 @@ export default function BasketScreen() {
                     {l.imageUrl ? <Image source={{ uri: l.imageUrl }} style={st.img} contentFit="contain" /> : <View style={st.img}><Icon name="basket-outline" size={24} color={c.sel} /></View>}
                     <View style={{ flex: 1 }}>
                       <Text style={st.lineName} numberOfLines={2}>{l.name}</Text>
-                      <Text style={st.sub}>{cheap ? `أرخص: ${kwd(cheap.price)} من ${cheap.storeName} · ${cheap.size}` : 'ما فيه سعر متوفر حالياً'}</Text>
+                      <Text style={st.sub}>{cheap ? `أرخص: ${kwd(cheap.price)} من ${cheap.storeName} · ${cheap.size}${cheap.old ? ' · سعر قديم يحتاج تأكيد' : ''}` : 'ما فيه سعر متوفر حالياً'}</Text>
                     </View>
                   </Pressable>
                   <View style={st.step}>
@@ -193,7 +194,7 @@ export default function BasketScreen() {
       {familyBest && (
         <View style={[st.box, st.family]}>
           <Text style={st.winLabel}>سلة الأسبوع للعايلة</Text>
-          <Text style={st.h}>{familyLines.length} منتج أساسي: رز، حليب، لبن، زبادي، جبن، ماي، توست، قهوة، وأكثر</Text>
+          <Text style={st.h}>{familyLines.length} منتج أساسي: رز، سكر، زيت، معكرونة، دجاج، جبن، توست، وأكثر</Text>
           <View style={st.row}>
             <StoreLogo id={familyBest.storeId} name={familyBest.storeName} size={36} />
             <View style={{ flex: 1 }}>

@@ -10,6 +10,7 @@ import { kwd, perContainer, UNIT_AR } from '@/lib/pricing';
 import { sizeOf } from '@/lib/filters';
 import { Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { toggleFavorite, useFavorites } from '@/lib/favorites';
+import { shareOnWhatsApp } from '@/lib/share';
 
 /** Columns for the space the grid has: 2 on phones, up to 5 on a wide screen. */
 export function useColumns(min = 2, tile = 170, available?: number) {
@@ -77,6 +78,9 @@ export function ProductCard({ item, width }: { item: BrowseRow; width?: number }
             ) : null}
             <Pressable onPress={(e) => { e.preventDefault?.(); e.stopPropagation?.(); toggleFavorite(item.id); }} style={st.heart} accessibilityRole="button" accessibilityLabel={fav ? 'شيل من المفضلة' : 'أضف للمفضلة'} hitSlop={6}>
               <Icon name={fav ? 'heart' : 'heart-outline'} size={20} color={fav ? c.deal : c.text} />
+            </Pressable>
+            <Pressable onPress={(e) => { e.preventDefault?.(); e.stopPropagation?.(); shareOnWhatsApp({ id: item.id, name: item.nameAr, price, store }); }} style={[st.heart, st.share]} accessibilityRole="link" accessibilityLabel="شارك بالواتساب">
+              <Icon name="whatsapp" size={20} color={c.text} />
             </Pressable>
           </View>
           <View style={st.body}>
@@ -170,6 +174,7 @@ const styles = (c: Palette) =>
     ribbonSave: { backgroundColor: c.sel },
     ribbonText: { color: '#ffffff', fontSize: 13, fontWeight: '700' },
     heart: { position: 'absolute', top: 8, left: 8, width: 36, height: 36, borderRadius: 18, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+    share: { top: 50 },
     body: { flex: 1, padding: 10, gap: 5 },
     lowBadge: { alignSelf: 'flex-start', backgroundColor: c.soft, borderRadius: Radius.badge, paddingHorizontal: 8, paddingVertical: 2 },
     lowText: { color: c.link, fontSize: 12, fontWeight: '700' },

@@ -40,7 +40,7 @@ export function useBasket() {
 }
 
 /** One store's offer for one basket line: the price for one, and the size it is for. */
-export type LineOffer = { storeId: string; storeName: string; price: number; size: string; url?: string | null };
+export type LineOffer = { storeId: string; storeName: string; price: number; size: string; url?: string | null; old?: boolean };
 export type Line = { id: number; n: number; name: string; imageUrl?: string | null; offers: LineOffer[] };
 
 export type StorePlan = { storeId: string; storeName: string; total: number; have: number; missing: string[] };
@@ -159,7 +159,8 @@ export function usualItems(list: Trip[], inBasket: number[]): Bought[] {
 // Every product here is sold by 3 or more stores (checked 2026-12-23), the same list the price index uses.
 export const FAMILY_BASKET: { id: number; n: number }[] = [
   { id: 8146, n: 1 }, { id: 8468, n: 2 }, { id: 8762, n: 1 }, { id: 30785, n: 2 }, { id: 247, n: 1 }, { id: 283, n: 1 },
-  { id: 3684, n: 2 }, { id: 50180, n: 1 }, { id: 47093, n: 2 }, { id: 4194, n: 1 }, { id: 783, n: 1 }, { id: 8472, n: 1 },
+  // Water, coffee and mayonnaise left the site (Fawaz 2026-12-25): sugar, oil, pasta and chicken instead, as in the price index.
+  { id: 25156, n: 1 }, { id: 3896, n: 1 }, { id: 287, n: 2 }, { id: 609, n: 1 }, { id: 47093, n: 2 }, { id: 4194, n: 1 }, { id: 8472, n: 1 },
   { id: 51990, n: 1 }, { id: 35662, n: 1 }, { id: 1194, n: 1 },
 ];
 

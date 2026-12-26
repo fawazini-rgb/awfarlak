@@ -95,12 +95,15 @@ export function SearchFilters({ rows, picks, onChange, shown }: { rows: BrowseRo
 
 /** A product grid with the sort and filter bar under its header. Filters reset when `resetKey` or the rows change. */
 // Departments and store pages open cheapest first (Fawaz 2026-12-23, a site rule); other lists keep 'deals'.
-export function FilteredGrid({ rows, width, header, empty, resetKey, sort = 'deals' }: { rows: BrowseRow[]; width: number; header?: ReactElement; empty?: ReactElement; resetKey?: string; sort?: Sort }) {
+// `growing`: the list gets longer while it is open ("عرض المزيد"), so new rows keep the visitor's filters.
+export function FilteredGrid({ rows, width, header, empty, resetKey, sort = 'deals', growing, onSort, footer }: { rows: BrowseRow[]; width: number; header?: ReactElement; empty?: ReactElement; resetKey?: string; sort?: Sort; growing?: boolean; onSort?: (s: Sort) => void; footer?: ReactElement }) {
   const [picks, setPicks] = useState<Picks>({ sort });
-  useEffect(() => setPicks({ sort }), [resetKey, rows, sort]);
+  const list = growing ? undefined : rows;
+  useEffect(() => setPicks({ sort }), [resetKey, list, sort]);
+  const change = (p: Picks) => { if (p.sort !== picks.sort) onSort?.(p.sort); setPicks(p); };
   const shown = useMemo(() => applyPicks(rows, picks), [rows, picks]);
-  const bar = rows.length > 1 ? <SearchFilters rows={rows} picks={picks} onChange={setPicks} shown={shown.length} /> : null;
-  return <ProductGrid rows={shown} width={width} header={<>{header}{bar}</>} empty={empty} />;
+  const bar = rows.length > 1 ? <SearchFilters rows={rows} picks={picks} onChange={change} shown={shown.length} /> : null;
+  return <ProductGrid rows={shown} width={width} header={<>{header}{bar}</>} empty={empty} footer={footer} />;
 }
 
 const styles = (c: Palette) =>

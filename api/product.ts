@@ -17,7 +17,7 @@ export default async function handler(request: Request): Promise<Response> {
   };
   try {
     const [products, listings, rating] = await Promise.all([
-      get(`products?select=id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url,tags,match_key&id=eq.${id}`),
+      get(`products?select=id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url,tags,match_key,gpt_path&id=eq.${id}`),
       get(`listings?select=id,url,qty,pack_count,store:stores(id,name_ar,kind,area,delivery_fee,min_order,website,is_coop)&product_id=eq.${id}`),
       get(`product_rating_summary?select=*&product_id=eq.${id}`),
     ]);
