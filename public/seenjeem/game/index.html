@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#a8873a">
-<title>سين جيم</title>
-<meta name="claude:search" content="لعبة مسابقات عربية على فكرة سين جيم، بلعب جماعي لفريقين ولعب فردي للتدريب وتحدٍّ يومي بنقاط مضاعفة. في الجماعي يختار كل فريق ثلاث فئات ويفتح أسئلة بقيمة 200 و400 و600 نقطة مع مؤقت ووسائل مساعدة ومزاد وتمثيل صامت. واجهة من اليمين لليسار بنفسجية داكنة بأزرار ذهبية وفيروزية كبيرة.">
+<title>غلبتك</title>
+<meta name="claude:search" content="غلبتك: لعبة مسابقات عربية، بلعب جماعي لفريقين ولعب فردي للتدريب وتحدٍّ يومي بنقاط مضاعفة. في الجماعي يختار كل فريق ثلاث فئات ويفتح أسئلة بقيمة 200 و400 و600 نقطة مع مؤقت ووسائل مساعدة ومزاد وتمثيل صامت. واجهة من اليمين لليسار بنفسجية داكنة بأزرار ذهبية وفيروزية كبيرة.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a8873a'/%3E%3Cpath d='M4 25L11 8l7 17z' fill='%23faf7f0'/%3E%3Cpath d='M14 8h14L21 25z' fill='%230b0b0b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Rubik:wght@400;500;700&display=swap">
@@ -83,6 +83,13 @@ h1,h2,h3{line-height:1.25;text-wrap:balance}
 .opt{min-height:76px;padding:12px 16px;border-radius:16px;background:var(--panel2);border:3px solid var(--line);font-weight:800;font-size:clamp(18px,2.8vmin,30px);line-height:1.35;overflow-wrap:anywhere}
 .opt:hover:not(:disabled){background:var(--cell)}.opt:disabled{opacity:1}.opt.ok{background:var(--ok);border-color:var(--ok);color:var(--ink)}.opt.no{background:var(--coral);border-color:var(--coral);color:var(--ink)}.opt.dim{opacity:.5}
 .verdict1{font-weight:900;font-size:clamp(20px,3vmin,32px)}.finals.one{grid-template-columns:minmax(0,520px);justify-content:center}
+/* شاشة اختبار الأسئلة */
+.jd{display:grid;gap:18px;align-content:start;padding-bottom:40px}.jd .pick-head{margin:0}.jbar{height:14px;border-radius:99px;background:var(--panel2);overflow:hidden}.jbar i{display:block;height:100%;border-radius:99px;background:var(--ok)}
+.jsum{font-size:18px}.jsum span{display:block;font-size:15px;margin-top:4px}.jgrp{display:grid;gap:12px}.jgrp h3{font-size:clamp(20px,2.8vmin,28px);font-weight:900}
+.jcard{background:var(--panel);border-radius:28px;padding:clamp(18px,3vmin,34px);display:grid;gap:16px;justify-items:center;text-align:center}.jcard .frame{width:min(100%,52dvh)}.jmeta{font-size:17px;color:var(--muted)}.jans{font-size:clamp(20px,3vmin,30px)}.jh{text-align:start;font-size:19px;padding-inline-start:1.4em;list-style:decimal}
+.jact{position:sticky;bottom:0;background:var(--panel);border-radius:28px;padding:14px 18px;display:grid;gap:10px;justify-items:center;box-shadow:0 -6px 24px #0002;z-index:3}.jact p{font-weight:800;font-size:19px}.jrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}.jrow.m{grid-template-columns:2fr 2fr 1fr}.jrow.w{grid-template-columns:repeat(5,1fr)}.jrow .btn{min-width:0;padding-inline:8px}.jg{flex-direction:column;gap:0}
+.cells.x7{grid-template-rows:repeat(7,1fr)}
+@media(max-width:760px){.jrow.w{grid-template-columns:1fr 1fr}.jrow .btn{font-size:16px}.cells.x7{grid-template:repeat(4,54px)/repeat(2,minmax(0,1fr))}.cells.x7 .cell:last-child{grid-column:1/-1}}
 @media(max-width:600px){.modes{gap:14px}.mode{padding:18px 10px}.opt{min-height:64px;padding:10px}}
 .modes{grid-template-columns:repeat(3,1fr)}.mode.open strong{color:var(--gold)}
 .openscore{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.openscore .chip{font-size:clamp(16px,2.3vmin,22px);padding:6px 18px;border:2px solid var(--c);overflow-wrap:anywhere}.openscore .chip b{font-size:1.25em}
@@ -388,8 +395,8 @@ body{background:var(--bg);font-family:"Rubik","SF Arabic","Geeza Pro",system-ui,
 .mode.main{position:relative;overflow:hidden;background:linear-gradient(100deg,#16406b,#0b2545 70%);color:#fff;box-shadow:0 14px 34px #0b254533}
 .mode.main:hover:not(:disabled){background:linear-gradient(100deg,#1d4f82,#0f2f57 70%)}.mode.main span{color:#bfe9e4}
 .mode.main::before,.mode.main::after{position:absolute;top:50%;display:grid;place-items:center;width:clamp(84px,17vmin,150px);aspect-ratio:1;border-radius:18px;background:#ffffff12;color:var(--tif);font-weight:700;font-size:clamp(40px,9vmin,80px);line-height:1}
-.mode.main::before{content:"س";right:5%;transform:translateY(-50%) rotate(6deg)}
-.mode.main::after{content:"ج";left:5%;transform:translateY(-50%) rotate(-6deg)}
+.mode.main::before{content:"؟";right:5%;transform:translateY(-50%) rotate(6deg)}
+.mode.main::after{content:"✓";left:5%;transform:translateY(-50%) rotate(-6deg)}
 .mode.solo strong{color:var(--teal)}.mode.daily,.mode.daily:disabled{background:#fff;color:var(--text)}
 .mode.daily strong b{background:#f4615a;color:#fff;border-radius:6px;padding:0 .35em;font-weight:700}
 .mode.open strong{color:var(--navy2)}.mode.solo span,.mode.daily span,.mode.open span{color:var(--muted);font-weight:500}
@@ -2119,7 +2126,9 @@ const DB={ // الأسئلة المستوردة في IndexedDB (سعة كبير�
 const Bank={
  seed:[],list:[],byId:new Map(),prints:new Set(),used:new Set(),
  async load(){this.seed=JSON.parse($('#seed-bank').textContent).questions;this.used=new Set(LS.get('used',[]));for(const l of await Promise.all(BATCHES.map(async u=>{for(let k=0;k<3;k++){try{const r=await fetch(u);if(r.ok)return await r.json()}catch{}await new Promise(r=>setTimeout(r,500*(k+1)))}this.short=true;return []})))this.seed.push(...l);this.index([...this.seed,...await DB.all()])},
- index(all){this.list=[];this.byId.clear();this.prints.clear();for(const q of all){const f=fingerprint(q);if(this.byId.has(q.id)||this.prints.has(f))continue;this.list.push(q);this.byId.set(q.id,q);this.prints.add(f)}},
+ raw:[],base:new Map(),
+ index(all){this.raw=[];this.base.clear();this.prints.clear();for(const q of all){const f=fingerprint(q);if(this.base.has(q.id)||this.prints.has(f))continue;this.raw.push(q);this.base.set(q.id,q.points);this.prints.add(f)}this.apply()},
+ apply(){this.list=this.raw.filter(q=>Judge.state(q.id)!=='no').map(q=>{const v=Judge.v[q.id];return Judge.state(q.id)==='ok'&&v!==q.points?{...q,points:v}:q});this.byId=new Map(this.list.map(q=>[q.id,q]))}, // الراسب يخرج، والناجح يأخذ مستواه الجديد
  fresh(cat,pts){return this.list.filter(q=>q.category===cat&&q.points===pts&&!this.used.has(q.id)&&!this.gone(q.id))},
  gone(id){return Stats.d.op.includes(id)}, // ظهر في الاستفتاح: لا يعود أبداً
  total(cat,pts){return this.list.filter(q=>q.category===cat&&q.points===pts).length},
@@ -2132,7 +2141,7 @@ const Bank={
   if(String(raw.id??'').startsWith('مثال-'))return fail('سؤال من القالب، غيّر محتواه ومعرّفه أولاً');
   const cat=CATEGORIES.find(c=>c.id===raw.category||norm(c.name)===norm(raw.category));
   if(!cat)return fail(`فئة غير معروفة «${raw.category??''}»`);
-  const points=Number(raw.points);if(!LEVELS.includes(points))return fail('النقاط يجب أن تكون 200 أو 400 أو 600');
+  const points=Number(raw.points);if(![...LEVELS,HARDEST].includes(points))return fail('النقاط يجب أن تكون 200 أو 400 أو 600 أو 1000');
   const type=raw.type||cat.type||'standard';if(!TYPES.includes(type))return fail(`نوع غير معروف «${type}»`);
   const txt=k=>typeof raw[k]==='string'||typeof raw[k]==='number'?String(raw[k]).trim():'';
   const arr=k=>Array.isArray(raw[k])?raw[k].map(v=>String(v).trim()).filter(Boolean):[];
@@ -2153,13 +2162,13 @@ const Bank={
  async import(text){
   let data;try{data=JSON.parse(text.replace(/^\uFEFF/,'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,''))}catch(e){return {fatal:'صيغة JSON غير صحيحة: '+e.message}}
   const rows=Array.isArray(data)?data:data?.questions;if(!Array.isArray(rows))return {fatal:'المتوقع مصفوفة أسئلة، أو كائن فيه questions'};
-  const add=[],errors=[];let dup=0;const ids=new Set(this.byId.keys()),fps=new Set(this.prints);
+  const add=[],errors=[];let dup=0;const ids=new Set(this.base.keys()),fps=new Set(this.prints);
   rows.forEach((r,i)=>{const v=this.validate(r,i);if(v.error)return errors.push(v.error);const f=fingerprint(v.q);
    if(ids.has(v.q.id)){if(fps.has(f))dup++;else errors.push(`السؤال ${i+1}: المعرّف «${v.q.id}» مستخدم لسؤال آخر`);return}
    if(fps.has(f)){dup++;return}ids.add(v.q.id);fps.add(f);add.push(v.q)});
   if(add.length&&!await DB.add(add))return {fatal:'تعذّر حفظ الأسئلة، وقد تكون مساحة التخزين ممتلئة'};
   if(Array.isArray(data?.usedIds)){data.usedIds.forEach(x=>this.used.add(String(x)));LS.set('used',[...this.used]);Cloud.later(0)}
-  this.index([...this.list,...add]);return {added:add.length,dup,errors};
+  this.index([...this.raw,...add]);return {added:add.length,dup,errors};
  }
 };
 
@@ -2295,8 +2304,9 @@ function toggleHelp(t,k){const h=helps[t];if(h.includes(k)&&h.length===1)return 
 const newTeam=(name,t)=>({name,helps:[...helps[t]],score:0,correct:0,used:{four:false,hint:false,trap:false,fine:false,bench:false,double:false}});
 function newGame(){G={stage:'pick',teams:names.map(newTeam),picks:[[],[]],board:null,turn:0,armed:null,current:null,undo:null};if(lead!==null)G.first=G.turn=lead;screen='pick'}
 function buildBoard(){
- G.board={};
+ G.board={};const cs=G.picks.flat(),top=cs.every(c=>Bank.fresh(c,HARDEST).length); // صف «المستحيل» يظهر إذا توفر في الفئات الست كلها
  for(const c of [...G.picks[0],...G.picks[1]]){G.board[c]=[];for(const p of LEVELS)for(const q of shuffle(Bank.fresh(c,p)).slice(0,PER_LEVEL))G.board[c].push({pts:p,qid:q.id,done:false,winner:null})}
+ if(top)for(const c of cs)G.board[c].push({pts:HARDEST,qid:shuffle(Bank.fresh(c,HARDEST))[0].id,done:false,winner:null});
  lead=null;G.stage='board';screen='board';save();
 }
 const cellsLeft=()=>Object.values(G.board).flat().filter(c=>!c.done).length;
@@ -2522,6 +2532,82 @@ function openAward(t){
 }
 
 /* الرجوع التلقائي: إن أُعيد تحميل الصفحة تعود اللعبة إلى مكانها. زر الصفحة الرئيسية يلغي ذلك */
+/* ============================ 7ب) اختبار الأسئلة (نسخة صاحب اللعبة فقط) ============================
+   المستند: data/users/<id>/test-log = {v:{معرّف السؤال: 200|400|600|1000 ناجح، 'x1'..'x5' راسب، 0 أُلغي القرار}}
+   القرار يسري هنا فوراً، وينقله «تطبيق-الاختبار.js» إلى بقية النسخ. */
+const GRADES=[[200,'سهل'],[400,'متوسط'],[600,'صعب'],[1000,'مستحيل']],GRADE=Object.fromEntries(GRADES),HARDEST=1000;
+const WHYS={x1:'معلومة خاطئة',x2:'غامض أو له أكثر من جواب',x3:'مكرر',x4:'سخيف أو ممل',x5:'سبب آخر'};
+const GROUPS=[['🕌','إسلاميات',['islam','fiqh','seerah','prophets','sahaba']],['🇰🇼','الكويت',['kuwait','kwpolitics']],['🌍','دول وجغرافيا',['geography','capitals','country','flags','pictures']],['🔬','علوم وطبيعة',['science','animals']],['📚','ثقافة ولغة',['general','history','arabic','sports','daily','brands']],['🧩','تحديات وألغاز',['riddles','whoami','truefalse','link','odd','order','charades','auction']]];
+const Judge={
+ on:false,v:LS.get('judge',{}),dirty:new Set(LS.get('judgeDirty',[])),ref:null,exists:null,busy:false,wait:3000,bad:false,
+ ui:{cat:null,show:'new',id:null,step:'',seen:false,pick:null,back:[],...LS.get('judgeUi',{})},
+ async start(){
+  if(!self.claude?.use)return;
+  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=db&&await user?.id();if(!id)return;
+   this.ref=db.doc('data/users/'+id+'/test-log');this.on=true;if(screen==='home'&&!$('#dlg').open)render();
+   this.ref.onSnapshot(s=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;this.exists=s.exists;const r=s.exists?s.data()?.v||{}:{},v={...r};
+    if(!s.exists)Object.keys(this.v).forEach(k=>this.dirty.add(k));this.dirty.forEach(k=>{v[k]=this.v[k]??0});
+    const ch=JSON.stringify(v)!==JSON.stringify(this.v);this.v=v;this.keep();if(ch){Bank.apply();if(['judge','home','pick'].includes(screen)&&!$('#dlg').open)render()}this.flush()},()=>{this.bad=true;this.paint()});
+  }catch{}
+ },
+ keep(){LS.set('judge',this.v);LS.set('judgeDirty',[...this.dirty]);this.paint()},
+ async flush(){
+  if(this.busy||!this.ref||this.exists===null||!this.dirty.size)return;this.busy=true;
+  try{while(this.dirty.size){const ids=[...this.dirty],v=Object.fromEntries(ids.map(k=>[k,this.v[k]??0]));
+    if(this.exists)await this.ref.update({v});else{await this.ref.set({v});this.exists=true}
+    ids.forEach(k=>{if((this.v[k]??0)===v[k])this.dirty.delete(k)});this.keep()}this.bad=false;this.wait=3000}
+  catch{this.bad=true;setTimeout(()=>this.flush(),this.wait);this.wait=Math.min(60000,this.wait*2)}finally{this.busy=false;this.paint()}
+ },
+ set(id,val){this.v={...this.v,[id]:val};this.dirty.add(id);this.keep();Bank.apply();this.flush()},
+ text(){return this.bad?'⚠️ تعذّر الحفظ في حسابك الآن. قراراتك محفوظة على هذا الجهاز وستُرفع وحدها':this.dirty.size?'جارٍ الحفظ في حسابك…':'✓ كل القرارات محفوظة في حسابك'},
+ paint(){document.querySelectorAll('[data-jsync]').forEach(e=>{e.textContent=this.text()})},
+ state(id){const x=this.v[id];return typeof x==='number'&&x?'ok':typeof x==='string'?'no':''},
+ list(cat){const f={new:q=>!this.state(q.id),nosrc:q=>!this.state(q.id)&&!q.sourceUrl&&q.type!=='charades',ok:q=>this.state(q.id)==='ok',no:q=>this.state(q.id)==='no',all:()=>true}[this.ui.show];return Bank.raw.filter(q=>q.category===cat&&f(q))},
+ count(cat){const c={all:0,ok:0,no:0};for(const q of Bank.raw)if(!cat||q.category===cat){c.all++;const s=this.state(q.id);if(s)c[s]++}return c},
+ // اعتراضات بأسبابها. القرار الأخير لصاحب اللعبة
+ doubts(q,val){
+  const o=[],now=Bank.base.get(q.id),live=Bank.byId.get(q.id),lv=live?.points;
+  if(typeof val==='number'){
+   const i=GRADES.findIndex(g=>g[0]===val),j=GRADES.findIndex(g=>g[0]===now);
+   if(val===HARDEST&&twoOf(q))o.push('السؤال له جوابان فقط، فمن لا يعرف شيئاً يصيب نصف المرات. لا يستحق أن يكون «مستحيلاً».');
+   else if(Math.abs(i-j)>1)o.push(`مستواه الآن «${GRADE[now]}» وأنت تنقله إلى «${GRADE[val]}»، أي ${Math.abs(i-j)===2?'درجتين':'ثلاث درجات'} مرة واحدة. ${i>j?'إن كان أغلب الجالسين يعرفونه فسيأخذ الفريق نقاطاً كثيرة بلا تعب.':'إن كان أغلب الجالسين لا يعرفونه فسيظلم الفريق الذي يختار السهل.'}`);
+  }else if(val==='x1'&&/quran\.com|shamela|aljam3|constituteproject/.test(q.sourceUrl||''))o.push(`مصدره مسجّل: ${q.source}. افتح المصدر واقرأ النص قبل أن تحكم عليه بالخطأ، فقد يكون السؤال هو الصحيح.`);
+  if(live&&LEVELS.includes(lv)&&val!==lv&&Bank.total(q.category,lv)<=PER_LEVEL)o.push(`لا يبقى في «${CAT[q.category].name}» ما يكفي من أسئلة ${lv}، فتختفي الفئة كلها من اللعب الجماعي حتى نضيف غيره.`);
+  return o;
+ },
+ next(){const u=this.ui,l=this.list(u.cat);let q;if(u.id){const all=Bank.raw.filter(x=>x.category===u.cat),at=all.findIndex(x=>x.id===u.id),ok=new Set(l.map(x=>x.id));q=[...all.slice(at+1),...all.slice(0,at)].find(x=>ok.has(x.id))}else q=l[0];this.go(q?.id||null)},
+ go(id){Object.assign(this.ui,{id,step:'',seen:false,pick:null});this.save();render();scrollTo(0,0)},
+ save(){LS.set('judgeUi',{cat:this.ui.cat,show:this.ui.show,id:this.ui.id})},
+ decide(val){
+  const u=this.ui,q=Bank.raw.find(x=>x.id===u.id);if(!q)return;
+  const run=()=>{u.back=[...u.back.slice(-49),{id:q.id,cat:q.category,was:this.v[q.id]??0}];this.set(q.id,val);typeof val==='number'?Sound.correct():Sound.click();toast(typeof val==='number'?`✓ نجح: ${GRADE[val]} ${val}`:`✕ رسب وخرج من اللعبة: ${WHYS[val]}`);this.next()};
+  const o=this.doubts(q,val);o.length?ask('بصراحة، لا أوافقك',o.map(esc).join('<br><br>')+'<br><br>القرار لك.','نفّذ قراري',run,'coral'):run();
+ },
+ home(){
+  const t=this.count(),u=this.ui,done=t.ok+t.no;
+  return `${sadu}<main class="wrap jd"><div class="pick-head"><h2>اختبار الأسئلة</h2><div class="row">${toolBtns()}<button class="btn ghost" data-act="home">رجوع</button></div></div>
+  <div class="jbar" role="img" aria-label="اختُبر ${done} من ${t.all}"><i style="width:${t.all?done/t.all*100:0}%"></i></div>
+  <p class="jsum"><b class="num">${fmt(done)}</b> من <b class="num">${fmt(t.all)}</b> سؤال اختُبر · نجح <b class="num">${fmt(t.ok)}</b> · رسب <b class="num">${fmt(t.no)}</b> <span class="muted" data-jsync>${this.text()}</span></p>
+  <div class="seg" role="group" aria-label="أي الأسئلة تعرض">${[['new','لم تُختبر'],['nosrc','بلا رابط مصدر'],['ok','الناجحة'],['no','الراسبة'],['all','الكل']].map(([k,l])=>`<button class="btn" data-act="j-show" data-k="${k}" aria-pressed="${u.show===k}">${l}</button>`).join('')}</div>
+  ${GROUPS.map(([em,name,ids])=>{const cs=ids.filter(c=>Bank.raw.some(q=>q.category===c));return cs.length?`<section class="jgrp"><h3><span aria-hidden="true">${em}</span> ${name}</h3><div class="cats">${cs.map(c=>{const n=this.count(c),k=this.list(c).length;return `<button class="cat" data-act="j-cat" data-id="${c}" ${k?'':'disabled'}><span class="em" aria-hidden="true">${CAT[c].em}</span><strong>${CAT[c].name}</strong><small>${u.show==='new'?(k?`بقي ${fmt(k)} من ${fmt(n.all)}`:'اكتمل اختبارها ✓'):`${fmt(k)} سؤال`}</small></button>`}).join('')}</div></section>`:''}).join('')}</main>`;
+ },
+ one(){
+  const u=this.ui,q=Bank.raw.find(x=>x.id===u.id),c=CAT[u.cat],left=this.list(u.cat).length;
+  const top=`<div class="pick-head"><h2>${c.em} ${c.name} <small class="muted num">${fmt(left)} في القائمة</small></h2><div class="row"><button class="btn" data-act="j-undo" ${u.back.length?'':'disabled'}>↩ تراجع عن آخر قرار</button><button class="btn ghost" data-act="j-list">كل الفئات</button></div></div>`;
+  if(!q)return `${sadu}<main class="wrap jd">${top}<div class="jcard"><p class="qtext sm">انتهت أسئلة هذه القائمة ✓</p><button class="btn gold big" data-act="j-list">اختر فئة أخرى</button></div></main>`;
+  const s=this.v[q.id],base=Bank.base.get(q.id),ops=q.options||[],mix=[...ops].sort((a,b)=>hash(q.id+a)<hash(q.id+b)?-1:1),right=ops[0];
+  return `${sadu}<main class="wrap jd">${top}<article class="jcard"><p class="jmeta">رأيي الحالي: <b>${GRADE[base]||''} <span class="num">${base}</span></b>${this.state(q.id)==='ok'?` · <b>قرارك: ناجح ${GRADE[s]} ${s}</b>`:this.state(q.id)==='no'?` · <b>قرارك: راسب، ${WHYS[s]||''}</b>`:''}</p>
+  ${q.image?`<div class="frame ${q.category==='flags'?'flag':''}"><img src="${esc(q.image)}" alt="صورة السؤال"></div>`:''}<h3 class="qtext sm">${esc(q.question)}</h3>
+  ${q.hints?`<ol class="jh">${q.hints.map(h=>`<li>${esc(h)}</li>`).join('')}</ol>`:''}
+  ${mix.length?`<div class="opts">${mix.map((o,k)=>`<button class="opt ${u.seen?o===right?'ok':u.pick===k?'no':'dim':''}" data-act="j-ans" data-k="${k}" ${u.seen?'disabled':''}>${u.seen&&o===right?'✓ ':u.seen&&u.pick===k?'✗ ':''}${esc(o)}</button>`).join('')}</div>`:''}
+  ${u.seen?`<p class="jans">الجواب: <b>${esc(q.answer||'')}</b></p>${q.type==='auction'?refList(q):''}${q.hint?`<p class="muted">التلميح: ${esc(q.hint)}</p>`:''}<p class="src">المصدر: ${q.sourceUrl?`<a href="${esc(q.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(q.source)}</a>`:`${esc(q.source||'غير مسجّل')}${q.type==='charades'?'':' <b>(بلا رابط، فتأكد منه بنفسك)</b>'}`}</p>`:'<button class="btn" data-act="j-see">أظهر الجواب والمصدر</button>'}
+  </article><div class="jact" role="group" aria-label="قرارك">${u.step==='ok'?`<p>أي مستوى؟</p><div class="jrow">${GRADES.map(([p,n])=>`<button class="btn jg ${p===base?'gold':''}" data-act="j-do" data-v="${p}"><b>${n}</b><span class="num">${p}</span></button>`).join('')}</div><button class="btn ghost" data-act="j-step" data-k="">رجوع</button>`
+   :u.step==='no'?`<p>لماذا رسب؟</p><div class="jrow w">${Object.entries(WHYS).map(([k,n])=>`<button class="btn" data-act="j-do" data-v="${k}">${n}</button>`).join('')}</div><button class="btn ghost" data-act="j-step" data-k="">رجوع</button>`
+   :`<div class="jrow m"><button class="btn gold big" data-act="j-step" data-k="ok">✓ ناجح</button><button class="btn coral big" data-act="j-step" data-k="no">✕ راسب</button><button class="btn big" data-act="j-skip">تخطّ</button></div>`}
+  <small class="muted" data-jsync>${this.text()}</small></div></main>`;
+ }
+};
+
 const View={
  on:false,
  get(){if(Timer.running)Timer.left=Math.max(0,Timer.end-performance.now());return {screen,names,menu,G,R,S,O,lead,left:Timer.left,total:Timer.total,at:Date.now()}},
@@ -2531,7 +2617,7 @@ const View={
   if(hot?.ready)d=await new Promise(r=>{setTimeout(()=>r(null),1500);try{hot.ready(r)}catch{r(null)}});else d=hot?.data;
   if(!d?.screen)d=LS.get('view',null);
   try{if(d&&Date.now()-d.at<12*36e5)this.back(clone(d))}catch{G=null;R=null;S=null;O=null;screen='home'}
-  Stats.start();document.addEventListener('click',()=>Music.set(),{once:true});this.on=true;try{hot?.snapshot?.(()=>this.get())}catch{}
+  Stats.start();Judge.start();document.addEventListener('click',()=>Music.set(),{once:true});this.on=true;try{hot?.snapshot?.(()=>this.get())}catch{}
   render();
   for(const n of ['pagehide','visibilitychange'])(n==='pagehide'?window:document).addEventListener(n,()=>this.keep());
   document.addEventListener('input',e=>{if(e.target.id==='p-name'){Stats.d.name=e.target.value.trim();Stats.d.at=Date.now();LS.set('solo',Stats.d)}if(e.target.id==='p-name')return;const i=['n0','n1'].indexOf(e.target.id);if(i>=0){names[i]=e.target.value;this.keep()}});
@@ -2540,6 +2626,7 @@ const View={
   if(Array.isArray(d.names)&&d.names.length===2)names=d.names;
   if([0,1].includes(d.lead))lead=d.lead;
   if(d.screen==='open'){if(d.O&&d.O.qs.every(id=>Bank.byId.has(id))){O=d.O;screen='open';if(!O.end)showOpen(d.left)}return}
+  if(d.screen==='judge'){screen='judge';return}
   if(['teams','solo','opennames'].includes(d.screen)){if(d.menu==='daily'&&!dailyDone())menu='daily';screen=d.screen;return}
   if(d.screen==='single'){if(d.S&&d.S.qs.every(id=>Bank.byId.has(id))&&(d.S.mode!=='daily'||d.S.end||d.S.day===dayKey())){S=d.S;screen='single';if(!S.end)showSolo(d.left)}return}
   if(!d.G||!['pick','board','question','results'].includes(d.screen))return;
@@ -2558,15 +2645,17 @@ const View={
 const sadu='<div class="sadu" aria-hidden="true"></div>';
 const toolBtns=()=>`<button class="icon" data-act="sound" aria-label="${cfg.sound?'كتم الصوت':'تشغيل الصوت'}">${cfg.sound?'🔊':'🔇'}</button><button class="icon" data-act="full" aria-label="ملء الشاشة">⛶</button><button class="icon" data-act="settings" aria-label="الإعدادات">⚙️</button>`;
 const V={
+judge(){return Judge.ui.open?Judge.one():Judge.home()},
 home(){
  const g=LS.get('game',null),can=g?.stage==='board',done=dailyDone(),half=!done&&savedDaily(),st=Stats.streak(),rk=Stats.rank();
  return `${sadu}<header class="topbar"><button class="me" data-act="profile" aria-label="ملف اللاعب"><span class="ava" aria-hidden="true">${Stats.d.av}</span><span><b>${esc(Stats.d.name||'لاعب')}</b><small>المستوى ${rk+1}: ${RANKS[rk][1]}</small></span></button><span class="coins" title="رصيدك لشراء المساعدات"><i class="coin" role="img" aria-label="عملة"></i> <b class="num">${fmt(Stats.coins())}</b></span><div class="row">${toolBtns()}</div></header><main class="home"><div class="wrap">
- <h1 class="logo"><b>سين</b> <i>جيم</i></h1>
+ <h1 class="logo"><b>غلب</b><i>تك</i></h1>
  <div class="modes"><button class="mode main" data-act="teams"><strong>ابدأ اللعب</strong><span>لعب جماعي: فريقان على نفس الجهاز</span></button>
  ${can?`<button class="btn teal big wide" data-act="resume">متابعة: ${esc(g.teams[0].name)} ضد ${esc(g.teams[1].name)}</button>`:''}
  <button class="mode solo" data-act="solo-menu"><strong>لعب فردي</strong><span>تدريب من 10 أسئلة، بلا وقت</span></button>
  <button class="mode open" data-act="opening"><strong>الاستفتاح</strong><span>10 أسئلة سريعة تحدد من يختار الفئات</span></button>
  <button class="mode daily" data-act="daily" ${done?'disabled':''}><strong>التحدي اليومي <b>×2</b></strong><span>${done?`أنجزته اليوم: ${fmt(Stats.d.lastScore)} نقطة. عد غداً`:half?`أكمل من السؤال ${half.i+1} من ${half.qs.length}`:'6 أسئلة سريعة بنقاط مضاعفة'}</span></button>
+ ${Judge.on?'<button class="btn wide" data-act="judge">🧪 اختبار</button>':''}
  <button class="btn look-btn wide" data-act="looks">🎨 تغيير التصميم: ${look().name}</button></div>
  ${st?`<p class="lead">أيام التحدي المتتالية: <b class="num">${st}</b></p>`:''}</div></main>${sadu}`},
 teams(){
@@ -2623,7 +2712,7 @@ pick(){
 board(){
  const cats=[...G.picks[0],...G.picks[1]];
  return `<div class="board-screen">${sadu}<header class="score">${teamCard(0)}<div class="mid" style="${tv(G.turn)}"><div class="turn">الدور: <b>${esc(G.teams[G.turn].name)}</b></div><div class="row">${toolBtns()}<button class="icon" data-act="undo" ${G.undo?'':'disabled'} aria-label="تراجع عن آخر سؤال" title="تراجع عن آخر سؤال">↩️</button><button class="icon" data-act="end" aria-label="إنهاء اللعبة" title="إنهاء اللعبة">🏁</button></div></div>${teamCard(1)}</header>
- <main class="grid">${cats.map(id=>`<section class="col"><h2 class="ch"><div><em aria-hidden="true">${CAT[id].em}</em>${CAT[id].name}</div></h2><div class="cells">${G.board[id].map((c,i)=>`<button class="cell ${c.done&&c.winner!==null?'w'+c.winner:''}" data-act="open" data-cat="${id}" data-i="${i}" ${c.done?'disabled':''} aria-label="${CAT[id].name} ${c.pts} نقطة">${c.done?(c.winner===null?'—':esc(G.teams[c.winner].name)):c.pts}</button>`).join('')}</div></section>`).join('')}</main></div>`},
+ <main class="grid">${cats.map(id=>`<section class="col"><h2 class="ch"><div><em aria-hidden="true">${CAT[id].em}</em>${CAT[id].name}</div></h2><div class="cells${G.board[id].length>6?' x7':''}">${G.board[id].map((c,i)=>`<button class="cell ${c.done&&c.winner!==null?'w'+c.winner:''}" data-act="open" data-cat="${id}" data-i="${i}" ${c.done?'disabled':''} aria-label="${CAT[id].name} ${c.pts} نقطة">${c.done?(c.winner===null?'—':esc(G.teams[c.winner].name)):c.pts}</button>`).join('')}</div></section>`).join('')}</main></div>`},
 question(){
  const q=curQ(),c=curCell(),t=R.team,d=G.current.doubleFor;
  const body=q.type==='auction'?auctionBody(q):q.type==='charades'?charadesBody(q):standardBody(q);
@@ -2715,6 +2804,10 @@ const A={
  opening(){Sound.click();screen='opennames';render()},buzz(e){openBuzz(+e.dataset.t)},'open-reveal'(){openReveal()},'open-award'(e){openAward(e.dataset.t===''?null:+e.dataset.t)},
  'open-exit'(){ask('الخروج من الاستفتاح؟','تُلغى نتيجة هذه الجولة، والأسئلة التي ظهرت لن تعود.','خروج',A.home,'coral')},
  teams(){O=null;Sound.click();screen='teams';render()},
+ judge(){Sound.click();Judge.ui.open=false;screen='judge';render()},'j-show'(e){Judge.ui.show=e.dataset.k;Judge.save();render()},'j-list'(){Judge.ui.open=false;Sound.click();render();scrollTo(0,0)},
+ 'j-cat'(e){const u=Judge.ui;Sound.click();if(u.cat!==e.dataset.id)u.id=null;u.cat=e.dataset.id;u.open=true;const l=Judge.list(u.cat);Judge.go(l.some(q=>q.id===u.id)?u.id:l[0]?.id||null)},
+ 'j-ans'(e){Judge.ui.pick=+e.dataset.k;Judge.ui.seen=true;Sound.click();render()},'j-see'(){Judge.ui.seen=true;render()},'j-step'(e){Judge.ui.step=e.dataset.k;if(e.dataset.k)Judge.ui.seen=true;render()},'j-skip'(){Judge.next()},
+ 'j-do'(e){const v=e.dataset.v;Judge.decide(v[0]==='x'?v:+v)},'j-undo'(){const b=Judge.ui.back.pop();if(!b)return;Judge.set(b.id,b.was);Judge.ui.cat=b.cat;toast('أُلغي القرار، وهذا السؤال أمامك من جديد');Judge.go(b.id)},
  'solo-menu'(){S=null;Sound.click();menu='solo';screen='solo';render()},
  'solo-go'(){const c=soloOn();if(c.length&&!(menu==='daily'&&dailyDone()))startSolo(menu,c)},'solo-again'(){startSolo('solo',S.cats)},
  daily(){if(dailyDone())return;const d=savedDaily();if(!d){Sound.click();menu='daily';screen='solo';return render()}G=null;R=null;S=d;screen='single';showSolo(d.left)},

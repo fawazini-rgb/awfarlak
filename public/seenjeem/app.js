@@ -1,4 +1,4 @@
-/* سين جيم – لعب عبر الجوالات. المضيف يدير الأسئلة والنقاط من جهازه، واللاعب لا يكتب إلا اسمه وإجابته */
+/* غلبتك – لعب عبر الجوالات. المضيف يدير الأسئلة والنقاط من جهازه، واللاعب لا يكتب إلا اسمه وإجابته */
 const $=(s,r=document)=>r.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US'),vals=o=>o?Object.values(o):[],wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -107,7 +107,7 @@ const seg=(k,list)=>`<div class="seg">${list.map(([v,t])=>`<button data-a="set" 
 const nameCard=()=>`<div class="card"><label>اسمك في اللعبة<input class="inp" id="nm" maxlength="16" autocomplete="nickname" placeholder="مثال: فهد" value="${esc(me.name)}"></label><div class="avs" role="group" aria-label="اختر صورتك">${AVATARS.map(a=>`<button class="av" data-a="av" data-v="${a[0]}" aria-pressed="${me.av===a[0]}" aria-label="${a[1]}">${a[2]}</button>`).join('')}</div></div>`;
 const board=(n=99)=>`<ol class="brd">${order().slice(0,n).map((x,i)=>`<li class="${x.u===db.user.uid&&R.join?'me':''}"><span class="n">${i+1}</span>${avSvg(x.av)}<span class="nm">${esc(x.name)}</span>${x.last?`<bdi class="g" dir="ltr">+${fmt(x.last)}</bdi>`:''}<span class="sc">${fmt(x.sc)}</span></li>`).join('')}</ol>`;
 const V={
- home:()=>`<div class="w"><div class="hero">${LOGO}<h1>سين جيم</h1><p class="muted">افتح غرفة، أعطِ أصحابك رقمها، وكل واحد يلعب من جواله</p></div>${nameCard()}
+ home:()=>`<div class="w"><div class="hero">${LOGO}<h1>غلبتك</h1><p class="muted">افتح غرفة، أعطِ أصحابك رقمها، وكل واحد يلعب من جواله</p></div>${nameCard()}
   <button class="btn p x" data-a="setup">🎮 إنشاء غرفة</button>${DEMO?'':'<button class="btn t x" data-a="joinscr">🔢 دخول غرفة</button>'}
   ${DEMO?'<p class="say muted">هذه معاينة: افتح غرفة وسيدخلها 3 لاعبين تجريبيين لتشاهد اللعبة كاملة</p>':''}<div class="row"><button class="btn" data-a="prof">👤 ${db.user&&!db.user.guest?'ملفي':'حسابي'}</button>${DEMO?'':'<a class="btn" href="game/index.html">👥 لعبة الفريقين</a>'}</div>${stats.games?`<p class="say muted">${rank(stats.total).name} · ${fmt(stats.total)} نقطة · ${fmt(stats.wins)} فوز</p>`:''}</div>`,
  join:()=>`<div class="w"><div class="top"><h1>دخول غرفة</h1><button class="btn s" data-a="home">رجوع</button></div><form id="jf" class="w" style="padding:0"><div class="card"><label>رقم الغرفة<input class="inp code" id="cd" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" value="${esc(pre)}"></label></div>${nameCard()}<button class="btn p x">دخول</button></form></div>`,
@@ -169,7 +169,7 @@ const A={
  async kick(b){const u=b.dataset.v,x=R.players[u];if(!x||!await confirmBox(`إخراج ${x.name} من الغرفة؟`,'إخراج'))return;const p='rooms/'+R.id;await db.update({[`${p}/kicked/${u}`]:true,[`${p}/players/${u}`]:null,[`${p}/names/${nameKey(x.name)}`]:null})},
  async leave(){const h=isHost(),st=R.pub.state;if(!await confirmBox(h?'إغلاق الغرفة للجميع؟':'الخروج من الغرفة؟',h?'إغلاق':'خروج')||!R)return;const p='rooms/'+R.id,u=db.user.uid;R.leaving=true;db.ungone(p+(h?'/pub/hon':`/players/${u}/on`));if(h&&R.join)db.ungone(p+`/players/${u}/on`);
   try{if(h)await db.update({[p]:null});else if(st==='lobby')await db.update({[p+'/players/'+u]:null,[`${p}/names/${nameKey(meIn()?.name)}`]:null});else await db.update({[`${p}/players/${u}/on`]:false})}catch{}if(R)exit()},
- async share(){const url=baseUrl()+'?r='+R.id,text=`تعال العب معنا سين جيم! رقم الغرفة ${R.id}`;if(navigator.share)try{return await navigator.share({title:'سين جيم',text,url})}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(text+'\n'+url);toast('نُسخ الرابط والرقم')}catch{open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank','noopener')}},
+ async share(){const url=baseUrl()+'?r='+R.id,text=`تعال العب معنا غلبتك! رقم الغرفة ${R.id}`;if(navigator.share)try{return await navigator.share({title:'غلبتك',text,url})}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(text+'\n'+url);toast('نُسخ الرابط والرقم')}catch{open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank','noopener')}},
  async out(){if(await confirmBox('الخروج من حسابك؟','خروج')){await db.signOut();stats={};go('home')}},snd(){me.sound=!me.sound;saveMe();draw()},
  async reset(){const e=$('#em').value.trim();if(!e)return toast('اكتب بريدك أولاً');await db.reset(e);toast('أرسلنا رابط تغيير كلمة المرور إلى بريدك')}
 };
@@ -178,7 +178,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.method==='dia
  try{if(f.id==='jf'){const c=digits($('#cd').value);if(c.length!==4)return toast('رقم الغرفة 4 أرقام');if(needName())await join(c)}
   if(f.id==='af'){const em=$('#em').value.trim(),pw=$('#pw').value;await(e.submitter?.value==='in'?db.signIn(em,pw):db.signUp(em,pw));await loadStats();if(stats.name&&!me.name){me.name=stats.name;me.av=avId(stats.av||me.av);saveMe()}draw();toast('تم الدخول')}}catch(x){say(x)}finally{pend.delete(f.id)}});
 document.addEventListener('input',e=>{if(e.target.id==='cd')e.target.value=digits(e.target.value).slice(0,4);if(e.target.id==='nm'){me.name=e.target.value.trim();saveMe()}});
-document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const u=JSON.parse(await e.target.files[0].text()).usedIds;if(!Array.isArray(u))throw 0;const s=usedSet();u.forEach(x=>s.add(String(x)));LS.set('seenjeem.used',[...s]);toast(`أضفنا ${fmt(u.length)} سؤالاً إلى السجل`)}catch{toast('هذا ليس ملف نسخة سين جيم')}});
+document.addEventListener('change',async e=>{if(e.target.id!=='imp')return;try{const u=JSON.parse(await e.target.files[0].text()).usedIds;if(!Array.isArray(u))throw 0;const s=usedSet();u.forEach(x=>s.add(String(x)));LS.set('seenjeem.used',[...s]);toast(`أضفنا ${fmt(u.length)} سؤالاً إلى السجل`)}catch{toast('هذا ليس ملف نسخة غلبتك')}});
 
 (async()=>{
  try{db=self.DEMO?demoDB():self.FIREBASE?await fireDB(self.FIREBASE):localDB();await db.start(()=>{})}catch{$('#app').innerHTML='<p class="load">تعذّر الاتصال. تأكد من الإنترنت ثم أعد فتح الصفحة.</p>';return}
