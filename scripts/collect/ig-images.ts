@@ -61,7 +61,7 @@ async function main() {
   const me = process.env.IG_USER_ID ?? (await graph<{ data: { instagram_business_account?: { id: string } }[] }>('me/accounts?fields=instagram_business_account'))
     .data.find((p) => p.instagram_business_account)?.instagram_business_account?.id;
   const media = new Map<string, Media>();
-  for (const username of Object.keys(accounts)) {
+  for (const username of Object.keys(accounts).filter((u) => !u.startsWith("_"))) { // "_note" is a comment
     try {
       // Up to 3 pages of 50 posts each, so posts further back than the latest 60 are found too.
       let after = '';
