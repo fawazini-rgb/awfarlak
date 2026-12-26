@@ -16,7 +16,7 @@ const confirmBox=(t,yes)=>new Promise(ok=>{const d=$('#dlg');d.innerHTML=`<form 
 let ac;const beep=(f,d=.12,at=0)=>{if(!me.sound)return;try{ac??=new (self.AudioContext||self.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}};
 const chime=k=>k==='ok'?[660,880].forEach((f,i)=>beep(f,.2,i*.12)):k==='no'?beep(180,.35):[523,659,784,1047].forEach((f,i)=>beep(f,.25,i*.13));
 
-let db,scr='home',stats={},me=LS.get(KEY('me'),{name:'',av:AVATARS[Math.floor(Math.random()*AVATARS.length)][0],sound:true}),setup=LS.get(KEY('setup'),{mode:'phones',n:10,sec:20,lvl:0,cats:[]}),pre='';
+let db,scr='home',stats={},me=LS.get(KEY('me'),{name:'',av:AVATARS[Math.floor(Math.random()*AVATARS.length)][0],sound:true}),setup=LS.get(KEY('setup'),{mode:'phones',n:10,sec:20,lvl:0,cats:[]}),pre='';setup.cats=setup.cats.filter(c=>CATS.some(x=>x.id===c)); // فئة محفوظة حُذفت من اللعبة
 me.av=avId(me.av);const saveMe=()=>LS.set(KEY('me'),me),now=()=>db.now();
 const ensure=async()=>{if(!db.user)await db.guest();return db.user.uid};
 const loadStats=async()=>{stats={};if(!db.user)return;try{stats=await db.get('users/'+db.user.uid)||{}}catch{}};
