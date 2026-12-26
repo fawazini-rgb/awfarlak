@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { declaredSitemapGet, decodeEntities, politeGet, type Item } from './lib.ts';
 import { sendItems } from './send.ts';
 import { productFromLd } from './ld.ts';
+import { shownListings } from './shown.ts';
 
 type Source = {
   store: string;
@@ -123,6 +124,16 @@ for (const u of all) { const k = new URL(u).pathname.split('/').filter(Boolean).
 console.log('sections:', [...bySection].filter(([, n]) => n > 50).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => `${k} ${n}`).join(' | '));
 const urls = [...new Set(all.filter(src.keep).map((u) => (src.map ? src.map(u) : u)))];
 urls.sort((a, b) => (seen[a] ?? 0) - (seen[b] ?? 0));
+// What the site shows is read first, longest unread first, with one page in five for the rest of the catalogue. In plain
+// order City Hyper's 17,000 shown prices waited behind 23,000 sold-out pages: 68% were over 3 days old (2026-12-26).
+const onSite = await shownListings(src.store);
+if (onSite?.length) {
+  const shownUrls = new Set(onSite.map((s) => s.url));
+  const first = urls.filter((u) => shownUrls.has(u)), rest = urls.filter((u) => !shownUrls.has(u));
+  urls.length = 0;
+  while (first.length || rest.length) urls.push(...first.splice(0, 4), ...rest.splice(0, 1));
+  console.log(`${src.store}: ${onSite.length} on the site now, read before the rest`);
+}
 console.log(`${src.store}: ${urls.length} product pages in the sitemap, ${urls.filter((u) => !seen[u]).length} never read`);
 
 const deadline = Date.now() + MINUTES * 60_000;

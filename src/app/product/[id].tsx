@@ -12,6 +12,7 @@ import { usePalette } from '@/hooks/use-palette';
 import { cheaperAlternatives, getOffers, getProduct, logOutbound, packOptions, usingSampleData, type Alternative, type PackOption } from '@/lib/data';
 import { agoText, compare, isLive, kwd, perContainer, perLabel, qtyText, type Evaluated } from '@/lib/pricing';
 import { usePrefs } from '@/lib/prefs';
+import { shareOnWhatsApp } from '@/lib/share';
 import type { Offer, Product } from '@/lib/types';
 
 const KIND: Record<string, string> = { coop: 'جمعية', supermarket: 'سوبرماركت', hyper: 'هايبر ماركت', delivery: 'توصيل', online: 'متجر أونلاين', market: 'سوق', home: 'منزل', electronics: 'إلكترونيات', general: 'متجر' };
@@ -50,9 +51,12 @@ export default function ProductScreen() {
   }, [id]);
 
   // Fake deals are hidden completely, not just labelled.
-  const rows = useMemo(() => (product ? compare(offers, product.freshnessClass, prefs, Date.now(), product.unit).filter((e) => !e.fakeDeal && e.inStock) : []), [offers, product, prefs]);  // out-of-stock stores are not shown (Fawaz 2026-12-22)
+  const rows = useMemo(() => (product ? compare(offers, product.freshnessClass, prefs, Date.now(), product.unit, product.gptPath).filter((e) => !e.fakeDeal && e.inStock) : []), [offers, product, prefs]);  // out-of-stock stores are not shown (Fawaz 2026-12-22)
   const live = rows.filter(isLive);
-  const best = live[0];
+  // No price from the last days: the newest known one still shows, marked as needing confirmation (fixed rule 5).
+  // 68% of City Hyper's prices were 3 to 5 days old on 2026-12-26, and their pages showed no price at all.
+  const best = live[0] ?? rows.find((e) => e.age === 'stale');
+  const unsure = best != null && !live.length;
   const dearest = live.length > 1 ? live[live.length - 1] : undefined;
   const save = best && dearest ? dearest.unitPrice - best.unitPrice : 0;
   const savePct = best && dearest && dearest.unitPrice > 0 ? Math.round((save / dearest.unitPrice) * 100) : 0;
@@ -93,7 +97,7 @@ export default function ProductScreen() {
           {best?.wasPrice ? <View style={st.disc}><Text style={st.discText}>-{Math.round((1 - best.paid / best.wasPrice) * 100)}%</Text></View> : null}
         </View>
         <View style={{ flex: 1, gap: 8 }}>
-          {best ? <View style={st.lowBadge}><Text style={st.lowText}>أرخص سعر: {best.store.nameAr}</Text></View> : null}
+          {best ? <View style={st.lowBadge}><Text style={st.lowText}>{unsure ? 'آخر سعر' : 'أرخص سعر'}: {best.store.nameAr}</Text></View> : null}
           <Text style={st.name}>{product.nameAr}</Text>
           {packs.length > 1 ? (
             // Pack choice, like Makani Foods (Fawaz 2026-12-23): the single piece and the carton side by side.
@@ -116,9 +120,10 @@ export default function ProductScreen() {
               <Text style={st.sub}>
                 {container ? 'للعلبة' : `${kwd(best.unitPrice)} ${per}`}
                 {best.delivery ? ' · شامل التوصيل' : ''}
-                {` · متوفر في ${live.length} ${live.length === 1 ? 'متجر' : 'متاجر'}`}
+                {unsure ? '' : ` · متوفر في ${live.length} ${live.length === 1 ? 'متجر' : 'متاجر'}`}
                 {save > 0.0005 ? ` · توفّر ${kwd(save)} مقارنة بأغلى متجر` : ''}
               </Text>
+              {unsure ? <Text style={st.warnLine}>هذا آخر سعر شفناه {agoText(best.hoursAgo)}، وممكن تغيّر. تأكد منه في موقع المحل.</Text> : null}
             </>
           ) : (
             <Text style={st.sub}>ما فيه أسعار حديثة لهالمنتج</Text>
@@ -134,6 +139,9 @@ export default function ProductScreen() {
             </Pressable>
             <Pressable onPress={() => toggleFavorite(product.id)} style={st.secondary} accessibilityRole="button">
               <Text style={st.secondaryText}>{favs.includes(product.id) ? '♥ في المفضلة' : '♡ أضف للمفضلة'}</Text>
+            </Pressable>
+            <Pressable onPress={() => shareOnWhatsApp({ id: product.id, name: product.nameAr, price: best?.paid, store: best?.store.nameAr })} style={st.secondary} accessibilityRole="link" accessibilityLabel="شارك بالواتساب">
+              <Text style={st.secondaryText}>شارك بالواتساب</Text>
             </Pressable>
           </View>
         </View>

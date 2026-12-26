@@ -1,5 +1,5 @@
 import { OFFERS, PRODUCTS } from './sample-data';
-import { DIALECT, expandQuery, matches, normalize } from './search';
+import { DIALECT, expandQuery, matches, normalize, searchRank, searchWords, startsWordRe } from './search';
 import { stripSlogan } from './filters';
 import { ACTIVE_DEPARTMENTS, CONSUMER_GPT, consumerOk, DEVICE_WORLD_IDS, DEVICE_WORLD_LIST, inDeviceWorld, NOT_CONSUMER_NAME, isService, isShown, foodGuard, groupKey, groupsFilter, groupsOr, inGroup, isFood, strictlyInScope, type Department, type Group, type World } from './taxonomy';
 import { wordStartMatch } from './filters';
@@ -195,6 +195,34 @@ export async function searchProducts(q: string, category?: string): Promise<Sear
   }
   const dict = await loadDialect();
   const words = expandQuery(q, dict);
+  const wanted = searchWords(q, dict);
+  // What is in stock now, best match first. The older way below took 300 products in no order: "عيش" opened on
+  // Arzco olive oil and "روب" on robot vacuums (check of 2026-12-26). It still answers typos.
+  if (!category && wanted.length) {
+    const read = (ascending: boolean) => {
+      let fast = supabase!.from('store_cards_fast').select('product_id,search_norm,gpt_path');
+      for (const alts of wanted) fast = fast.filter('search_norm', 'imatch', startsWordRe(alts));
+      return fast.order('price', { ascending }).limit(1000);
+    };
+    let { data: hits } = await read(true);
+    // "ايفون" has over 1,000 cases and cables under the price of a phone: the dear end is read too.
+    if (hits?.length === 1000) hits = [...hits, ...((await read(false)).data ?? [])];
+    const phones = wanted.some((a) => a.some((w) => /^(ايفون|iphone|جالكسي|galaxy)$/.test(w)));
+    const rank = new Map<number, number>();
+    for (const h of (hits ?? []) as { product_id: number; search_norm: string; gpt_path: number[] | null }[])
+      if (!rank.has(h.product_id)) rank.set(h.product_id, searchRank(h.search_norm, wanted, inDeviceWorld(h.gpt_path)) - (phones && h.gpt_path?.includes(267) ? 2 : 0)); // 267: mobile phones
+    const ids = [...rank.keys()].sort((a, b) => rank.get(a)! - rank.get(b)!).slice(0, 200);
+    if (ids.length) {
+      // Names and prices side by side: one wait less (fixed rule 4).
+      const [{ data: ps }, cards] = await Promise.all([
+        supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids),
+        supabase.from('product_cards_fast').select('*').in('product_id', ids),
+      ]);
+      const found: SearchRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+      const sorted = dealsFirst((await withPrices(found, cards.error ? undefined : (cards.data as CardRow[]))).filter((r) => r.minPrice != null));
+      if (sorted.length) return sorted.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+    }
+  }
   const run = async (col: 'search_norm' | 'search_text') => {
     let query = supabase!.from('products').select(`${PRODUCT_COLS},image_url`).limit(300);
     if (category) query = query.eq('category', category);
@@ -246,7 +274,7 @@ export async function getProduct(id: number): Promise<(Product & { imageUrl?: st
   if (!supabase) return PRODUCTS.find((p) => p.id === id) ?? null;
   const b = await pageBundle(id);
   if (b) return b.product ? { ...toProduct(b.product as DbProduct), imageUrl: b.product.image_url } : null;
-  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url,gpt_path').eq('id', id).maybeSingle();
   if (error) throw error;
   return data ? { ...toProduct(data as DbProduct), imageUrl: (data as { image_url?: string | null }).image_url } : null;
 }
@@ -343,7 +371,7 @@ export async function getOffersMany(productIds: number[]): Promise<Map<number, O
 export async function productsPlain(ids: number[]): Promise<(Product & { imageUrl?: string | null })[]> {
   if (!ids.length) return [];
   if (!supabase) return PRODUCTS.filter((p) => ids.includes(p.id));
-  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url').in('id', ids.slice(0, 200));
+  const { data, error } = await supabase.from('products').select('id,gtin,model_no,name_ar,name_en,category,unit,freshness_class,image_url,gpt_path').in('id', ids.slice(0, 200));
   if (error) throw error;
   return ((data ?? []) as (DbProduct & { image_url?: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
 }
@@ -501,6 +529,43 @@ async function cheapestFirst(q: any, limit: number): Promise<BrowseRow[]> {
   const rows: BrowseRow[] = ((data ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
   return (await withPrices(rows)).filter((r) => r.minPrice != null)
     .sort((a, b) => (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity)).slice(0, limit);
+}
+
+/** In-stock items of these groups in the ready copy, for the cheapest-first lists. */
+function browseQuery(groups: Group[], sub?: Group, cols = 'product_id') {
+  const table = supabase!.from('store_cards_fast').select(cols);
+  if (groups.every((g) => g.gpt?.length)) {
+    const named = groups.length === 1 ? groups[0].named : undefined;
+    const q = table.overlaps('gpt_path', [...new Set(groups.flatMap((g) => g.gpt!))]);
+    return named ? q.filter('search_norm', 'imatch', named) : q;
+  }
+  let q = consumerOnly(table, groups);
+  if (sub) q = q.or(groupsOr([sub]));
+  const fg = foodGuard(groups);
+  return fg ? q.not('search_norm', 'imatch', fg) : q;
+}
+
+/** The next products of a department by price, after the ones already shown. `from` is the price to go on from. */
+export async function browseMore(groups: Group[], sub: Group | undefined, desc: boolean, shown: BrowseRow[], from?: number): Promise<{ rows: BrowseRow[]; from?: number }> {
+  if (!supabase) return { rows: [] };
+  const N = 400, have = new Set(shown.map((r) => r.id));
+  for (let past = false; ; past = true) {
+    let q = browseQuery(groups, sub, 'product_id,price');
+    if (from != null) q = desc ? (past ? q.lt('price', from) : q.lte('price', from)) : past ? q.gt('price', from) : q.gte('price', from);
+    const { data, error } = await q.order('price', { ascending: !desc }).order('id').limit(N);
+    if (error) throw error;
+    const ls = (data ?? []) as unknown as { product_id: number; price: number }[];
+    const last = ls.length < N ? undefined : Number(ls[ls.length - 1].price);
+    const ids = [...new Set(ls.map((l) => l.product_id))].filter((id) => !have.has(id));
+    // A full page of products already shown, all at one price: go past that price.
+    if (!ids.length && last != null && !past) continue;
+    if (!ids.length) return { rows: [], from: last };
+    const { data: ps } = await supabase.from('products').select(`${PRODUCT_COLS},image_url`).in('id', ids);
+    const rows: BrowseRow[] = ((ps ?? []) as (DbProduct & { image_url: string | null })[]).map((r) => ({ ...toProduct(r), imageUrl: r.image_url }));
+    const half = Math.ceil(rows.length / 2);
+    const priced = (await Promise.all([rows.slice(0, half), rows.slice(half)].map((x) => (x.length ? withPrices(x) : [])))).flat();
+    return { rows: priced.filter((r) => r.minPrice != null).sort((a, b) => (desc ? b.minPrice! - a.minPrice! : a.minPrice! - b.minPrice!)), from: last };
+  }
 }
 
 /** Products for one browse group (or a whole department), cheapest-known first, with pictures. */

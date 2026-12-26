@@ -1,6 +1,6 @@
 import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
@@ -11,7 +11,7 @@ import { useFavorites } from '@/lib/favorites';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
-import { biggestSavings, browseProducts, productsByIds, coopProducts, coopStores, comparedProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
+import { biggestSavings, browseMore, browseProducts, productsByIds, coopProducts, coopStores, comparedProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS, consumerOk, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
 import { openDeptSnapshot } from '@/lib/snapshot';
 
@@ -420,20 +420,39 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
   const group = groupId ? dept.groups.find((g) => g.id === groupId) : undefined;
   const sub = group?.subs?.find((x) => x.id === subId);
   useEffect(() => setSubId(undefined), [dept, groupId]);
+  const [desc, setDesc] = useState(false); // dearest first is its own read: sorting the cheapest 120 the other way is not it
+  useEffect(() => setDesc(false), [dept, groupId, subId]);
+  const [from, setFrom] = useState<number | undefined>();
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setRows(null);
     setError(false);
     const groups = groupId ? dept.groups.filter((g) => g.id === groupId) : dept.groups;
-    if (!groupId) openDeptSnapshot(dept.id);
-    browseProducts(groups, groupId ? 150 : 120, sub, true)
-      .then((r) => alive && setRows(r))
+    if (!groupId && !desc) openDeptSnapshot(dept.id);
+    setFrom(undefined);
+    const load = desc ? browseMore(groups, sub, true, []) : browseProducts(groups, groupId ? 150 : 120, sub, true).then((r) => ({ rows: r, from: r.length < 100 ? undefined : r[r.length - 1].minPrice }));
+    load
+      .then((r) => { if (alive) { setRows(r.rows); setFrom(r.from); } })
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
     };
-  }, [dept, groupId, sub, retry]);
+  }, [dept, groupId, sub, retry, desc]);
+
+  // The list opens on the cheapest 120; the rest of the department comes a page at a time (2026-12-26).
+  const key = `${dept.id}/${groupId ?? ''}/${subId ?? ''}/${desc}`;
+  const now = useRef(key);
+  now.current = key;
+  const more = () => {
+    if (!rows || from == null || busy) return;
+    setBusy(true);
+    browseMore(groupId ? dept.groups.filter((g) => g.id === groupId) : dept.groups, sub, desc, rows, from)
+      .then((r) => { if (now.current === key) { setRows([...rows, ...r.rows]); setFrom(r.from); } })
+      .catch(() => {})
+      .finally(() => setBusy(false));
+  };
 
   const header = (
     <View>
@@ -480,7 +499,12 @@ function DepartmentView({ dept, groupId, width, onGroup }: { dept: Department; g
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       </View>
     );
-  return <FilteredGrid sort="cheap" rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}/${subId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
+  const footer = from == null ? undefined : (
+    <Pressable onPress={more} style={[st.btn, { alignSelf: 'center', marginVertical: Spacing.three }]} accessibilityRole="button" disabled={busy}>
+      <Text style={st.btnText}>{busy ? 'لحظة...' : 'عرض المزيد'}</Text>
+    </Pressable>
+  );
+  return <FilteredGrid sort={desc ? 'dear' : 'cheap'} growing onSort={(s) => (s === 'dear' || s === 'cheap') && setDesc(s === 'dear')} footer={footer} rows={rows} width={width} header={header} resetKey={`${dept.id}/${groupId ?? ''}/${subId ?? ''}`} empty={<Text style={[st.hint, { textAlign: 'center' }]}>ما فيه منتجات هني للحين.</Text>} />;
 }
 
 let storeCache: StoreCount[] | null = null;

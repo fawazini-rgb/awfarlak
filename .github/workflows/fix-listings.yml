@@ -5,6 +5,9 @@ on:
       dry_run:
         description: Only print what would change
         default: 'false'
+      rebuild:
+        description: Rebuild the comparison right after (the classify runs do it 4 times a day anyway)
+        default: 'false'
 jobs:
   fix:
     runs-on: ubuntu-latest
@@ -22,5 +25,5 @@ jobs:
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
       - name: Rebuild the store comparison
-        if: github.event.inputs.dry_run != 'true'
+        if: github.event.inputs.dry_run != 'true' && github.event.inputs.rebuild == 'true'
         run: node --experimental-strip-types --no-warnings scripts/maint/refresh-compare.ts

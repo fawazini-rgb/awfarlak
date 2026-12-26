@@ -4,7 +4,10 @@
 // 2. re-reads the size of each item a single store sells from its name, with today's parseSize, and saves
 //    the ones that changed (set_listing_sizes). Items read from Instagram posts or flyers (sizes from the
 //    post reader) and KDD (sizes from its product pages) are left out. DRY_RUN=1 only prints.
-import { parseSize } from '../collect/lib.ts';
+//    Only one change is saved: a count that sits inside the box ("30 قطعة - 375 جم" saved as 30 boxes) becomes 1.
+//    Stores often give a size their product name leaves out, and a device's litres or kilos are its capacity, so
+//    re-reading everything from the name would spoil more sizes than it fixes (dry run 2026-12-25: 687 devices).
+import { boxedCount } from './boxed-count.ts';
 
 const url = process.env.SUPABASE_URL!, key = process.env.SUPABASE_ANON_KEY!, token = process.env.INGEST_TOKEN!;
 const dry = process.env.DRY_RUN === '1';
@@ -59,15 +62,11 @@ const rows: { id: number; qty: number; pack: number; unit: string }[] = [];
 const byStore: Record<string, number> = {};
 for (const l of all) {
   if (l.store_id === 'kdd' || /^(ig|up):/.test(l.external_id ?? '') || !l.products || per.get(l.product_id)! > 1) continue;
-  const s = parseSize(l.products.name_ar, price.get(l.id));
-  const q = Math.round(s.qty * 1000) / 1000;
-  if (q <= 0) continue;
-  if (Math.abs(q - Number(l.qty)) < 1e-9 && s.pack === l.pack_count && s.unit === l.products.unit) continue;
-  // Never lose a size to a bare "1 piece" reading, unless the old size was an impossible one (over 30 kg/L).
-  if (s.unit === 'pc' && s.qty === 1 && s.pack === 1 && l.products.unit !== 'pc' && Number(l.qty) <= 30) continue;
-  rows.push({ id: l.id, qty: q, pack: s.pack, unit: s.unit });
+  const s = boxedCount(l.products.name_ar, { qty: Number(l.qty), pack: l.pack_count, unit: l.products.unit }, price.get(l.id));
+  if (!s) continue;
+  rows.push({ id: l.id, qty: s.qty, pack: s.pack, unit: s.unit });
   byStore[l.store_id] = (byStore[l.store_id] ?? 0) + 1;
-  if (dry && rows.length <= 40) console.log(l.store_id, l.products.name_ar.slice(0, 60), [Number(l.qty), l.pack_count, l.products.unit], '→', [q, s.pack, s.unit]);
+  if (dry) console.log(l.store_id, l.products.name_ar.slice(0, 60), [Number(l.qty), l.pack_count, l.products.unit], price.get(l.id), '→', [s.qty, s.pack, s.unit]);
 }
 console.log(`fix-listings: ${all.length} listings read, ${rows.length} sizes to correct`, byStore);
 if (!dry) {

@@ -192,7 +192,7 @@ function wholeBox(name: string, s: Size, price?: number): Size {
   // Chocolate, cheese, gum and breaded or minced meat never cost under 0.900 a kilo: "فيريرو روشيه 30 قطعة - 375 جم" at
   // 3.995 is one 375 g box, not 30 of them (audit 2026-12-25).
   if (price && price / (s.qty * s.pack) < 0.9 && /شوكولا|شوكلات|شوكلا|فيريرو|كيندر|كندر|رافايلو|توفيفي|جبن|علك|مصاص|ناجت|كباب|كبة|كبّة|روبيان|برجر|chocolate|cheese|\bgum\b|burger|nugget/i.test(name)
-      && !/حليب شوكولا|بسكو|مشروب|drink/i.test(name))
+      && !/حليب شوكولا|بسكو|مشروب|خبز|drink|\bbuns?\b|bread/i.test(name))
     return { ...s, pack: 1 };
   return s;
 }

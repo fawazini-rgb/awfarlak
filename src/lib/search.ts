@@ -48,6 +48,39 @@ export function expandQuery(q: string, dict: Record<string, string> = DIALECT): 
   return n.split(' ').map((w) => map.get(w) ?? w);
 }
 
+/** Words for the same thing: shops write أرز, people write رز. Stems, normalised; a word of 4+ letters also covers its endings. */
+const SAME: string[][] = [
+  ['ارز', 'رز'], ['حفاض', 'حفاظ', 'حفايظ'], ['معكرون', 'مكرون'], ['روبيان', 'ربيان', 'جمبري'], ['رقي', 'بطيخ', 'جح'],
+  ['مناديل', 'محارم'], ['دجاج', 'دياي'], ['نوتيلا', 'نوتلا'], ['ايفون', 'iphone'], ['جالكسي', 'galaxy'], ['سامسونج', 'samsung'],
+];
+
+/** Every spelling to look for, one list per word of the query. */
+export function searchWords(q: string, dict?: Record<string, string>): string[][] {
+  return expandQuery(q, dict).map((w) => SAME.find((g) => g.some((s) => w === s || (s.length > 3 && w.startsWith(s)))) ?? [w]);
+}
+
+const LEAD = '(?:وال|بال|ال|لل|و|ب|ل)?';
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Pattern for the database: a word of the name starts with one of these. */
+export const startsWordRe = (alts: string[]) => `(^| )${LEAD.replace('?:', '')}(${alts.map(escapeRe).join('|')})`;
+
+/**
+ * How well a name fits, smaller is better: whole words before beginnings of longer ones ("روب" is yoghurt before a
+ * "روبوت", "ارز" is rice before "ارزكو"), names that open with the word before those that mention it late, and the
+ * thing itself before what is made for it (eggs before egg cookers, `device`; a fryer before "برجر للقلاية").
+ */
+export function searchRank(name: string, words: string[][], device = false): number {
+  const tokens = normalize(name).replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+  let rank = 0;
+  for (const alts of words) {
+    const whole = tokens.findIndex((t) => alts.some((a) => new RegExp(`^${LEAD}${escapeRe(a)}${a.length > 3 ? '.{0,2}' : ''}$`).test(t)));
+    rank += whole < 0 ? 4 : whole > 3 ? 1 : 0;
+    if (whole >= 0 && !alts.some((a) => tokens[whole].startsWith(a))) rank += 0.3;
+    if (device && whole > 0) rank += 0.5;
+  }
+  return rank;
+}
+
 export function matches(p: Product, q: string, dict?: Record<string, string>): boolean {
   const words = expandQuery(q, dict);
   if (!words.length) return true;

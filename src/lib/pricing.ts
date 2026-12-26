@@ -65,11 +65,13 @@ export function evaluate(o: Offer, cls: FreshnessClass, prefs: Prefs, now = Date
  * Leaves out offers whose unit price is over 3x from the others: a size read wrongly or a carton joined to a
  * single piece. Same rule as product_compare (0052).
  */
-export function dropOutliers<T extends { unitPrice: number; qty?: number; packCount?: number }>(list: T[]): T[] {
+export function dropOutliers<T extends { unitPrice: number; qty?: number; packCount?: number }>(list: T[], produce = false): T[] {
   if (list.length < 2) return list;
   const sorted = list.map((e) => e.unitPrice).sort((a, b) => a - b);
   const [lo, hi] = [sorted[0], sorted[sorted.length - 1]];
   if (hi <= lo * 3) return list;
+  // Fruit and vegetables sold by the kilo: grapes at 1.760 and 5.495 are both real, so the cheap one stays (0060).
+  if (produce && list.every((e) => e.qty === 1 && e.packCount === 1)) return list;
   if (list.length === 2) {
     // The same single size at both stores (250 ml at 0.165 and 4.200): the dear one is a carton. Otherwise the
     // cheap one is the doubtful one (a can joined to a carton).
@@ -111,8 +113,9 @@ export function alignUnknownCounts(offers: Offer[], unit?: Unit): Offer[] {
 }
 
 /** Sort: in stock, fresh, cheapest unit price, then the user's own area first. */
-export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit): Evaluated[] {
-  return dropOutliers(alignSamePack(alignUnknownCounts(offers, unit)).map((o) => evaluate(o, cls, prefs, now, unit)))
+export function compare(offers: Offer[], cls: FreshnessClass, prefs: Prefs, now = Date.now(), unit?: Unit, gptPath?: number[] | null): Evaluated[] {
+  const produce = unit === 'kg' && !!gptPath?.includes(430); // Google: Fruits & Vegetables
+  return dropOutliers(alignSamePack(alignUnknownCounts(offers, unit)).map((o) => evaluate(o, cls, prefs, now, unit)), produce)
     .filter((e) => e.age !== 'gone' || prefs.showStale)
     .sort(
       (a, b) =>
