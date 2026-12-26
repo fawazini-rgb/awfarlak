@@ -9,12 +9,17 @@ on:
       store:
         description: Store id (phonelogo, nader, ...)
         required: true
+      photos:
+        description: Folder in the backups repo whose files go to the images branch first, as <store>/<file> (empty = the table holds outside links)
+        default: ''
       ref:
         description: Branch of the backups repo that holds the table
         default: main
       dry_run:
         description: Only count, change nothing
         default: 'true'
+permissions:
+  contents: write
 jobs:
   photos:
     runs-on: ubuntu-latest
@@ -27,6 +32,18 @@ jobs:
           path: private
           ref: ${{ github.event.inputs.ref }}
           sparse-checkout: data
+      - name: Publish the photos on the images branch
+        if: github.event.inputs.photos != '' && github.event.inputs.dry_run == 'false'
+        env:
+          FROM: private/${{ github.event.inputs.photos }}
+          STORE: ${{ github.event.inputs.store }}
+        run: |
+          # The shop's "403 Forbidden" page is sometimes saved as a photo: only real JPEG files go up.
+          bad=$(find "$FROM" -name '*.jpg' | while read -r f; do [ "$(head -c 3 "$f" | xxd -p)" = ffd8ff ] || echo "$f"; done); [ -z "$bad" ] || { echo "not photos: $bad"; exit 1; }
+          git config user.name "awfrlkom-bot"; git config user.email "actions@users.noreply.github.com"
+          git fetch origin images:images && git worktree add /tmp/img images
+          mkdir -p "/tmp/img/$STORE" && cp "$FROM"/*.jpg "/tmp/img/$STORE/"
+          cd /tmp/img && git add "$STORE" && { git diff --cached --quiet && exit 0; git commit -qm "Product photos: $STORE"; ok=; for i in 1 2 3 4; do git pull -q --rebase origin images && git push -q origin images && ok=1 && break; sleep 10; done; [ -n "$ok" ]; }
       - uses: actions/setup-node@v4
         with:
           node-version: 22
