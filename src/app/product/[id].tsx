@@ -4,9 +4,11 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { AlertStatus } from '@/components/alert-status';
 import { Icon, StoreLogo } from '@/components/ui';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { addToBasket, useBasket } from '@/lib/basket';
+import { alertsAvailable, enablePush, setAlert, useAlerts } from '@/lib/alerts';
 import { toggleFavorite, useFavorites } from '@/lib/favorites';
 import { usePalette } from '@/hooks/use-palette';
 import { cheaperAlternatives, getOffers, getProduct, logOutbound, packOptions, usingSampleData, type Alternative, type PackOption } from '@/lib/data';
@@ -36,6 +38,8 @@ export default function ProductScreen() {
   const wide = width > 900;
   const favs = useFavorites();
   const basket = useBasket();
+  const alerts = useAlerts();
+  const [alertFailed, setAlertFailed] = useState(false);
   const [product, setProduct] = useState<(Product & { imageUrl?: string | null }) | null | undefined>();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState(false);
@@ -77,6 +81,14 @@ export default function ProductScreen() {
   if (failed) return <Text style={[st.text, st.pad]}>ما قدرنا نجيب الأسعار. حاول مرة ثانية.</Text>;
   if (product === undefined) return <ActivityIndicator style={{ marginTop: Spacing.five }} />;
   if (product === null) return <Text style={[st.text, st.pad]}>المنتج مو موجود.</Text>;
+
+  const following = alerts.ids.includes(product.id);
+  const toggleAlert = () => {
+    setAlertFailed(false);
+    // Permission first: browsers accept the question only straight from a press.
+    if (!following && alerts.push === 'off') enablePush().catch(() => {}); // the box below offers it again
+    setAlert(product.id, !following).catch(() => setAlertFailed(true));
+  };
 
   const per = perLabel(product.unit);
   const container = perContainer(product.unit);
@@ -140,10 +152,17 @@ export default function ProductScreen() {
             <Pressable onPress={() => toggleFavorite(product.id)} style={st.secondary} accessibilityRole="button">
               <Text style={st.secondaryText}>{favs.includes(product.id) ? '♥ في المفضلة' : '♡ أضف للمفضلة'}</Text>
             </Pressable>
+            {alertsAvailable && (
+              <Pressable onPress={toggleAlert} style={st.secondary} accessibilityRole="button" accessibilityState={{ selected: following }}>
+                <Text style={st.secondaryText}>{following ? '🔔 التنبيه شغال' : '🔔 نبهني إذا نزل سعره'}</Text>
+              </Pressable>
+            )}
             <Pressable onPress={() => shareOnWhatsApp({ id: product.id, name: product.nameAr, price: best?.paid, store: best?.store.nameAr })} style={st.secondary} accessibilityRole="link" accessibilityLabel="شارك بالواتساب">
               <Text style={st.secondaryText}>شارك بالواتساب</Text>
             </Pressable>
           </View>
+          {following && <AlertStatus />}
+          {alertFailed && <Text style={st.warnLine}>ما قدرنا نحفظ التنبيه. حاول مرة ثانية.</Text>}
         </View>
       </View>
 

@@ -4,15 +4,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { ProductGrid, ProductShelf, useStoreNames } from '@/components/product-grid';
+import { AlertStatus } from '@/components/alert-status';
 import { DeptIcon, Icon, SectionHead, StoreLogo } from '@/components/ui';
 import { BrandLogo } from '@/components/brand';
 import { useBasket } from '@/lib/basket';
+import { alertsAvailable, setAlert, useAlerts } from '@/lib/alerts';
 import { useFavorites } from '@/lib/favorites';
 import { Radius, Spacing, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { FilteredGrid } from '@/components/search-filters';
 import { biggestSavings, browseMore, browseProducts, productsByIds, coopProducts, coopStores, comparedProducts, ESSENTIALS, essentialRows, hotDeals, storeDepartmentCounts, storeProducts, storesWithProducts, type StoreCount, searchProducts, siteStats, topProducts, usingSampleData, type BrowseRow } from '@/lib/data';
 import { ACTIVE_DEPARTMENTS, consumerOk, findDepartment, inDeviceWorld, WORLD_DEPARTMENTS, WORLDS, worldOf, type Department, type World } from '@/lib/taxonomy';
+import { kwd } from '@/lib/pricing';
 import { openDeptSnapshot } from '@/lib/snapshot';
 
 const PAGE_MAX = 1320;
@@ -234,6 +237,18 @@ function FavoritesView({ ids, width }: { ids: number[]; width: number }) {
   const c = usePalette();
   const st = useMemo(() => styles(c), [c]);
   const [rows, setRows] = useState<BrowseRow[] | null>(null);
+  const alerts = useAlerts();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const off = ids.filter((id) => !alerts.ids.includes(id));
+  const followAll = async () => {
+    setBusy(true); setFailed(false);
+    try { for (const id of off) await setAlert(id, true); } catch { setFailed(true); }
+    setBusy(false);
+  };
+  // Drops of the last week, newest first.
+  const drops = (rows ?? []).map((r) => ({ r, d: alerts.drops[r.id] })).filter((x) => x.d && Date.now() - Date.parse(x.d.at) < 7 * 864e5)
+    .sort((a, b) => Date.parse(b.d.at) - Date.parse(a.d.at));
   const key = ids.join(',');
   useEffect(() => {
     let alive = true;
@@ -243,7 +258,36 @@ function FavoritesView({ ids, width }: { ids: number[]; width: number }) {
   const header = (
     <View style={{ marginBottom: Spacing.two }}>
       <View style={st.titleRow}><Icon name="heart" size={20} color={c.deal} /><Text style={st.deptTitle}>المفضلة</Text></View>
-      <Text style={[st.hint, { marginHorizontal: 5 }]}>المنتجات اللي حفظتها بالقلب، محفوظة على جهازك. تنبيه نزول السعر جاي قريب.</Text>
+      <Text style={[st.hint, { marginHorizontal: 5 }]}>المنتجات اللي حفظتها بالقلب، محفوظة على جهازك.</Text>
+      {alertsAvailable && ids.length > 0 && (
+        <View style={st.alerts}>
+          <Text style={st.alertsText}>🔔 {alerts.ids.length === 0 ? 'ما شغّلت تنبيه نزول السعر على أي منتج.' : off.length === 0 ? 'التنبيه شغال على كل المفضلة.' : `التنبيه شغال على ${alerts.ids.length} من ${ids.length}.`}</Text>
+          {off.length > 0 && (
+            <Pressable onPress={followAll} disabled={busy} style={[st.alertsBtn, busy && { opacity: 0.6 }]} accessibilityRole="button">
+              <Text style={st.alertsBtnText}>{busy ? 'لحظة...' : 'نبهني على كل المفضلة'}</Text>
+            </Pressable>
+          )}
+          {failed && <Text style={[st.hint, { color: c.warn }]}>ما قدرنا نحفظ كل التنبيهات. حاول مرة ثانية.</Text>}
+          {alerts.ids.length > 0 && <AlertStatus />}
+        </View>
+      )}
+      {drops.length > 0 && (
+        <View style={st.alerts}>
+          <Text style={st.alertsTitle}>نزل سعرها هالأسبوع</Text>
+          {drops.map(({ r, d }) => (
+            <Pressable key={r.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: String(r.id) } })} style={st.dropRow} accessibilityRole="link">
+              <View style={{ flex: 1 }}>
+                <Text style={st.alertsText} numberOfLines={2}>{r.nameAr}</Text>
+                <Text style={st.hint}>في {d.store} · {kuwaitTime(d.at)}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-start' }}>
+                <Text style={[st.alertsTitle, { color: c.deal }]}>{kwd(d.price)}</Text>
+                <Text style={[st.hint, { textDecorationLine: 'line-through' }]}>{kwd(d.was)}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
   if (rows === null) return <View>{header}<ActivityIndicator style={{ marginTop: Spacing.five }} /></View>;
@@ -930,6 +974,12 @@ const styles = (c: Palette) =>
     catChipOn: { backgroundColor: c.sel, borderColor: c.sel },
     catChipText: { color: c.text, fontSize: 14, fontWeight: '500' },
     bottomBar: { flexDirection: 'row', backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8, paddingBottom: 10 },
+    alerts: { backgroundColor: c.background, borderWidth: 1, borderColor: c.line, borderRadius: Radius.card, padding: 12, gap: 10, marginTop: 10, marginHorizontal: 5 },
+    alertsTitle: { color: c.text, fontSize: 16, fontWeight: '700', textAlign: 'right' },
+    alertsText: { color: c.text, fontSize: 14, fontWeight: '500', textAlign: 'right' },
+    alertsBtn: { alignSelf: 'flex-start', borderWidth: 2, borderColor: c.sel, borderRadius: Radius.button, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+    alertsBtnText: { color: c.text, fontSize: 14.5, fontWeight: '500' },
+    dropRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.line },
     tab: { flex: 1, alignItems: 'center', gap: 2 },
     tabIcon: { width: 48, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
     tabText: { color: c.textSecondary, fontSize: 12 },

@@ -3,6 +3,7 @@
 // then every change is saved to the account a moment later. Past purchases sync separately (trip-sync.ts).
 import { useEffect, useRef } from 'react';
 
+import { syncAlerts } from './alerts';
 import { useAuth } from './auth';
 import { getBasket, onBasket, setBasket, type BasketItem } from './basket';
 import { getFavorites, onFavorites, setFavorites } from './favorites';
@@ -14,7 +15,7 @@ import type { Prefs } from './types';
 type State = { prefs?: Partial<Prefs>; favorites?: number[]; basket?: BasketItem[] };
 
 export function AccountSync() {
-  const { session } = useAuth();
+  const { session, ready: authReady } = useAuth();
   const { prefs, setPrefs } = usePrefs();
   const uid = session?.user.id;
   const ready = useRef(false);
@@ -22,6 +23,13 @@ export function AccountSync() {
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   useTripSync(); // past purchases follow the account everywhere, not only on the basket page
+
+  // Price-drop alerts: after the page's own reads (fixed rule 4), and again when the account changes.
+  useEffect(() => {
+    if (!authReady) return;
+    const t = setTimeout(() => syncAlerts(!!uid), 2500);
+    return () => clearTimeout(t);
+  }, [uid, authReady]);
 
   const push = () => {
     if (!supabase || !uid || !ready.current) return;

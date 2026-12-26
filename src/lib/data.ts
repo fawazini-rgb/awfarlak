@@ -263,7 +263,9 @@ function pageBundle(id: number): Promise<PageBundle | null> {
   if (typeof window === 'undefined' || !/(^|\.)awfrlkom\.com$/.test(window.location.hostname)) return Promise.resolve(null);
   let p = bundles.get(id);
   if (!p) {
-    p = fetch(`/api/product?id=${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    // Opened from a price-drop notification (?at=<time>): the CDN's copy may still hold the price before the drop.
+    const at = new URLSearchParams(window.location.search).get('at');
+    p = fetch(`/api/product?id=${id}${at && /^\d+$/.test(at) ? `&at=${at}` : ''}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     bundles.set(id, p);
     setTimeout(() => bundles.delete(id), 60_000);
   }

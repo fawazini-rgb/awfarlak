@@ -6,8 +6,9 @@
 <title>أوفر لكم | قريباً</title>
 <script>
   // Fawaz's own view of the hidden site: /?k=<key> sets a cookie, then the real site loads.
-  var k = new URLSearchParams(location.search).get('k');
-  if (k) { document.cookie = 'awf_k=' + encodeURIComponent(k) + '; path=/; max-age=31536000; samesite=lax; secure'; location.replace('/'); }
+  // d: the device id a home-screen icon brings along (api/manifest.ts).
+  var k = new URLSearchParams(location.search).get('k'), d = new URLSearchParams(location.search).get('d');
+  if (k) { document.cookie = 'awf_k=' + encodeURIComponent(k) + '; path=/; max-age=31536000; samesite=lax; secure'; location.replace('/' + (d ? '?d=' + encodeURIComponent(d) : '')); }
 </script>
 <style>
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0B2545; color: #fff; font-family: Rubik, system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; text-align: center; }

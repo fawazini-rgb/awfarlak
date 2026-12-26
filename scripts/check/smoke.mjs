@@ -19,7 +19,7 @@ const server = createServer(async (req, res) => {
 const base = `http://localhost:${server.address().port}`;
 
 // Each page and a word that must show on it once it has rendered.
-const pages = [['/', 'الاستهلاكي'], ['/product/8146', 'المقارنة'], ['/basket', 'سلة المقاضي'], ['/settings', 'الإعدادات'], ['/price-index', 'مؤشر غلاء الكويت'], ['/scan', 'امسح الباركود'], ['/add', 'أضف سعر']];
+const pages = [['/', 'الاستهلاكي'], ['/product/8146', 'المقارنة'], ['/?dept=favs', 'المفضلة'], ['/basket', 'سلة المقاضي'], ['/settings', 'الإعدادات'], ['/price-index', 'مؤشر غلاء الكويت'], ['/scan', 'امسح الباركود'], ['/add', 'أضف سعر']];
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices['iPhone 13'] });
 let failed = 0;
