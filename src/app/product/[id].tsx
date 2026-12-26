@@ -97,7 +97,7 @@ export default function ProductScreen() {
           {best?.wasPrice ? <View style={st.disc}><Text style={st.discText}>-{Math.round((1 - best.paid / best.wasPrice) * 100)}%</Text></View> : null}
         </View>
         <View style={{ flex: 1, gap: 8 }}>
-          {best ? <View style={st.lowBadge}><Text style={st.lowText}>أرخص سعر: {best.store.nameAr}</Text></View> : null}
+          {best ? <View style={st.lowBadge}><Text style={st.lowText}>{unsure ? 'آخر سعر' : 'أرخص سعر'}: {best.store.nameAr}</Text></View> : null}
           <Text style={st.name}>{product.nameAr}</Text>
           {packs.length > 1 ? (
             // Pack choice, like Makani Foods (Fawaz 2026-12-23): the single piece and the carton side by side.
