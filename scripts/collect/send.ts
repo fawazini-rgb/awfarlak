@@ -58,7 +58,8 @@ export async function sendItems(store: string, all: Item[]) {
   }
   // Offer dates from Instagram posts (Fawaz 2026-12-26, standing rule): start day and the day it was posted.
   const dated = unique.filter((i) => i.external_id && (i.valid_from || i.posted_on))
-    .map((i) => ({ external_id: i.external_id, valid_from: i.valid_from ?? null, posted_on: i.posted_on ?? null }));
+    .map((i) => ({ external_id: i.external_id, valid_from: i.valid_from ?? null, posted_on: i.posted_on ?? null,
+      valid_until: (i as Item & { valid_until?: string | null }).valid_until ?? null }));
   if (dated.length) {
     const res = await fetch(`${url}/rest/v1/rpc/set_offer_dates`, {
       method: 'POST',

@@ -317,7 +317,7 @@ export async function getOffers(productId: number): Promise<Offer[]> {
       // One observation says nothing about the usual price, so only judge a deal with some history.
       avg30: (() => { const a = avgs?.find((x) => x.listing_id === l.id); return a && a.n >= 2 ? Number(a.avg_price) : null; })(),
       rating: rating?.avg_stars ?? null, ratingCount: rating?.n ?? 0,
-      validFrom: l.valid_from ?? null, validUntil: regular.valid_until ?? null, postedOn: l.posted_on ?? null,
+      validFrom: l.valid_from ?? null, validUntil: l.valid_until ?? regular.valid_until ?? null, postedOn: l.posted_on ?? null,
     });
   }
   return out;
@@ -364,7 +364,7 @@ export async function getOffersMany(productIds: number[]): Promise<Map<number, O
       shareholderPrice: share ? Number(share.price) : null,
       avg30: a && a.n >= 2 ? Number(a.avg_price) : null,
       rating: null, ratingCount: 0,
-      validFrom: l.valid_from ?? null, validUntil: regular.valid_until ?? null, postedOn: l.posted_on ?? null,
+      validFrom: l.valid_from ?? null, validUntil: l.valid_until ?? regular.valid_until ?? null, postedOn: l.posted_on ?? null,
     });
     out.set(l.product_id, list);
   }
