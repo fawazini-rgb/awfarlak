@@ -48,6 +48,10 @@ export type Offer = {
   avg30?: number | null; // 30-day average shelf price for this listing
   rating?: number | null;
   ratingCount: number;
+  /** Offers from an Instagram/TikTok post (Fawaz 2026-12-26): start day stated in the post, end day, day posted. */
+  validFrom?: string | null;
+  validUntil?: string | null;
+  postedOn?: string | null;
 };
 
 export type Prefs = {

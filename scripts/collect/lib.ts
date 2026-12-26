@@ -18,6 +18,9 @@ export type Item = {
   /** Barcode (EAN/UPC), when the store publishes it: the surest way to join the same product across stores. */
   gtin?: string | null;
   match_key: string;
+  /** Offers from Instagram posts: the start day the post states, and the day it was posted (YYYY-MM-DD). */
+  valid_from?: string | null;
+  posted_on?: string | null;
 };
 
 /** EAN-8/13 form of a barcode, or null: UPC-12 gets a leading 0, a GTIN-14 starting with 0 loses it. */

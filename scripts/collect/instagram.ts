@@ -163,6 +163,10 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
         // An end date before the post itself is a misread (often the year): ignore it.
         if (until && until < m.timestamp.slice(0, 10)) until = null;
         if (until && until < new Date().toISOString().slice(0, 10)) { console.log(`instagram: ${m.permalink}: offer ended ${until}, skipped`); continue; }
+        // Start day only when the post states it, and never after the end day (Fawaz 2026-12-26: show start, end, days left).
+        const posted = m.timestamp.slice(0, 10);
+        let from = /^\d{4}-\d{2}-\d{2}$/.test(r.valid_from) ? r.valid_from : null;
+        if (from && ((until && from > until) || from < new Date(Date.parse(posted) - 30 * 864e5).toISOString().slice(0, 10))) from = null;
         let n = 0;
         for (const x of r.items) {
           if (!x.name.trim() || x.scope === 'other' || !(x.price > 0)) continue;
@@ -173,6 +177,7 @@ export async function collectInstagram(): Promise<Record<string, Item[]>> {
             old_price: x.old_price > x.price ? x.old_price : null, qty: s.qty, pack_count: pack, unit: s.unit,
             category: mapCategory(x.name), image: null, in_stock: true, external_id: `ig:${m.id}:${n++}`,
             match_key: matchKey(x.name, { qty: s.qty, pack, unit: s.unit }), valid_until: until,
+            valid_from: from, posted_on: posted,
           } as Item);
         }
         console.log(`instagram: ${m.permalink} → ${store}: ${n} products`);

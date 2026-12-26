@@ -16,6 +16,7 @@ import { agoText, compare, isLive, kwd, perContainer, perLabel, qtyText, type Ev
 import { usePrefs } from '@/lib/prefs';
 import { shareOnWhatsApp } from '@/lib/share';
 import type { Offer, Product } from '@/lib/types';
+import { offerDatesText } from '@/lib/offer-dates';
 
 const KIND: Record<string, string> = { coop: 'جمعية', supermarket: 'سوبرماركت', hyper: 'هايبر ماركت', delivery: 'توصيل', online: 'متجر أونلاين', market: 'سوق', home: 'منزل', electronics: 'إلكترونيات', general: 'متجر' };
 
@@ -182,6 +183,7 @@ export default function ProductScreen() {
                   {isBest && <Text style={st.bestTag}>أرخص</Text>}
                 </View>
                 <Text style={st.sub} numberOfLines={1}>{KIND[e.store.kind] ?? e.store.kind} · {sourceText(e)} · {agoText(e.hoursAgo)}</Text>
+                {offerDatesText(e) ? <Text style={[st.sub, { color: c.deal }]}>{offerDatesText(e)}</Text> : null}
               </View>
               <View style={{ alignItems: 'flex-start' }}>
                 <Text style={[st.price, isBest && { color: c.deal }]}>{kwd(e.paid)}</Text>

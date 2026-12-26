@@ -19,3 +19,4 @@ Fixed features added by Fawaz himself (2026-12-23), same standing as the rules a
 13. "Cheaper alternative": under every product, a similar product of the same size that costs less.
 14. Kuwait price index: each month, how much a fixed basket rose or fell.
 15. Cheapest first: every department (and store page) opens on its cheapest products, not a random order (Fawaz 2026-12-23, docs/goals.md 15).
+16. Instagram/TikTok offer dates: next to the store, show the offer's start date, end date and days left, always (Fawaz 2026-12-26, docs/goals.md 16). A date the post doesn't give is shown as not stated, never guessed.

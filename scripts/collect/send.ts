@@ -56,6 +56,17 @@ export async function sendItems(store: string, all: Item[]) {
     if (i && pause) await wait(pause);
     await post(unique.slice(i, i + 200));
   }
+  // Offer dates from Instagram posts (Fawaz 2026-12-26, standing rule): start day and the day it was posted.
+  const dated = unique.filter((i) => i.external_id && (i.valid_from || i.posted_on))
+    .map((i) => ({ external_id: i.external_id, valid_from: i.valid_from ?? null, posted_on: i.posted_on ?? null }));
+  if (dated.length) {
+    const res = await fetch(`${url}/rest/v1/rpc/set_offer_dates`, {
+      method: 'POST',
+      headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_token: token, p_store: store, p_rows: dated }),
+    }).catch(() => null);
+    console.log(store, 'offer dates', res?.status ?? 'network', res ? (await res.text()).slice(0, 100) : '');
+  }
   if (failed) {
     const share = failed / unique.length;
     console.log(`::warning::${store}: ${failed} of ${unique.length} items not saved (database busy); they are read again next cycle`);

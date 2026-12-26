@@ -70,6 +70,7 @@ export function schema(storeIds: string[]) {
     type: 'object',
     properties: {
       store_id: { type: 'string', enum: [...storeIds, 'unknown'] },
+      valid_from: { type: 'string', description: 'Offer start date YYYY-MM-DD if printed or said, else empty (never guess)' },
       valid_until: { type: 'string', description: 'Offer end date YYYY-MM-DD if printed, else empty' },
       items: {
         type: 'array',
@@ -89,7 +90,7 @@ export function schema(storeIds: string[]) {
         },
       },
     },
-    required: ['store_id', 'valid_until', 'items'],
+    required: ['store_id', 'valid_from', 'valid_until', 'items'],
     additionalProperties: false,
   } as const;
 }
