@@ -53,7 +53,7 @@ h1,h2,h3{line-height:1.25;text-wrap:balance}
 .lead{text-align:center;font-size:clamp(17px,2.4vmin,26px);color:var(--muted);max-width:44ch;margin:0 auto}
 .teams-in{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .helps{border:0;padding:0;margin:6px 0 0;min-width:0}.helps legend{font-weight:800;font-size:17px;padding:0;margin-bottom:8px}.helps .seg{display:grid;grid-template-columns:1fr 1fr}
-.helps .btn{min-height:48px;font-size:16px;padding:.4em .6em}.helps .btn[aria-pressed=false]{opacity:.55;box-shadow:none}
+.helps .btn{min-height:48px;font-size:16px;padding:.4em .6em}.helps .btn[aria-pressed=false]{opacity:.55;box-shadow:none}.helps .btn:last-child:nth-child(odd){grid-column:1/-1}
 .field{display:grid;gap:8px;background:var(--panel);border-radius:var(--r);padding:20px;border-top:8px solid var(--c)}
 .field label{font-weight:800;font-size:20px}
 .field input,.inp{width:100%;min-height:56px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--ink);font-weight:700;font-size:22px}
@@ -2083,7 +2083,7 @@ const CATEGORIES=[
  {id:'link',name:'ما الرابط؟',em:'🔗'},{id:'odd',name:'الدخيل',em:'🔍'},{id:'arabic',name:'لغتنا العربية',em:'📝'},{id:'order',name:'رتّبها',em:'🪜'}];
 const CAT=Object.fromEntries(CATEGORIES.map(c=>[c.id,c]));
 const TYPES=['standard','image','charades','auction'];
-const LIFE={four:['🔢','4 اختيارات'],hint:['💡','تلميح'],trap:['🪤','الفخ'],fine:['⚠️','خصم الخطأ'],double:['×2','تدبيل النقاط']};
+const LIFE={four:['🔢','4 اختيارات'],hint:['💡','تلميح'],trap:['🪤','الفخ'],fine:['⚠️','خصم الخطأ'],bench:['🪑','على الدكة'],double:['×2','تدبيل النقاط']};
 const DEFAULTS={main:60,steal:15,charades:60,auction:45,sound:true,music:false,speed:1,look:'awfar'};
 
 /* ============================ 2) أدوات ============================ */
@@ -2286,11 +2286,13 @@ function mendGame(g){
 }
 const other=t=>1-t, tv=t=>`--c:var(--${t?'b':'a'})`;
 const save=()=>G?LS.set('game',G):LS.del('game');
-const HELPS=['four','hint','trap','fine']; // مساعدات يختار كل فريق منها قبل اللعب، من واحدة إلى أربع
+const HELPS=['four','hint','trap','fine','bench']; // مساعدات يختار كل فريق منها قبل اللعب، من واحدة إلى خمس
+// من كان مفعّلاً كل المساعدات قبل إضافة «على الدكة» تُفعَّل له مرة واحدة
+if(!LS.get('bench-added',0)){const h=LS.get('helps',null);if(h)LS.set('helps',h.map(x=>x.length===4?[...HELPS]:x));LS.set('bench-added',1)}
 let helps=[0,1].map(t=>{const h=HELPS.filter(k=>(LS.get('helps',null)?.[t]||HELPS).includes(k));return h.length?h:[...HELPS]});
 const hasHelp=(T,k)=>!T.helps||T.helps.includes(k); // لعبة محفوظة قديمة: كل المساعدات
 function toggleHelp(t,k){const h=helps[t];if(h.includes(k)&&h.length===1)return toast('يجب اختيار مساعدة واحدة على الأقل');helps[t]=HELPS.filter(x=>x===k?!h.includes(k):h.includes(x));LS.set('helps',helps);Sound.click();render();$(`[data-act=help][data-t="${t}"][data-k="${k}"]`)?.focus()}
-const newTeam=(name,t)=>({name,helps:[...helps[t]],score:0,correct:0,used:{four:false,hint:false,trap:false,fine:false,double:false}});
+const newTeam=(name,t)=>({name,helps:[...helps[t]],score:0,correct:0,used:{four:false,hint:false,trap:false,fine:false,bench:false,double:false}});
 function newGame(){G={stage:'pick',teams:names.map(newTeam),picks:[[],[]],board:null,turn:0,armed:null,current:null,undo:null};if(lead!==null)G.first=G.turn=lead;screen='pick'}
 function buildBoard(){
  G.board={};
@@ -2313,14 +2315,14 @@ function setCellQ(id){const {cat,i}=G.current;G.board[cat][i].qid=id;if(G.undo?.
 function leaveQuestion(){
  const seen=['answer','result'].includes(R.phase),c=curCell();
  if(seen){const q=freshFor(G.current.cat,c.pts);if(!q)return toast('ظهرت الإجابة ولا يوجد سؤال بديل، فاحتسب النتيجة أولاً');setCellQ(q.id)}
- if(R.fine)G.teams[other(G.turn)].used.fine=false;if(R.trap)G.teams[G.turn].used.trap=false;
+ if(R.fine)G.teams[other(G.turn)].used.fine=false;if(R.bench)G.teams[other(G.turn)].used.bench=false;if(R.trap)G.teams[G.turn].used.trap=false;
  const {prev,...u}=G.undo,teams=u.teams.map((t,k)=>({...t,used:{...G.teams[k].used,double:t.used.double}}));
  Timer.stop();G={...u,teams,undo:prev||null,current:null};R=null;screen='board';save();render();
  toast(seen?'عدنا للفئات، ووُضع سؤال جديد في الخانة':'عدنا للفئات، والدور كما هو');
 }
 function swapQuestion(){
  const q=freshFor(G.current.cat,curCell().pts);if(!q)return toast('لا يوجد سؤال بديل في هذه الفئة والقيمة');
- const fine=R.fine,trap=R.trap;Timer.stop();setCellQ(q.id);Bank.markUsed(q.id);save();enterQuestion();if(fine){R.fine=true;render()}if(trap)springTrap();toast('تم تغيير السؤال');
+ const bench=R.bench,fine=R.fine,trap=R.trap;Timer.stop();setCellQ(q.id);Bank.markUsed(q.id);save();enterQuestion();if(fine||bench){R.fine=fine;R.bench=bench;render()}if(trap)springTrap();toast('تم تغيير السؤال');
 }
 function enterQuestion(){
  const q=curQ();screen='question';
@@ -2370,6 +2372,10 @@ function canLife(kind){const q=curQ();if(!hasHelp(G.teams[R.team],kind)||G.teams
 const canFine=()=>hasHelp(G.teams[other(G.turn)],'fine')&&R.phase==='main'&&!R.fine&&['standard','image'].includes(curQ().type)&&!G.teams[other(G.turn)].used.fine;
 function useFine(){if(!canFine())return;G.teams[other(G.turn)].used.fine=true;R.fine=true;save();Sound.steal();render()}
 const fineNote=()=>`<p class="tipbox" style="border-color:var(--coral,#ff6474)" role="status">⚠️ <b>خصم الخطأ على ${esc(G.teams[G.turn].name)}</b><br>إن لم يجب إجابة صحيحة خُصمت منه ${fmt(curCell().pts)}.</p>`;
+/* على الدكة: الفريق الذي ليس دوره يُجلس لاعباً من صاحب الدور، فلا يشارك في هذا السؤال. الاسم يُقال شفهياً */
+const canBench=()=>hasHelp(G.teams[other(G.turn)],'bench')&&R.phase==='main'&&!R.bench&&['standard','image'].includes(curQ().type)&&!G.teams[other(G.turn)].used.bench;
+function useBench(){if(!canBench())return;G.teams[other(G.turn)].used.bench=true;R.bench=true;save();Sound.steal();render()}
+const benchNote=()=>`<p class="tipbox" style="border-color:var(--coral,#ff6474)" role="status">🪑 <b>لاعب من ${esc(G.teams[G.turn].name)} على الدكة</b><br>يختاره ${esc(G.teams[other(G.turn)].name)} ويقول اسمه، فلا يجاوب ولا يلمّح في هذا السؤال.</p>`;
 function useLife(kind){
  if(!canLife(kind))return;const q=curQ();G.teams[R.team].used[kind]=true;save();
  if(kind==='four'){R.tip={...R.tip,four:shuffle(fourOf(q))};Sound.point();render()}
@@ -2377,7 +2383,7 @@ function useLife(kind){
  else springTrap();
 }
 /* الفخ: السؤال على الفريق الآخر وحده. إن أجاب أخذ النقاط، وإن لم يجب خُصمت منه */
-function springTrap(){Timer.stop();R.phase='trap';R.team=other(G.turn);R.trap=true;render();Sound.steal();startTrap();Timer.run()}
+function springTrap(){Timer.stop();if(R.bench){R.bench=false;G.teams[other(G.turn)].used.bench=false;save()}R.phase='trap';R.team=other(G.turn);R.trap=true;render();Sound.steal();startTrap();Timer.run()}
 function startTrap(){Timer.set(cfg.main,()=>{Sound.timeout();R.phase='over';render()})}
 
 /* ============================ 7ب) اللعب الفردي والتحدي اليومي ============================ */
@@ -2630,14 +2636,14 @@ results(){
  <div class="row center"><button class="btn gold big" data-act="again">لعبة جديدة بنفس الفريقين</button>${G.undo&&cellsLeft()===0?'<button class="btn ghost big" data-act="undo">تراجع عن آخر سؤال</button>':''}<button class="btn ghost big" data-act="home">الشاشة الرئيسية</button></div></div></main>${sadu}`}
 };
 function teamCard(t){const T=G.teams[t],on=G.turn===t,armed=G.armed===t;
- return `<section class="team ${on?'on':''}" style="${tv(t)}"><div class="nm">${esc(T.name)}</div><div class="pt num">${fmt(T.score)}</div><div class="lf">${HELPS.filter(k=>hasHelp(T,k)).map(k=>`<span class="chip ${T.used[k]?'used':''}">${LIFE[k][0]} ${{four:'4 اختيارات',hint:'تلميح',trap:'الفخ',fine:'خصم'}[k]}</span>`).join('')}<button class="chip ${T.used.double?'used':armed?'armed':''}" data-act="double" ${on&&!T.used.double?'':'disabled'} aria-pressed="${armed}">×2 ${armed?'مفعّل للسؤال القادم':'تدبيل'}</button></div></section>`}
+ return `<section class="team ${on?'on':''}" style="${tv(t)}"><div class="nm">${esc(T.name)}</div><div class="pt num">${fmt(T.score)}</div><div class="lf">${HELPS.filter(k=>hasHelp(T,k)).map(k=>`<span class="chip ${T.used[k]?'used':''}">${LIFE[k][0]} ${{four:'4 اختيارات',hint:'تلميح',trap:'الفخ',fine:'خصم',bench:'على الدكة'}[k]}</span>`).join('')}<button class="chip ${T.used.double?'used':armed?'armed':''}" data-act="double" ${on&&!T.used.double?'':'disabled'} aria-pressed="${armed}">×2 ${armed?'مفعّل للسؤال القادم':'تدبيل'}</button></div></section>`}
 function sidePanel(q,t){const T=G.teams[t],live=['main','steal','trap'].includes(R.phase)&&['standard','image'].includes(q.type);
  const label={main:'وقت الإجابة لـ',steal:'فرصة السرقة لـ',trap:'وقع في الفخ! الإجابة على',over:'انتهى الوقت',answer:'انتهت الإجابة',peek:'يستعد',ready:'رسا المزاد على',play:'العدّ جارٍ لـ'}[R.phase];
  return `<aside class="side" style="${tv(t)}"><div class="ring" role="timer"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bgc" cx="50" cy="50" r="45"/><circle class="fg" cx="50" cy="50" r="45"/></svg><div class="t num"></div></div><div class="who">${label}${['over','answer'].includes(R.phase)?'':`<br><b>${esc(T.name)}</b>`}</div>
- ${live?`<div class="life">${['four','hint','trap'].filter(k=>!hasHelp(T,k)?false:k==='four'?fourOf(q):k==='hint'?hintOf(q):R.phase==='main').map(k=>`<button class="btn" data-act="life" data-k="${k}" ${canLife(k)?'':'disabled'}>${LIFE[k][0]} ${LIFE[k][1]}</button>`).join('')}${R.phase==='main'&&hasHelp(G.teams[other(G.turn)],'fine')?`<button class="btn t${other(G.turn)} foe" data-act="fine" ${canFine()?'':'disabled'}>⚠️ ${esc(G.teams[other(G.turn)].name)}: خصم الخطأ</button>`:''}</div>`:''}</aside>`}
+ ${live?`<div class="life">${['four','hint','trap'].filter(k=>!hasHelp(T,k)?false:k==='four'?fourOf(q):k==='hint'?hintOf(q):R.phase==='main').map(k=>`<button class="btn" data-act="life" data-k="${k}" ${canLife(k)?'':'disabled'}>${LIFE[k][0]} ${LIFE[k][1]}</button>`).join('')}${R.phase==='main'&&hasHelp(G.teams[other(G.turn)],'fine')?`<button class="btn t${other(G.turn)} foe" data-act="fine" ${canFine()?'':'disabled'}>⚠️ ${esc(G.teams[other(G.turn)].name)}: خصم الخطأ</button>`:''}${R.phase==='main'&&hasHelp(G.teams[other(G.turn)],'bench')?`<button class="btn t${other(G.turn)} foe" data-act="bench" ${canBench()?'':'disabled'}>🪑 ${esc(G.teams[other(G.turn)].name)}: على الدكة</button>`:''}</div>`:''}</aside>`}
 function answerBlock(q){return `<div class="answer">${esc(q.answer)}</div>${q.source?`<p class="src">المصدر: ${q.sourceUrl?`<a href="${esc(q.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(q.source)}</a>`:esc(q.source)}</p>`:''}`}
 const trapNote=()=>{const c=curCell(),n=esc(G.teams[R.team].name);return `<p class="tipbox" style="border-color:var(--coral,#ff6474)" role="status">🪤 <b>الفخ على ${n}</b><br>إن أجاب صح أخذ ${fmt(c.pts)}، وإن لم يجب خُصمت منه ${fmt(c.pts)}.</p>`};
-const tipBlock=()=>(R.trap?trapNote():'')+(R.fine?fineNote():'')+(R.tip?.four?`<div class="two">${R.tip.four.map(o=>`<div>${esc(o)}</div>`).join('')}</div>`:'')+(R.tip?.text?`<p class="tipbox">💡 ${esc(R.tip.text)}</p>`:'');
+const tipBlock=()=>(R.trap?trapNote():'')+(R.fine?fineNote():'')+(R.bench&&R.phase==='main'?benchNote():'')+(R.tip?.four?`<div class="two">${R.tip.four.map(o=>`<div>${esc(o)}</div>`).join('')}</div>`:'')+(R.tip?.text?`<p class="tipbox">💡 ${esc(R.tip.text)}</p>`:'');
 function standardBody(q){const ans=R.phase==='answer';let h='';
  if(q.type==='image')h+=`<div class="frame ${q.category==='flags'?'flag':''}"><img src="${esc(q.image)}" alt="صورة السؤال" referrerpolicy="no-referrer" data-img></div>`;
  h+=`<h1 class="qtext ${q.type==='image'||q.question.length>75?'sm':''}">${esc(q.question)}</h1>`;
@@ -2738,7 +2744,7 @@ const A={
  steal(){toSteal(false)},
  reveal(){reveal()},
  award(e){award(e.dataset.t===''?null:+e.dataset.t)},'trap-lost'(){if(R?.trap&&R.phase==='answer')award(null,R.team)},
- life(e){useLife(e.dataset.k)},fine(){useFine()},
+ life(e){useLife(e.dataset.k)},fine(){useFine()},bench(){useBench()},
  'act-start'(){R.phase='main';render();startMain(cfg.charades)},
  draft(e){R.draft=Math.min(maxBid(),Math.max(R.high+1,R.draft+ +e.dataset.n));Sound.click();render()},
  bid(){placeBid()},pass(){closeAuction()},'bid-skip'(){R.speaker=other(R.speaker);R.draft=1;Sound.click();render()},
