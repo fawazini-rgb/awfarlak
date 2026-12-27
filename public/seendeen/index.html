@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مجلس التحدي القرآني</title>
+<title>التحدي الإسلامي</title>
 <meta name="description" content="لعبة مسابقات قرآنية جماعية بين الفرق: لوحة فئات ونقاط من ١٠٠ إلى ٥٠٠، ومؤقت، ووسائل مساعدة، ومع كل إجابة مصدرها.">
 <meta property="og:title" content="مجلس التحدي القرآني">
 <meta property="og:description" content="لعبة مسابقات قرآنية جماعية بين الفرق: لوحة فئات ونقاط من ١٠٠ إلى ٥٠٠، ومؤقت، ووسائل مساعدة، ومع كل إجابة مصدرها.">
@@ -178,14 +178,50 @@ select{padding:10px;border-radius:10px;border:2px solid var(--line);background:v
 </head>
 <body>
 <header><div class="wrap">
- <h1>مجلس التحدي القرآني<small>لعبة مسابقات بين الفرق، وكل سؤال مأخوذ من المكتبة الشاملة</small></h1>
+ <h1>التحدي الإسلامي<small>لعبة مسابقات بين الفرق، وكل سؤال مأخوذ من المكتبة الشاملة</small></h1>
  <button class="hb" id="fs" type="button">ملء الشاشة</button>
- <button class="hb" id="home" type="button" hidden>إعداد جديد</button>
+ <button class="hb" id="home" type="button" hidden>الرئيسية</button>
  <button class="hb" id="edbtn" type="button">إدارة الأسئلة</button>
 </div></header>
 
 <main>
-<section id="setup" class="wrap">
+<section id="intro" class="wrap">
+ <div class="panel" style="text-align:center;max-width:720px;margin:40px auto;padding:36px 24px">
+  <h1 style="font-size:clamp(34px,6vw,64px);margin-bottom:10px">التحدي الإسلامي</h1>
+  <p class="note" style="font-size:18px">مسابقة في أسئلة جزء عم، ولكل سؤال مصدره من المكتبة الشاملة.</p>
+  <div class="row" style="justify-content:center;margin-top:24px">
+   <button class="pri" id="goTeams" type="button" style="font-size:20px;padding:14px 28px">بداية التحدي الإسلامي</button>
+   <button class="ghost" id="goSingle" type="button" style="font-size:20px;padding:14px 28px">لعب فردي</button>
+   <button class="pri" id="goTest" type="button" style="font-size:20px;padding:14px 28px">اختبار جميع الأسئلة بالترتيب</button>
+  </div>
+ </div>
+</section>
+<section id="single" class="wrap" hidden>
+ <div id="sSetup" class="panel" style="max-width:720px;margin:20px auto">
+  <h2 style="font-size:26px;margin-bottom:10px">لعب فردي</h2>
+  <span class="lab">الفئة</span>
+  <div class="row" id="sCats"></div>
+  <label class="chip" style="margin-top:14px"><input type="checkbox" id="sAll">اختبار جميع الأسئلة بالترتيب مع إظهار مستوى كل سؤال</label>
+  <p class="note" style="font-size:15px">بعد الإجابة يقرر المقدّم: إن نجح السؤال تختار مستواه ٢٠٠ أو ٤٠٠ أو ٦٠٠ أو ١٠٠٠ نقطة، وإن خرج فلا نقاط له.</p>
+  <p id="sErr" role="alert"></p>
+  <div class="row"><button class="pri" id="sStart" type="button">ابدأ اللعب الفردي</button><button class="ghost" id="sBack" type="button">رجوع</button></div>
+ </div>
+ <div id="sPlay" hidden>
+  <div class="bar"><span id="sScore" class="left"></span><span id="sProg" class="left"></span><button class="ghost" id="sEnd" type="button">إنهاء</button></div>
+  <div class="panel">
+   <div class="row"><span class="qtag" id="sLvl"></span><span class="note" id="sCat"></span></div>
+   <div class="qtext" id="sQ" style="margin:14px 0"></div>
+   <ul class="items" id="sItems"></ul>
+   <div class="opts" id="sOpts" style="margin:14px 0"></div>
+   <div class="ctl"><button class="pri" id="sReveal" type="button">اكشف الإجابة</button><button class="ghost" id="sNext" type="button" hidden>السؤال التالي</button></div>
+   <div id="sDecide" class="ctl" hidden><button class="pri" data-dec="pass" type="button">نجح السؤال</button><button class="ghost" data-dec="out" type="button">خرج السؤال</button></div>
+   <div id="sPts" class="ctl" hidden><span>اختر مستوى السؤال:</span><button class="life" data-pts="200" type="button">٢٠٠</button><button class="life" data-pts="400" type="button">٤٠٠</button><button class="life" data-pts="600" type="button">٦٠٠</button><button class="life" data-pts="1000" type="button">١٠٠٠</button></div>
+   <div id="sSrc" hidden style="margin-top:12px"></div>
+   <details class="mynote" open style="margin-top:12px"><summary>تعليق على السؤال أو الاختيارات أو صياغتهما</summary><textarea id="sNote" aria-label="تعليق"></textarea></details>
+  </div>
+ </div>
+</section>
+<section id="setup" class="wrap" hidden>
  <div class="hero">
   <div class="panel">
    <h2>جهّز المسابقة</h2>
@@ -301,20 +337,20 @@ select{padding:10px;border-radius:10px;border:2px solid var(--line);background:v
   </div>
   <div class="src" id="qsrc" hidden></div>
   <div class="award" id="award" hidden></div>
-  <details class="mynote" id="qnote"><summary>ملاحظتي الخاصة على هذا السؤال</summary><textarea id="qnt" aria-label="ملاحظتي الخاصة"></textarea><p style="margin:4px 0 0;opacity:.75;font-size:14px">تُحفظ ملاحظتك في هذا المتصفح فقط.</p></details>
+  <details class="mynote" id="qnote" open><summary>تعليق على السؤال أو الاختيارات أو صياغتهما</summary><textarea id="qnt" aria-label="ملاحظتي الخاصة"></textarea><p style="margin:4px 0 0;opacity:.75;font-size:14px">تُحفظ ملاحظتك في هذا المتصفح فقط.</p></details>
  </div>
 </div>
 
 <script>
 {
-const CATS={fill:"أكمل الآية",loc:"مواضع الآيات",mean:"معاني الكلمات",tafs:"التفسير",ord:"ترتيب الآيات",info:"السور وأرقامها",mm:"المكي والمدني",sab:"أسباب النزول",maq:"مقاصد السور",rid:"ألغاز وذكاء",sira:"السيرة النبوية",gaz:"الغزوات والسرايا",sahaba:"الصحابة",islam:"إسلاميات عامة",hadith:"الأحاديث",anbiya:"الأنبياء والرسل",nur:"نور اليقين",rahiq:"الرحيق المختوم",zad:"هدي زاد المعاد",qisas:"قصص الأنبياء",qasas:"القصص القرآني",rusul:"الرسل والرسالات",suwar:"صور من حياة الصحابة",siyar:"سير أعلام النبلاء",maajim:"معاجم الصحابة"};
-const CDEF={fill:"إكمال الجزء الناقص من الآية.",loc:"معرفة سورة الآية، أو رقمها، أو الآية التي قبلها أو بعدها.",mean:"معنى الكلمة القرآنية من كتب الغريب والتفسير.",tafs:"ما ذكره المفسرون في معنى الآية.",ord:"ترتيب الآيات كما في المصحف.",info:"ترتيب السورة في المصحف وعدد آياتها وما قبلها وما بعدها.",mm:"هل السورة مكية أم مدنية أم مختلف فيها.",sab:"الحادثة أو السؤال أو الشخص الذي نزلت فيه الآية أو السورة.",maq:"الغرض الرئيسي للسورة كما ذكره البقاعي.",rid:"ألغاز يُستنتج حلها من نصوص السور وكتب التفسير.",sira:"حياة النبي ﷺ وأحداثها، من «جوامع السيرة» لابن حزم.",gaz:"أخبار غزوات النبي ﷺ والسرايا التي بعثها.",sahaba:"فضائل الصحابة وأنسابهم وأخبارهم.",islam:"مسائل من المتون العلمية: العقيدة والعبادات، وأصول الفقه، ومصطلح الحديث، والمواريث.",hadith:"أحاديث أكثرها مما اتفق عليه البخاري ومسلم: ألفاظها ومعانيها ورواتها.",anbiya:"الأنبياء وأدعيتهم وأقوامهم كما جاءت في القرآن.",nur:"أسئلة في السيرة من كتاب «نور اليقين» لمحمد الخضري.",rahiq:"أسئلة في السيرة من كتاب «الرحيق المختوم» للمباركفوري.",zad:"هدي النبي ﷺ وأحواله من «زاد المعاد» لابن القيم.",qisas:"قصص الأنبياء من ابن كثير ومن «صحيح قصص الأنبياء».",qasas:"قصص القرآن ودروسها، من كتب صلاح الخالدي والسعدي.",rusul:"الإيمان بالرسل وصفاتهم ووظائفهم ومعجزاتهم، من كتاب عمر الأشقر.",suwar:"مواقف من حياة الصحابة، من كتاب عبد الرحمن الباشا.",siyar:"أخبار الصحابة وتراجمهم من «سير أعلام النبلاء» للذهبي.",maajim:"تراجم الصحابة من «الإصابة» و«أسد الغابة» و«الاستيعاب»."};
+const CATS={fill:"أكمل الآية",loc:"مواضع الآيات",mean:"معاني الكلمات",tafs:"التفسير",ord:"ترتيب الآيات",info:"السور وأرقامها",mm:"المكي والمدني",sab:"أسباب النزول",maq:"مقاصد السور",rid:"ألغاز وذكاء",sira:"السيرة النبوية",gaz:"الغزوات والسرايا",sahaba:"الصحابة",islam:"إسلاميات عامة",hadith:"الأحاديث",anbiya:"الأنبياء والرسل",nur:"نور اليقين",rahiq:"الرحيق المختوم",zad:"هدي زاد المعاد",qisas:"قصص الأنبياء",qasas:"القصص القرآني",rusul:"الرسل والرسالات",suwar:"صور من حياة الصحابة",siyar:"سير أعلام النبلاء",maajim:"معاجم الصحابة",ksq:"قصص الأنبياء للصغار",kss:"الصحابة للصغار",kas:"أسماء الله الحسنى للصغار"};
+const CDEF={fill:"إكمال الجزء الناقص من الآية.",loc:"معرفة سورة الآية، أو رقمها، أو الآية التي قبلها أو بعدها.",mean:"معنى الكلمة القرآنية من كتب الغريب والتفسير.",tafs:"ما ذكره المفسرون في معنى الآية.",ord:"ترتيب الآيات كما في المصحف.",info:"ترتيب السورة في المصحف وعدد آياتها وما قبلها وما بعدها.",mm:"هل السورة مكية أم مدنية أم مختلف فيها.",sab:"الحادثة أو السؤال أو الشخص الذي نزلت فيه الآية أو السورة.",maq:"الغرض الرئيسي للسورة كما ذكره البقاعي.",rid:"ألغاز يُستنتج حلها من نصوص السور وكتب التفسير.",sira:"حياة النبي ﷺ وأحداثها، من «جوامع السيرة» لابن حزم.",gaz:"أخبار غزوات النبي ﷺ والسرايا التي بعثها.",sahaba:"فضائل الصحابة وأنسابهم وأخبارهم.",islam:"مسائل من المتون العلمية: العقيدة والعبادات، وأصول الفقه، ومصطلح الحديث، والمواريث.",hadith:"أحاديث أكثرها مما اتفق عليه البخاري ومسلم: ألفاظها ومعانيها ورواتها.",anbiya:"الأنبياء وأدعيتهم وأقوامهم كما جاءت في القرآن.",nur:"أسئلة في السيرة من كتاب «نور اليقين» لمحمد الخضري.",rahiq:"أسئلة في السيرة من كتاب «الرحيق المختوم» للمباركفوري.",zad:"هدي النبي ﷺ وأحواله من «زاد المعاد» لابن القيم.",qisas:"قصص الأنبياء من ابن كثير ومن «صحيح قصص الأنبياء».",qasas:"قصص القرآن ودروسها، من كتب صلاح الخالدي والسعدي.",rusul:"الإيمان بالرسل وصفاتهم ووظائفهم ومعجزاتهم، من كتاب عمر الأشقر.",suwar:"مواقف من حياة الصحابة، من كتاب عبد الرحمن الباشا.",siyar:"أخبار الصحابة وتراجمهم من «سير أعلام النبلاء» للذهبي.",maajim:"تراجم الصحابة من «الإصابة» و«أسد الغابة» و«الاستيعاب».",ksq:"أسئلة سهلة من قصص الأنبياء في القرآن الكريم، تناسب الصغار.",kss:"أسئلة سهلة عن أصحاب النبي ﷺ ومواقفهم، تناسب الصغار.",kas:"أسماء الله الحسنى ومعانيها المختصرة، تناسب الصغار."};
 const CI=k=>`<button type="button" class="ci" aria-label="تعريف فئة ${CATS[k]}" aria-describedby="cdef">!</button>`;
 const DEF=["fill","mean","loc","tafs","sab","rid"];
-const BOOKS={j:["تفسير ابن جزي (التسهيل لعلوم التنزيل)",30186],s:["السراج في بيان غريب القرآن",14531],z:["زاد المسير لابن الجوزي",23619],b:["مصاعد النظر للبقاعي",1404],g:["تفسير البغوي",41],h:["جوامع السيرة لابن حزم",1036],r:["الروض الأنف للسهيلي",1514],k:["الطبقات الكبرى لابن سعد",146],t:["تلقيح فهوم أهل الأثر لابن الجوزي",6700],f:["فضائل الصحابة لأحمد بن حنبل",13136],x:["صحيح البخاري",1681],m:["متون طالب العلم (ثلاثة الأصول والأربعون النووية)",570],w:["الأصول الثلاثة وشروط الصلاة لمحمد بن عبد الوهاب","https://aljam3.com/ar/23570/51685/"],a:["متن أبي شجاع (الغاية والتقريب)",11370],l:["اللؤلؤ والمرجان فيما اتفق عليه الشيخان",10619],y:["صحيح مسلم",711],q:["جواهر قرآنية: 1000 سؤال وجواب في القرآن",38133],n:["نور اليقين في سيرة سيد المرسلين",23692],u:["الرحيق المختوم",9820],d:["زاد المعاد في هدي خير العباد",21713],p:["الرسل والرسالات",9655],c:["قصص الأنبياء (من البداية والنهاية)",932],e:["صحيح قصص الأنبياء","https://aljam3.com/ar/17563/37970/"],i:["القصص القرآني عرض وقائع وتحليل أحداث (ج1)","https://aljam3.com/ar/4900/12645/"],o:["القصص القرآني عرض وقائع وتحليل أحداث (ج2)","https://aljam3.com/ar/4900/12646/"],v:["القصص القرآني عرض وقائع وتحليل أحداث (ج3)","https://aljam3.com/ar/4900/12647/"],kh4:["القصص القرآني عرض وقائع وتحليل أحداث (ج4)","https://aljam3.com/ar/4900/12648/"],sa:["قصص الأنبياء للسعدي","https://aljam3.com/ar/17202/37560/"],sw:["صور من حياة الصحابة",30089],sy:["سير أعلام النبلاء",22669],is:["الإصابة في تمييز الصحابة",9767],ag:["أسد الغابة في معرفة الصحابة",1564],st:["الاستيعاب في معرفة الأصحاب",12288],ja:["تفسير ابن جزي التسهيل لعلوم التنزيل - ط الأرقم",23626],qr:["تفسير القرطبي (الجامع لأحكام القرآن)",20855],wq:["الورقات في أصول الفقه للجويني",6297],nk:["نخبة الفكر في مصطلح أهل الأثر لابن حجر",616],rh:["متن الرحبية في المواريث",11372]};
+const BOOKS={j:["تفسير ابن جزي (التسهيل لعلوم التنزيل)",30186],s:["السراج في بيان غريب القرآن",14531],z:["زاد المسير لابن الجوزي",23619],b:["مصاعد النظر للبقاعي",1404],g:["تفسير البغوي",41],h:["جوامع السيرة لابن حزم",1036],r:["الروض الأنف للسهيلي",1514],k:["الطبقات الكبرى لابن سعد",146],t:["تلقيح فهوم أهل الأثر لابن الجوزي",6700],f:["فضائل الصحابة لأحمد بن حنبل",13136],x:["صحيح البخاري",1681],m:["متون طالب العلم (ثلاثة الأصول والأربعون النووية)",570],w:["الأصول الثلاثة وشروط الصلاة لمحمد بن عبد الوهاب","https://aljam3.com/ar/23570/51685/"],a:["متن أبي شجاع (الغاية والتقريب)",11370],l:["اللؤلؤ والمرجان فيما اتفق عليه الشيخان",10619],y:["صحيح مسلم",711],q:["جواهر قرآنية: 1000 سؤال وجواب في القرآن",38133],n:["نور اليقين في سيرة سيد المرسلين",23692],u:["الرحيق المختوم",9820],d:["زاد المعاد في هدي خير العباد",21713],p:["الرسل والرسالات",9655],c:["قصص الأنبياء (من البداية والنهاية)",932],e:["صحيح قصص الأنبياء","https://aljam3.com/ar/17563/37970/"],i:["القصص القرآني عرض وقائع وتحليل أحداث (ج1)","https://aljam3.com/ar/4900/12645/"],o:["القصص القرآني عرض وقائع وتحليل أحداث (ج2)","https://aljam3.com/ar/4900/12646/"],v:["القصص القرآني عرض وقائع وتحليل أحداث (ج3)","https://aljam3.com/ar/4900/12647/"],kh4:["القصص القرآني عرض وقائع وتحليل أحداث (ج4)","https://aljam3.com/ar/4900/12648/"],sa:["قصص الأنبياء للسعدي","https://aljam3.com/ar/17202/37560/"],sw:["صور من حياة الصحابة",30089],sy:["سير أعلام النبلاء",22669],is:["الإصابة في تمييز الصحابة",9767],ag:["أسد الغابة في معرفة الصحابة",1564],st:["الاستيعاب في معرفة الأصحاب",12288],ja:["تفسير ابن جزي التسهيل لعلوم التنزيل - ط الأرقم",23626],qr:["تفسير القرطبي (الجامع لأحكام القرآن)",20855],wq:["الورقات في أصول الفقه للجويني",6297],nk:["نخبة الفكر في مصطلح أهل الأثر لابن حجر",616],rh:["متن الرحبية في المواريث",11372],ac:["تحفة الذاكرين بعدة الحصن الحصين",6844],nj:["نتائج الأفكار في تخريج أحاديث الأذكار",30108],ms:["مصابيح السنة",14119],qm:["المصحف الشريف",0]};
 
-const AUTH={j:"ابن جزي الكلبي",s:"محمد بن عبد العزيز الخضيري",z:"ابن الجوزي",b:"برهان الدين البقاعي",g:"البغوي",h:"ابن حزم الأندلسي",r:"السهيلي",k:"ابن سعد",t:"ابن الجوزي",f:"الإمام أحمد بن حنبل",x:"الإمام البخاري",m:"مجموعة متون",w:"محمد بن عبد الوهاب",a:"أبو شجاع الأصفهاني",l:"محمد فؤاد عبد الباقي",y:"الإمام مسلم",q:"قاسم عاشور",n:"محمد الخضري",u:"صفي الرحمن المباركفوري",d:"ابن قيم الجوزية",p:"عمر سليمان الأشقر",c:"ابن كثير",e:"سليم بن عيد الهلالي",i:"صلاح الخالدي",o:"صلاح الخالدي",v:"صلاح الخالدي",kh4:"صلاح الخالدي",sa:"عبد الرحمن السعدي",sw:"عبد الرحمن رأفت الباشا",sy:"الذهبي",is:"ابن حجر العسقلاني",ag:"ابن الأثير",st:"ابن عبد البر",ja:"ابن جزي الكلبي",qr:"القرطبي",wq:"أبو المعالي الجويني",nk:"ابن حجر العسقلاني",rh:"محمد بن علي الرحبي"};
-const WHY={fill:"الآية كما وردت في نص المصحف المنقول في تفسير ابن جزي.",loc:"موضع الآية في السورة بحسب ترقيم الآيات في المصدر.",mean:"هذا تفسير الكلمة كما في كتب غريب القرآن والتفسير.",tafs:"هذا ما ذكره المفسر في تفسير الآية.",ord:"ترتيب الآيات كما في المصحف.",info:"عدد الآيات وترتيب السورة كما في المصدر.",mm:"هذا ما ورد في المصدر في كون السورة مكية أو مدنية، والسورة التي نقل فيها المصدر خلافًا جوابها «مختلف فيها».",sab:"هذا سبب النزول كما رواه المفسر بإسناده أو نسبه إلى قائله.",maq:"هذا مقصود السورة كما ذكره البقاعي.",rid:"حلّ اللغز مبني على نص المصدر.",sira:"هكذا ذكره صاحب السيرة.",gaz:"هكذا ورد خبر الغزوة في المصدر.",sahaba:"هكذا ورد في ترجمة الصحابي في المصدر.",islam:"هذا نص المسألة في المتن المذكور.",hadith:"هذا لفظ الحديث المتفق عليه بين البخاري ومسلم.",anbiya:"هكذا ورد في المصدر مع دليله من القرآن.",nur:"هكذا ذكره الخضري في نور اليقين في سيرة سيد المرسلين.",rahiq:"هكذا ذكره المباركفوري في الرحيق المختوم.",zad:"هكذا ذكره ابن القيم في زاد المعاد في هدي خير العباد.",qisas:"هكذا ورد في قصص الأنبياء لابن كثير وصحيح قصص الأنبياء.",qasas:"هكذا ذكره صاحب الكتاب في عرضه للقصص القرآني.",rusul:"هكذا قرره الأشقر في كتاب الرسل والرسالات.",suwar:"هكذا ورد في كتاب صور من حياة الصحابة لعبد الرحمن رأفت الباشا.",siyar:"هكذا ورد في سير أعلام النبلاء للذهبي.",maajim:"هكذا ورد في ترجمة الصحابي في المعجم المذكور مصدرًا."};
+const AUTH={j:"ابن جزي الكلبي",s:"محمد بن عبد العزيز الخضيري",z:"ابن الجوزي",b:"برهان الدين البقاعي",g:"البغوي",h:"ابن حزم الأندلسي",r:"السهيلي",k:"ابن سعد",t:"ابن الجوزي",f:"الإمام أحمد بن حنبل",x:"الإمام البخاري",m:"مجموعة متون",w:"محمد بن عبد الوهاب",a:"أبو شجاع الأصفهاني",l:"محمد فؤاد عبد الباقي",y:"الإمام مسلم",q:"قاسم عاشور",n:"محمد الخضري",u:"صفي الرحمن المباركفوري",d:"ابن قيم الجوزية",p:"عمر سليمان الأشقر",c:"ابن كثير",e:"سليم بن عيد الهلالي",i:"صلاح الخالدي",o:"صلاح الخالدي",v:"صلاح الخالدي",kh4:"صلاح الخالدي",sa:"عبد الرحمن السعدي",sw:"عبد الرحمن رأفت الباشا",sy:"الذهبي",is:"ابن حجر العسقلاني",ag:"ابن الأثير",st:"ابن عبد البر",ja:"ابن جزي الكلبي",qr:"القرطبي",wq:"أبو المعالي الجويني",nk:"ابن حجر العسقلاني",rh:"محمد بن علي الرحبي",ac:"الشوكاني",nj:"ابن حجر العسقلاني",ms:"البغوي",qm:"القرآن الكريم"};
+const WHY={fill:"الآية كما وردت في نص المصحف المنقول في تفسير ابن جزي.",loc:"موضع الآية في السورة بحسب ترقيم الآيات في المصدر.",mean:"هذا تفسير الكلمة كما في كتب غريب القرآن والتفسير.",tafs:"هذا ما ذكره المفسر في تفسير الآية.",ord:"ترتيب الآيات كما في المصحف.",info:"عدد الآيات وترتيب السورة كما في المصدر.",mm:"هذا ما ورد في المصدر في كون السورة مكية أو مدنية، والسورة التي نقل فيها المصدر خلافًا جوابها «مختلف فيها».",sab:"هذا سبب النزول كما رواه المفسر بإسناده أو نسبه إلى قائله.",maq:"هذا مقصود السورة كما ذكره البقاعي.",rid:"حلّ اللغز مبني على نص المصدر.",sira:"هكذا ذكره صاحب السيرة.",gaz:"هكذا ورد خبر الغزوة في المصدر.",sahaba:"هكذا ورد في ترجمة الصحابي في المصدر.",islam:"هذا نص المسألة في المتن المذكور.",hadith:"هذا لفظ الحديث المتفق عليه بين البخاري ومسلم.",anbiya:"هكذا ورد في المصدر مع دليله من القرآن.",nur:"هكذا ذكره الخضري في نور اليقين في سيرة سيد المرسلين.",rahiq:"هكذا ذكره المباركفوري في الرحيق المختوم.",zad:"هكذا ذكره ابن القيم في زاد المعاد في هدي خير العباد.",qisas:"هكذا ورد في قصص الأنبياء لابن كثير وصحيح قصص الأنبياء.",qasas:"هكذا ذكره صاحب الكتاب في عرضه للقصص القرآني.",rusul:"هكذا قرره الأشقر في كتاب الرسل والرسالات.",suwar:"هكذا ورد في كتاب صور من حياة الصحابة لعبد الرحمن رأفت الباشا.",siyar:"هكذا ورد في سير أعلام النبلاء للذهبي.",maajim:"هكذا ورد في ترجمة الصحابي في المعجم المذكور مصدرًا.",ksq:"هكذا وردت القصة في الآية الكريمة.",kas:"هذا ما ورد في المصدر في الاسم أو معناه."};
 const fullStmt=(q,a)=>{let t=q.replace(/^\[[^\]]*\]\s*/,"");
  if(t.includes("..."))return t.replace("...","«"+a+"»");
  if(/[:：]\s*$/.test(t))return t.replace(/[:：]\s*$/,"")+": «"+a+"».";
@@ -327,8 +363,8 @@ const explain=(q,su,sl,bn)=>{const a=q.o[q.a],others=q.o.filter((_,k)=>k!==q.a);
  <p><b>السبب:</b> ${WHY[q.c]||"هذا ما نص عليه المصدر."} ${q.s?`(سورة ${SUR[q.s-78]})`:""}</p>
  <p class="oth"><b>الخيارات الأخرى:</b> ${others.map(o=>ayah(o)).join(" ، ")} ليست هي الجواب بحسب المصدر.</p></div>
  ${storyBox(q)}
- <div class="srcb"><b>المصدر:</b> كتاب «${bn}» لـ${AUTH[q.b]||"مؤلفه"}، في ${sl}.<br><a href="${su}" target="_blank" rel="noopener">افتح الصفحة واقرأ النص كاملًا ←</a></div>`};
-const SRC=(b,p)=>{const v=BOOKS[b];if(!v)return["#",""];return typeof v[1]==="string"?[v[1]+p,"الجامع"]:["https://shamela.ws/book/"+v[1]+"/"+p,"المكتبة الشاملة"]};
+ <div class="srcb"><b>المصدر:</b> ${q.b==="qm"?bn:`كتاب «${bn}» لـ${AUTH[q.b]||"مؤلفه"}`}، في ${sl}.<br><a href="${su}" target="_blank" rel="noopener">افتح الصفحة واقرأ النص كاملًا ←</a></div>`};
+const SRC=(b,p)=>{const v=BOOKS[b];if(!v)return["#",""];if(b==="qm")return["https://quran.com/"+Math.floor(p/1000)+"/"+p%1000,"موقع quran.com"];return typeof v[1]==="string"?[v[1]+p,"الجامع"]:["https://shamela.ws/book/"+v[1]+"/"+p,"المكتبة الشاملة"]};
 const SUR=["النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 const LET="أبجد", PTS=[100,200,300,400,500];
 const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
@@ -351,7 +387,8 @@ $("addT").onclick=()=>{teams.push("فريق "+["النور","الهدى","الف
 $("rmT").onclick=()=>{teams.pop();renderTeams()};
 renderTeams();
 const selCats=store.get("qz-cats",DEF);
-$("cats").innerHTML=Object.entries(CATS).map(([k,v])=>`<span class="cw" data-def="${k}"><label class="chip"><input type="checkbox" value="${k}" ${selCats.includes(k)?"checked":""}>${v} <small id="n-${k}"></small></label>${CI(k)}</span>`).join("");
+const GROUPS=[["القرآن الكريم",["fill","loc","ord","info","mm","maq"]],["التفسير والمعاني",["mean","tafs","sab"]],["قصص الأنبياء",["anbiya","qisas","qasas","rusul"]],["السيرة النبوية",["sira","gaz","nur","rahiq","zad"]],["الصحابة",["sahaba","suwar","maajim","siyar"]],["الإسلاميات",["islam","hadith"]],["ألغاز وعام",["rid"]],["للصغار (٧ إلى ١٨ سنة)",["ksq","kss","kas"]]];
+$("cats").innerHTML=GROUPS.map(([g,ks])=>`<div style="width:100%"><span class="note">${g}</span><div class="row">${ks.map(k=>`<span class="cw" data-def="${k}"><label class="chip"><input type="checkbox" value="${k}" ${selCats.includes(k)?"checked":""}>${CATS[k]} <small id="n-${k}"></small></label>${CI(k)}</span>`).join("")}</div></div>`).join("");
 const opt=SUR.map((s,i)=>`<option value="${78+i}">${AR(78+i)} · ${s}</option>`).join("");
 $("from").innerHTML=opt;$("to").innerHTML=opt;
 $("from").value=store.get("qz-from2",78);$("to").value=store.get("qz-to2",114);
@@ -423,9 +460,9 @@ $("start").onclick=newGame;
 $("resume").onclick=()=>{G=store.get("qz-game",null);if(G){show("game");renderGame()}};
 
 /* ---------- views ---------- */
-const show=v=>{["setup","game","end","edit","rev"].forEach(s=>$(s).hidden=s!==v);$("home").hidden=v==="setup";$("edbtn").hidden=v==="edit";
+const show=v=>{["setup","game","end","edit","rev","intro","single"].forEach(s=>$(s).hidden=s!==v);$("home").hidden=v==="intro";$("edbtn").hidden=v==="edit";
  if(v==="setup"){$("resume").hidden=!store.get("qz-game",null)}window.scrollTo(0,0)};
-$("home").onclick=()=>{show("setup");refresh()};
+$("home").onclick=()=>{show("intro")};
 
 const renderScores=()=>{
  $("scores").innerHTML=G.teams.map((t,i)=>`<div class="team ${i===G.turn?"on":""}">
@@ -491,7 +528,7 @@ const renderHints=()=>{if(!cur)return;const c=cur,used=c.h.length,base=PTS[c.r];
  const hasF=!!hintAt(c.q,0),av=[1,2,3].map(n=>!!hintAt(c.q,n));
  $("hints").innerHTML=`<span>مساعدة وتلميحات:</span><button type="button" class="life" data-hf="1" ${c.free||c.rev||!hasF?"disabled":""}>مساعدة مجانية: نبذة من القصة</button>`+
   HCOST.map((p,i)=>`<button type="button" class="life ${i<used?"act":""}" data-hn="${i}" ${i!==used||c.rev||!av[i]?"disabled":""}>تلميح ${AR(i+1)} (−${AR(Math.round(base*p))})</button>`).join("");
- $("hintout").innerHTML=(c.free?`<p><b>المساعدة المجانية (نبذة من الكتاب):</b> ${ayah(hintAt(c.q,0)||"")}</p>`:"")+c.h.map((t,i)=>`<p><b>تلميح ${AR(i+1)} (من الكتاب):</b> ${ayah(t)}</p>`).join("")+((c.free||c.h.length)?`<p style="opacity:.7;font-size:14px;margin:4px 0 0">العلامة (…) مكان كلمة من الجواب أُخفيت.</p>`:"");
+ $("hintout").innerHTML=(c.free?`<p><b>المساعدة المجانية${/^ابحث في/.test(hintAt(c.q,0)||"")?"":" (نبذة من الكتاب)"}:</b> ${ayah(hintAt(c.q,0)||"")}</p>`:"")+c.h.map((t,i)=>`<p><b>تلميح ${AR(i+1)}${/^(ابحث في|يبدأ الاسم)/.test(t)?"":" (من الكتاب)"}:</b> ${ayah(t)}</p>`).join("")+((c.free||c.h.length)?`<p style="opacity:.7;font-size:14px;margin:4px 0 0">العلامة (…) مكان كلمة من الجواب أُخفيت.</p>`:"");
  $("hintout").hidden=!(c.h.length||c.free);
 };
 $("hints").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled||!cur||cur.rev)return;
@@ -544,6 +581,52 @@ $("finish").onclick=finish;
 $("back").onclick=()=>{show("game");renderGame()};
 $("again").onclick=()=>{teams=G.teams.map(t=>t.n);newGame()};
 $("fs").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+
+/* ---------- intro & single player ---------- */
+const LVL=d=>d<=2?200:d===3?400:600;
+$("sCats").innerHTML=`<label class="chip"><input type="radio" name="sc" value="all" checked>كل الفئات</label>`+Object.entries(CATS).map(([k,v])=>`<label class="chip"><input type="radio" name="sc" value="${k}">${v}</label>`).join("");
+$("goTeams").onclick=()=>{show("setup");refresh()};
+$("goSingle").onclick=()=>{$("sSetup").hidden=false;$("sPlay").hidden=true;show("single")};
+$("goTest").onclick=()=>{$("sAll").checked=true;$("sSetup").hidden=false;$("sPlay").hidden=true;show("single")};
+$("sBack").onclick=()=>show("intro");
+let SG=null;
+const sStart=()=>{const c=document.querySelector("[name=sc]:checked").value,r=range();
+ const pool=Q.filter(q=>(c==="all"||q.c===c)&&inRange(q,r));
+ if(!pool.length){$("sErr").textContent="لا توجد أسئلة في هذه الفئة ضمن النطاق.";return}
+ $("sErr").textContent="";SG={pool,all:$("sAll").checked,i:0,seen:new Set(),cur:null,score:0,n:0,ok:0};
+ $("sSetup").hidden=true;$("sPlay").hidden=false;sNext()};
+const sEnd=()=>{if(!SG)return;$("sProg").textContent="";$("sLvl").textContent="";$("sCat").textContent="";
+ $("sQ").innerHTML=`<b>انتهى اللعب.</b> مجموع نقاطك: ${AR(SG.score)}، وعدد الإجابات الصحيحة: ${AR(SG.ok)}.`;
+ $("sItems").hidden=true;$("sOpts").innerHTML="";$("sSrc").hidden=true;$("sReveal").hidden=true;$("sNext").hidden=true;$("sDecide").hidden=true;$("sPts").hidden=true};
+const sNext=()=>{let idx;
+ if(SG.all){if(SG.i>=SG.pool.length){sEnd();return}idx=SG.i++}
+ else{const free=SG.pool.map((_,k)=>k).filter(k=>!SG.seen.has(k));if(!free.length){sEnd();return}idx=free[Math.floor(Math.random()*free.length)];SG.seen.add(idx)}
+ const q=SG.pool[idx];SG.cur={q,sel:null,rev:false};SG.n++;
+ $("sLvl").textContent=`المستوى ${AR(q.d)} من ٥`;
+ $("sCat").textContent=CATS[q.c]||"";
+ $("sProg").textContent=SG.all?`السؤال ${AR(SG.i)} من ${AR(SG.pool.length)}`:`السؤال ${AR(SG.n)}`;
+ $("sQ").innerHTML=ayah(q.q);
+ $("sItems").innerHTML=q.i.map(t=>`<li>${ayah(t)}</li>`).join("");$("sItems").hidden=!q.i.length;
+ $("sOpts").innerHTML=q.o.map((o,k)=>`<button type="button" class="opt" data-k="${k}"><i>${LET[k]}</i><span>${ayah(o)}</span></button>`).join("");
+ $("sSrc").hidden=true;$("sSrc").innerHTML="";$("sReveal").hidden=false;$("sNext").hidden=true;$("sDecide").hidden=true;$("sPts").hidden=true;
+ $("sNote").value=NOTES[q.id]||"";
+ $("sScore").textContent=`النقاط: ${AR(SG.score)}`};
+$("sStart").onclick=sStart;
+$("sNext").onclick=sNext;
+$("sEnd").onclick=()=>{if(SG)sEnd()};
+$("sOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||!SG||!SG.cur||SG.cur.rev)return;SG.cur.sel=+b.dataset.k;[...$("sOpts").children].forEach((c,k)=>c.classList.toggle("sel",k===SG.cur.sel))});
+$("sReveal").onclick=()=>{const c=SG&&SG.cur;if(!c||c.rev)return;c.rev=true;const q=c.q;
+ [...$("sOpts").children].forEach((b,k)=>{if(k===q.a)b.classList.add("ok");else if(k===c.sel)b.classList.add("bad")});
+ 
+ const [su,sl]=SRC(q.b,q.p);$("sSrc").innerHTML=explain(q,su,sl,BOOKS[q.b][0]);$("sSrc").hidden=false;
+ $("sScore").textContent=`النقاط: ${AR(SG.score)}`;$("sReveal").hidden=true;$("sDecide").hidden=false};
+$("sNote").addEventListener("input",e=>{if(!SG||!SG.cur)return;const id=SG.cur.q.id;const v=e.target.value.trim();if(v)NOTES[id]=e.target.value;else delete NOTES[id];store.set("qz-notes",NOTES)});
+
+$("sDecide").addEventListener("click",e=>{const b=e.target.closest("[data-dec]");if(!b||!SG)return;
+ $("sDecide").hidden=true;
+ if(b.dataset.dec==="pass"){$("sPts").hidden=false}else{SG.out=(SG.out||0)+1;$("sNext").hidden=false}});
+$("sPts").addEventListener("click",e=>{const b=e.target.closest("[data-pts]");if(!b||!SG)return;
+ SG.score+=+b.dataset.pts;SG.ok++;$("sPts").hidden=true;$("sScore").textContent=`النقاط: ${AR(SG.score)}`;$("sNext").hidden=false});
 
 /* ---------- editor ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
