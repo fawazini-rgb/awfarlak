@@ -21,6 +21,9 @@ on:
       since:
         description: Only stamp an earlier load again, from this load time (sends nothing)
         default: ''
+      prices_only:
+        description: Only new prices and stock for items already on the site ({ sku, price, was, stock, at } rows)
+        default: 'false'
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -36,8 +39,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --experimental-strip-types --no-warnings scripts/collect/lulu-table.ts
+      - run: node --experimental-strip-types --no-warnings scripts/collect/${{ github.event.inputs.prices_only == 'true' && 'price-table' || 'lulu-table' }}.ts
         env:
+          TABLE: private/${{ github.event.inputs.file }}
           LULU_TABLE: private/${{ github.event.inputs.file }}
           STORE: ${{ github.event.inputs.store || 'lulu' }}
           TAKEN: ${{ github.event.inputs.taken }}
