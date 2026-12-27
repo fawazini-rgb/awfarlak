@@ -201,14 +201,14 @@ select{padding:10px;border-radius:10px;border:2px solid var(--line);background:v
 
 <main>
 <section id="intro" class="wrap">
- <div class="ihead"><h1>التحدي الإسلامي</h1><p class="note">اختر قسمك، ثم العب مع فريقك أو وحدك. لكل سؤال مصدره.</p><nav class="jump"><a href="#sec-k">للصغار والشباب</a><a href="#sec-a">للكبار</a></nav></div>
+ <div class="ihead"><h1>التحدي الإسلامي</h1><p class="note">اختر قسمك، ثم العب مع فريقك أو وحدك. لكل سؤال مصدره.</p><nav class="jump"><a href="#sec-k">للشباب</a><a href="#sec-a">للكبار</a></nav></div>
  <div class="secs" id="secs"></div>
 </section>
 <section id="single" class="wrap" hidden>
  <div id="sSetup" class="panel" style="max-width:720px;margin:20px auto">
   <h2 style="font-size:26px;margin-bottom:10px">لعب فردي</h2>
   <span class="lab">القسم</span>
-  <div class="row secsw" role="group" aria-label="القسم"><button type="button" data-sec="k">للصغار والشباب</button><button type="button" data-sec="a">للكبار</button></div>
+  <div class="row secsw" role="group" aria-label="القسم"><button type="button" data-sec="k">للشباب</button><button type="button" data-sec="a">للكبار</button></div>
   <span class="lab">الفئة في قسم «<span id="sSecName"></span>»</span>
   <div class="row" id="sCats"></div>
   <label class="chip" style="margin-top:14px"><input type="checkbox" id="sAll">اختبار جميع الأسئلة بالترتيب مع إظهار مستوى كل سؤال</label>
@@ -239,7 +239,7 @@ select{padding:10px;border-radius:10px;border:2px solid var(--line);background:v
    <div class="teams" id="teams"></div>
    <div class="row" style="margin-top:8px"><button type="button" class="ghost" id="addT">إضافة فريق</button><button type="button" class="ghost" id="rmT">حذف فريق</button></div>
    <span class="lab">القسم</span>
-   <div class="row secsw" role="group" aria-label="القسم"><button type="button" data-sec="k">للصغار والشباب</button><button type="button" data-sec="a">للكبار</button></div>
+   <div class="row secsw" role="group" aria-label="القسم"><button type="button" data-sec="k">للشباب</button><button type="button" data-sec="a">للكبار</button></div>
    <span class="lab">الفئات في قسم «<span id="secName"></span>» (اختر من ٣ إلى ٦)</span>
    <div class="row" id="cats"></div>
    <span class="lab">نطاق السور</span>
@@ -402,8 +402,8 @@ $("rmT").onclick=()=>{teams.pop();renderTeams()};
 renderTeams();
 const GROUPS=[["القرآن الكريم",["fill","loc","ord","info","mm","maq"]],["التفسير والمعاني",["mean","tafs","sab"]],["قصص الأنبياء",["anbiya","qisas","qasas","rusul"]],["السيرة النبوية",["sira","gaz","nur","rahiq","zad"]],["الصحابة",["sahaba","suwar","maajim","siyar"]],["الإسلاميات",["islam","hadith"]],["ألغاز وعام",["rid"]]];
 const KGROUPS=[["تعلّم القرآن",["kfl","kmn","khy","kqs"]],["تعلّم الدين",["kar","kwd","ksr","krm"]],["زيادة الإيمان",["kkh","kml","kjn"]],["الأخلاق والحياة اليومية",["kzk","kad","kbr","khd"]],["الأنبياء والصحابة وأسماء الله",["ksq","kss","kas"]]];
-/* قسما الصفحة الرئيسية: للصغار والشباب، وللكبار */
-const SECS={k:{t:"للصغار والشباب",g:KGROUPS,def:["kfl","khy","kar","kkh","kad","ksq"]},a:{t:"للكبار",g:GROUPS,def:DEF}};
+/* قسما الصفحة الرئيسية: للشباب، وللكبار */
+const SECS={k:{t:"للشباب",g:KGROUPS,def:["kfl","khy","kar","kkh","kad","ksq"]},a:{t:"للكبار",g:GROUPS,def:DEF}};
 const secCats=s=>SECS[s].g.flatMap(g=>g[1]);
 let SEC=store.get("qz-sec","a");if(!SECS[SEC])SEC="a";
 const drawCats=()=>{let sel=store.get("qz-cats-"+SEC,null)||(SEC==="a"?store.get("qz-cats",DEF):SECS.k.def);sel=sel.filter(k=>secCats(SEC).includes(k));if(!sel.length)sel=SECS[SEC].def;
