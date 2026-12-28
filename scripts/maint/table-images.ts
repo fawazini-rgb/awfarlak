@@ -43,6 +43,7 @@ if (process.env.DRY_RUN !== '1') {
     const t = await res.text();
     if (!res.ok) throw new Error(`set_listing_images ${res.status}: ${t.slice(0, 200)}`);
     n += Number(t);
+    await new Promise((r) => setTimeout(r, 2000)); // the database is small (Disk IO warning 2026-12-24)
   }
   console.log(`${store}: ${n} photos added`);
 }

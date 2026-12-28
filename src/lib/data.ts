@@ -1,3 +1,4 @@
+import { alternativeFloor, leafOf, similarProduct, type Comparable } from './alternatives';
 import { OFFERS, PRODUCTS } from './sample-data';
 import { DIALECT, expandQuery, matches, normalize, searchRank, searchWords, startsWordRe } from './search';
 import { stripSlogan } from './filters';
@@ -386,22 +387,16 @@ export type Alternative = { id: number; nameAr: string; imageUrl?: string | null
 export async function cheaperAlternatives(productId: number, price: number, limit = 3): Promise<Alternative[]> {
   if (!supabase || !(price > 0)) return [];
   const b = await pageBundle(productId);
-  const me = b?.product ?? (await supabase.from('products').select('name_ar,tags,match_key').eq('id', productId).maybeSingle()).data;
-  const size = (me?.match_key as string | null)?.split('|')[1];
+  const me = (b?.product ?? (await supabase.from('products').select('name_ar,gpt_path,match_key').eq('id', productId).maybeSingle()).data) as (Comparable & { match_key: string | null }) | null;
+  const size = me?.match_key?.split('|')[1];
+  const leaf = me && leafOf(me);
   // A bare "1 piece" says nothing about size, so nothing can be called the same size.
-  if (!me || !size || /^1pcx1$/.test(size)) return [];
-  const tag = ((me.tags as string[] | null) ?? []).find((t) => t.includes('/'));
-  if (!tag) return [];
-  const group = ACTIVE_DEPARTMENTS.flatMap((d) => d.groups).find((g) => groupKey(g) === tag);
-  const nm = (me.name_ar as string).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-  // Same finer kind too: a basmati rice is only replaced by another basmati.
-  const sub = group?.subs?.find((g) => inGroup(nm, g));
-  let q = supabase.from('products').select('id,name_ar,image_url').contains('tags', [tag]).like('match_key', `%|${size}`).neq('id', productId).limit(300);
-  if (sub) q = q.or(groupsOr([sub]));
-  const { data: cands } = await q;
-  if (!cands?.length) return [];
+  if (!me || !leaf || !size || /^1pcx1$/.test(size) || !similarProduct(me, me)) return [];
+  const { data: near } = await supabase.from('products').select('id,name_ar,image_url,gpt_path').contains('gpt_path', [leaf]).like('match_key', `%|${size}`).neq('id', productId).limit(1000);
+  const cands = (near ?? []).filter((p) => similarProduct(me, p as Comparable)).slice(0, 300);
+  if (!cands.length) return [];
   const { data: cmp } = await supabase.from('product_compare_fast').select('product_id,min_price,cheapest_store')
-    .in('product_id', cands.map((c) => c.id)).lt('min_price', price * 0.98).order('min_price').limit(limit);
+    .in('product_id', cands.map((c) => c.id)).lt('min_price', price * 0.98).gte('min_price', price * alternativeFloor(me.gpt_path)).order('min_price').limit(limit);
   if (!cmp?.length) return [];
   const stores = await getStores().catch(() => [] as Store[]);
   const byId = new Map(cands.map((c) => [c.id as number, c]));
