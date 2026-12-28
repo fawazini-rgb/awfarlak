@@ -24,6 +24,9 @@ on:
       prices_only:
         description: Only new prices and stock for items already on the site ({ sku, price, was, stock, at } rows)
         default: 'false'
+      hold:
+        description: Prices-only, leave out a price that moved more than this many times
+        default: '3'
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -46,6 +49,7 @@ jobs:
           STORE: ${{ github.event.inputs.store || 'lulu' }}
           TAKEN: ${{ github.event.inputs.taken }}
           SINCE: ${{ github.event.inputs.since }}
+          HOLD: ${{ github.event.inputs.hold || '3' }}
           SEND_PAUSE: '2000'
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
           SUPABASE_URL: https://odznivoibbnqfhtaeltm.supabase.co
